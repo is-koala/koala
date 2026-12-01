@@ -89,11 +89,13 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
       resizeToAvoidBottomInset: false,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          // Kartın açılış boyu kadar alt pay: haritanın merkezi (seçilen nokta)
-          // ve pin kartın üstünde kalan görünür alanın ortasına iner.
+          // Kartın en kapalı boyu kadar alt pay: kart kapanınca pin görünen
+          // haritanın ortasında, Google logosu kartın hemen üstünde kalıyor;
+          // açılış boyunda da pin kartın üstünde. Pay kartla birlikte
+          // değişmiyor: değişince kamera hedefi kayar ve pin elle sürüklenmiş
+          // sayılır.
           final mapInset =
-              constraints.maxHeight *
-              MapFirstAddressPagemodel._sheetInitialSize;
+              constraints.maxHeight * MapFirstAddressPagemodel._sheetMinSize;
           return Stack(
             children: [
               Positioned.fill(
@@ -165,7 +167,6 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
     );
   }
 
-  /// Harita iki temada da açık çizdiği için düğme renkleri sabit.
   Widget _topBar() {
     return SafeArea(
       bottom: false,
@@ -183,14 +184,14 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
                 child: Container(
                   padding: AppPadding.chip,
                   decoration: BoxDecoration(
-                    color: AppColors.onAccent,
+                    color: context.tileColor,
                     borderRadius: AppRadius.stadiumCircular,
                     boxShadow: _overlayShadow,
                   ),
                   child: Text(
                     widget.title,
                     style: context.textTheme.titleSmall?.copyWith(
-                      color: AppColors.onLightSurface,
+                      color: context.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -224,7 +225,7 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
     bool isLoading = false,
   }) {
     return Material(
-      color: AppColors.onAccent,
+      color: context.tileColor,
       shape: const CircleBorder(),
       shadowColor: AppColors.mapShadow,
       elevation: 2,
@@ -237,14 +238,14 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
             dimension: _overlayButtonSize,
             child: Center(
               child: isLoading
-                  ? const SizedBox.square(
+                  ? SizedBox.square(
                       dimension: AppSizes.iconMedium,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.primaryColor,
+                        color: context.accentColor,
                       ),
                     )
-                  : AppIcon(icon, color: AppColors.onLightSurface),
+                  : AppIcon(icon, color: context.textPrimary),
             ),
           ),
         ),
