@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/product/features/account/account_routes.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -77,7 +76,7 @@ void main() {
     );
     expect(harness.launches(), 0);
     expect(find.text('adres sahnesi'), findsOneWidget);
-    expect(opened.single, isA<CurrentUser>());
+    expect(opened.single, isNull, reason: 'kullanıcı rotayla taşınmaz');
   });
 
   // Aynı akışta ilanın adresi de eksik olabilir; o hata işverenin kendi

@@ -189,7 +189,6 @@ void main() {
         GoRoute(
           path: '/identity-verification',
           builder: (context, state) => IdentityVerificationPage(
-            user: user ?? _user,
             userService: UserService.withClient(api.client),
             chipReader: chipReader ?? _AvailableChipReader(),
           ),
@@ -214,8 +213,10 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<UserProvider>(
-            create: (_) =>
-                UserProvider(userService: UserService.withClient(api.client)),
+            create: (_) => UserProvider.withUser(
+              user ?? _user,
+              userService: UserService.withClient(api.client),
+            ),
           ),
           ChangeNotifierProvider<IdentityReviewProvider>(
             create: (_) => IdentityReviewProvider(

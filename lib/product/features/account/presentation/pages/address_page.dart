@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/product/models/confirmed_address.dart';
@@ -16,15 +15,11 @@ import 'package:provider/provider.dart';
 class AddressPage extends StatelessWidget {
   const AddressPage({
     super.key,
-    this.user,
     this.userService,
     this.addressSearchGateway,
     this.referenceService,
     this.locationSource,
   });
-
-  /// Verilmezse `UserProvider`; o da yoksa harita boş açılır.
-  final CurrentUser? user;
 
   final UserService? userService;
   final AddressSearchGateway? addressSearchGateway;
@@ -33,7 +28,8 @@ class AddressPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final current = user ?? context.read<UserProvider>().user;
+    // Kullanıcı yüklenmemişse harita boş açılır; adres zorunlu değil.
+    final current = context.read<UserProvider>().user;
 
     return MapFirstAddressPage(
       title: 'Adresim',

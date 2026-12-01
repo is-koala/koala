@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/employee/features/settings/models/identity_declaration.dart';
 import 'package:koala/product/models/upload_progress.dart';
@@ -42,14 +41,9 @@ part 'identity_documents_pagemodel.dart';
 /// Gönderim `true` ile **kapanmaz**: çağıran kapılar `true`'yu "doğrulandı"
 /// sayıyor, bekleyen inceleme öyle gösterilmemeli.
 class IdentityDocumentsPage extends StatefulWidget {
-  const IdentityDocumentsPage({
-    super.key,
-    required this.user,
-    this.service,
-    this.picker,
-  });
+  const IdentityDocumentsPage({super.key, this.service, this.picker});
 
-  final CurrentUser user;
+  static const String title = 'Fotoğrafla Doğrulama';
 
   final IdentityDocumentService? service;
 
@@ -63,7 +57,7 @@ class _IdentityDocumentsPageState extends IdentityDocumentsPagemodel {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: MyAppbar(title: 'Fotoğrafla Doğrulama'),
+      appBar: MyAppbar(title: IdentityDocumentsPage.title),
       bottomNavigationBar: _bottomBar(),
       body: SafeArea(child: _body()),
     );

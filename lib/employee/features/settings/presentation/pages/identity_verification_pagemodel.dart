@@ -31,11 +31,12 @@ abstract class IdentityVerificationPagemodel
     _userService = widget.userService ?? UserService();
     _chipReader = widget.chipReader ?? ChipReader();
     // Kayıttaki ad çoğu kullanıcıda kimliktekiyle aynı.
-    firstName = TextEditingController(text: widget.user.firstName);
-    lastName = TextEditingController(text: widget.user.lastName);
+    final user = context.read<UserProvider>().requireUser;
+    firstName = TextEditingController(text: user.firstName);
+    lastName = TextEditingController(text: user.lastName);
     tcIdentity = TextEditingController();
     tcDocument = TextEditingController();
-    birthDate = widget.user.birthDate;
+    birthDate = user.birthDate;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) enter();
     });
@@ -83,11 +84,9 @@ abstract class IdentityVerificationPagemodel
     final chipPossible = await _chipPossible();
     if (!mounted) return;
 
-    if (reviewSettled || widget.user.identityVerified || !chipPossible) {
-      final result = await context.push<bool>(
-        '/identity-documents',
-        extra: widget.user,
-      );
+    final verified = context.read<UserProvider>().requireUser.identityVerified;
+    if (reviewSettled || verified || !chipPossible) {
+      final result = await context.push<bool>('/identity-documents');
       if (mounted) context.pop(result ?? false);
       return;
     }
@@ -107,10 +106,7 @@ abstract class IdentityVerificationPagemodel
   /// kapanır; hiçbir şey yapılmadıysa form kalır.
   Future<void> openPhotos() async {
     final provider = context.read<IdentityReviewProvider>();
-    final result = await context.push<bool>(
-      '/identity-documents',
-      extra: widget.user,
-    );
+    final result = await context.push<bool>('/identity-documents');
     if (!mounted) return;
 
     if (result == true || (provider.review?.isPending ?? false)) {

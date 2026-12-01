@@ -134,7 +134,7 @@ class _ApplyPageState extends State<ApplyPage> {
 
     // Hedef ekranlar `/users/me`'yi tazeliyor; dönüşte uyarı kendiliğinden
     // kalkar.
-    await context.push(requirement.route, extra: user);
+    await context.push(requirement.route);
   }
 
   static const double _dialogLineHeight = 1.4;
@@ -227,7 +227,7 @@ class _ApplyPageState extends State<ApplyPage> {
                 title: requirement.title,
                 onTap: user == null
                     ? null
-                    : () => context.push(requirement.route, extra: user),
+                    : () => context.push(requirement.route),
               ),
           ],
         ),

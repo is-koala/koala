@@ -54,11 +54,12 @@ abstract class IdentityDocumentsPagemodel extends State<IdentityDocumentsPage> {
     _service = widget.service ?? IdentityDocumentService();
     _picker = widget.picker ?? const IdentityPhotoPicker();
     // Kayıttaki değerler çoğu kullanıcıda kimliktekiyle aynı; yeniden yazdırma.
-    firstName = TextEditingController(text: widget.user.firstName);
-    lastName = TextEditingController(text: widget.user.lastName);
+    final user = context.read<UserProvider>().requireUser;
+    firstName = TextEditingController(text: user.firstName);
+    lastName = TextEditingController(text: user.lastName);
     tcIdentity = TextEditingController();
     tcDocument = TextEditingController();
-    birthDate = widget.user.birthDate;
+    birthDate = user.birthDate;
     // Kuruluşta gelen bildirim "build içinde setState" ile düşürürdü.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) load();
@@ -115,7 +116,11 @@ abstract class IdentityDocumentsPagemodel extends State<IdentityDocumentsPage> {
   void _applyReview(IdentityReview? current) {
     setState(() {
       review = current;
-      if (widget.user.identityVerified || (current?.isApproved ?? false)) {
+      final verified = context
+          .read<UserProvider>()
+          .requireUser
+          .identityVerified;
+      if (verified || (current?.isApproved ?? false)) {
         stage = IdentityDocumentsStage.approved;
       } else if (current?.isPending ?? false) {
         stage = IdentityDocumentsStage.pending;

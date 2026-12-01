@@ -34,7 +34,6 @@ import 'package:koala/employee/features/jobs/presentation/pages/worker_boarding_
 import 'package:koala/product/features/transport/models/boarding.dart';
 import 'package:koala/product/features/transport/models/transport_plan.dart';
 import 'package:koala/product/features/transport/presentation/pages/boarding_link_page.dart';
-import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/presentation/pages/splash_page.dart';
 import 'package:koala/employee/features/auth/presentation/pages/auth_page.dart';
 import 'package:koala/employee/features/auth/presentation/pages/company_informations_page.dart';
@@ -75,6 +74,7 @@ import 'package:koala/product/models/confirmed_address.dart';
 import 'package:koala/product/network/session_manager.dart';
 import 'package:koala/product/router/business_routes.dart';
 import 'package:koala/product/router/employee_routes.dart';
+import 'package:koala/product/widgets/current_user_gate.dart';
 import 'package:koala/product/widgets/map_first_address_page.dart';
 
 class RouterManager {
@@ -340,10 +340,13 @@ class RouterManager {
 
       GoRoute(
         path: '/identity-verification',
-        pageBuilder: (context, state) {
-          final user = state.extra as CurrentUser;
-          return _page(state, IdentityVerificationPage(user: user));
-        },
+        pageBuilder: (context, state) => _page(
+          state,
+          const CurrentUserGate(
+            title: IdentityVerificationPage.title,
+            child: IdentityVerificationPage(),
+          ),
+        ),
       ),
 
       // Çip okuma: kanıt üretip kapanır; kanıtsız kapanması da meşru.
@@ -356,10 +359,13 @@ class RouterManager {
       // ile yalnız onaylanmış incelemede kapanır.
       GoRoute(
         path: '/identity-documents',
-        pageBuilder: (context, state) {
-          final user = state.extra as CurrentUser;
-          return _page(state, IdentityDocumentsPage(user: user));
-        },
+        pageBuilder: (context, state) => _page(
+          state,
+          const CurrentUserGate(
+            title: IdentityDocumentsPage.title,
+            child: IdentityDocumentsPage(),
+          ),
+        ),
       ),
 
       // Harita-öncelikli adres seçici; `context.push<ConfirmedAddress>` ile

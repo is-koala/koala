@@ -15,7 +15,6 @@ abstract class AccountInfoPagemodel extends State<AccountInfoPage> {
   @override
   void initState() {
     super.initState();
-    final user = widget.user;
 
     firstNameController = TextEditingController(text: user.firstName);
     lastNameController = TextEditingController(text: user.lastName);
@@ -50,9 +49,13 @@ abstract class AccountInfoPagemodel extends State<AccountInfoPage> {
     super.dispose();
   }
 
-  bool get canEditName => !widget.user.identityVerified;
+  /// Güncel kullanıcı; adres ve kimlik kendi ekranlarında değişip
+  /// `UserProvider`'ı yeniliyor. Ekranı rota `CurrentUserGate` ile açıyor.
+  CurrentUser get user => context.read<UserProvider>().requireUser;
 
-  bool get showsWorkerFields => !widget.user.isEmployer;
+  bool get canEditName => !user.identityVerified;
+
+  bool get showsWorkerFields => !user.isEmployer;
 
   Future<void> pickProfilePicture() async {
     final image = await ImagePicker().pickImage(
@@ -77,9 +80,9 @@ abstract class AccountInfoPagemodel extends State<AccountInfoPage> {
 
   Future<void> save() async {
     final provider = context.read<UserProvider>();
-    // Taban sağlayıcıdaki güncel kullanıcı: doğrulamadan sonra `widget.user`
-    // bayatlıyor ve ikinci kaydetme e-postayı boşuna yeniden gönderirdi.
-    final user = provider.user ?? widget.user;
+    // Taban güncel kullanıcı: doğrulamadan sonra tazelenen değer, yoksa ikinci
+    // kaydetme e-postayı boşuna yeniden gönderirdi.
+    final user = provider.requireUser;
 
     // `PATCH` kısmi: değişmeyen alan gönderilmez, yoksa kimliği doğrulanmış
     // kullanıcı ad alanı yüzünden hata alırdı.
@@ -167,16 +170,21 @@ abstract class AccountInfoPagemodel extends State<AccountInfoPage> {
     });
   }
 
-  Future<void> openAddress() => _editOnOwnPage(AccountRoutes.address);
+  Future<void> openAddress() async {
+    await context.push(AccountRoutes.address);
+    if (!mounted) return;
+    setState(() => locationController.text = user.address?.shortLabel ?? '');
+  }
 
-  Future<void> openIdentityVerification() =>
-      _editOnOwnPage('/identity-verification');
-
-  /// Kendi ekranında düzenlenen alana gider ve dönüşte bu ekranı kapatır:
-  /// `widget.user` o arada bayatlıyor.
-  Future<void> _editOnOwnPage(String route) async {
-    await context.push(route, extra: widget.user);
-    if (mounted) context.pop();
+  /// Doğrulama adı soyadı kilitleyip NVİ'deki haliyle yazıyor; yalnız bu iki
+  /// alan tazeleniyor, öbür alanlardaki kaydedilmemiş düzenleme kalıyor.
+  Future<void> openIdentityVerification() async {
+    await context.push('/identity-verification');
+    if (!mounted) return;
+    setState(() {
+      firstNameController.text = user.firstName;
+      lastNameController.text = user.lastName;
+    });
   }
 
   static String? _changed(String value, String? current) {

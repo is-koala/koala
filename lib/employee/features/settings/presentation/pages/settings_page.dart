@@ -51,7 +51,6 @@ class SettingsPage extends StatelessWidget {
           title: 'Hesap',
           children: [
             AccountSettingsTiles.editAccount(context),
-            AccountSettingsTiles.address(context),
             AccountSettingsTiles.changePassword(context),
             AccountSettingsTiles.sessions(context),
           ],

@@ -360,10 +360,7 @@ abstract class BCreatePageModel extends State<BCreatePage> {
   }
 
   Future<void> _goToIdentityVerification() async {
-    final user = context.read<UserProvider>().user;
-    if (user == null) return;
-
-    await context.push('/identity-verification', extra: user);
+    await context.push('/identity-verification');
     // Doğrulandıysa uyarı kutusu kalksın.
     if (mounted) await context.read<UserProvider>().load(silent: true);
   }

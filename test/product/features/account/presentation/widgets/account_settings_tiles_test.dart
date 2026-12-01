@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_settings_page.dart';
-import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/employee/features/settings/presentation/pages/settings_page.dart';
@@ -19,7 +18,6 @@ import '../../../../../support/identity_gate_test_support.dart';
 /// rotaya götürdüğü bu tabloyla kanıtlanıyor.
 const _tileRoutes = {
   'Hesabı Düzenle': AccountRoutes.accountInfo,
-  'Adresim': AccountRoutes.address,
   'Şifreyi Değiştir': AccountRoutes.changePassword,
   'Oturumlar': AccountRoutes.sessions,
   'Bildirim Tercihleri': AccountRoutes.notificationPreferences,
@@ -126,19 +124,16 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        // Hesap bilgileri ve adres `extra` olarak kullanıcıyı ister; menü
-        // profil yüklenmemişken önce `/users/me`'yi getirip öyle geçiyor.
-        for (final route in [
-          AccountRoutes.accountInfo,
-          AccountRoutes.address,
-        ]) {
-          final extra = opened.firstWhere((item) => item.$1 == route).$2;
-          expect(
-            extra,
-            isA<CurrentUser>(),
-            reason: '$route kullanıcısız açıldı',
-          );
-        }
+        // Hesap bilgileri kullanıcıyı sağlayıcıdan okur, rota kullanıcı
+        // taşımaz; menü profil yüklenmemişken önce `/users/me`'yi getiriyor.
+        final extra = opened
+            .firstWhere((item) => item.$1 == AccountRoutes.accountInfo)
+            .$2;
+        expect(
+          extra,
+          isNull,
+          reason: '${AccountRoutes.accountInfo} kullanıcıyı rotayla aldı',
+        );
         expect(
           api.requests.where((request) => request.path == '/users/me'),
           hasLength(1),
@@ -148,7 +143,7 @@ void main() {
     );
   }
 
-  testWidgets('profil alınamazsa adres ekranı açılmaz ve sebep söylenir', (
+  testWidgets('profil alınamazsa hesap ekranı açılmaz ve sebep söylenir', (
     tester,
   ) async {
     final api = FakeApi(
@@ -166,7 +161,7 @@ void main() {
       api: api,
       opened: opened,
     );
-    await tapTile(tester, 'Adresim');
+    await tapTile(tester, 'Hesabı Düzenle');
 
     expect(opened, isEmpty);
     expect(find.text('Sunucu hatası'), findsOneWidget);

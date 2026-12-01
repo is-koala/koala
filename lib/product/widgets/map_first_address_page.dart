@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:koala/product/constants/app_assets.dart';
 import 'package:koala/product/constants/app_colors.dart';
-import 'package:koala/product/constants/app_icon_data.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_map.dart';
 import 'package:koala/product/constants/app_map_style.dart';
@@ -26,6 +25,7 @@ import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/my_button.dart';
+import 'package:koala/product/widgets/map_overlay.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
 import 'package:koala/product/widgets/option_sheet.dart';
 
@@ -72,8 +72,6 @@ class MapFirstAddressPage extends StatefulWidget {
 }
 
 class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
-  static const double _overlayButtonSize = 44;
-
   /// Ucu kamera hedefine denk gelsin diye boyu kadar yukarıda.
   static const double _pinSize = AppSizes.mapPin;
 
@@ -87,13 +85,26 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
       backgroundColor: context.backgroundColor,
       // Klavye haritayı yeniden ölçtürmesin; kart kendi payını büyütüyor.
       resizeToAvoidBottomInset: false,
-      body: Stack(
-        children: [
-          Positioned.fill(child: mapsAvailable ? _map() : _mapPlaceholder()),
-          if (mapsAvailable) _centerPin(),
-          _topBar(),
-          Positioned.fill(child: _card()),
-        ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          // Kartın en kapalı boyu kadar alt pay: kart kapanınca pin görünen
+          // haritanın ortasında, Google logosu kartın hemen üstünde kalıyor;
+          // açılış boyunda da pin kartın üstünde. Pay kartla birlikte
+          // değişmiyor: değişince kamera hedefi kayar ve pin elle sürüklenmiş
+          // sayılır.
+          final mapInset =
+              constraints.maxHeight * MapFirstAddressPagemodel._sheetMinSize;
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: mapsAvailable ? _map(mapInset) : _mapPlaceholder(),
+              ),
+              if (mapsAvailable) _centerPin(mapInset),
+              Positioned(top: 0, left: 0, right: 0, child: _topBar()),
+              Positioned.fill(child: _card()),
+            ],
+          );
+        },
       ),
     );
   }
@@ -113,9 +124,11 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
     );
   }
 
-  Widget _map() {
+  Widget _map(double bottomInset) {
     return GoogleMap(
       initialCameraPosition: initialCamera,
+      // Kamera hedefi pay düşülmüş alanın merkezi; pin de oraya çiziliyor.
+      padding: EdgeInsets.only(bottom: bottomInset),
       style: AppMapStyle.of(context),
       zoomControlsEnabled: false,
       mapToolbarEnabled: false,
@@ -129,103 +142,49 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
     );
   }
 
-  Widget _centerPin() {
-    return IgnorePointer(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: _pinSize),
-          child: AppIcon(
-            AppIcons.location,
-            size: _pinSize,
-            color: AppColors.primaryColor,
-            filled: true,
+  Widget _centerPin(double bottomInset) {
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: bottomInset,
+      child: IgnorePointer(
+        child: Center(
+          // İkonun ucu merkezde dursun diye ikon boyu kadar yukarıda.
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: _pinSize),
+            child: AppIcon(
+              AppIcons.location,
+              size: _pinSize,
+              color: AppColors.primaryColor,
+              filled: true,
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// Harita iki temada da açık çizdiği için düğme renkleri sabit.
   Widget _topBar() {
     return SafeArea(
+      bottom: false,
       child: Padding(
         padding: AppPadding.primaryAll,
         child: Row(
           children: [
-            _overlayButton(
+            MapOverlayButton(
               icon: AppIcons.arrowLeft,
               tooltip: 'Geri',
               onPressed: () => context.pop(),
             ),
-            Expanded(
-              child: Center(
-                child: Container(
-                  padding: AppPadding.chip,
-                  decoration: BoxDecoration(
-                    color: AppColors.onAccent,
-                    borderRadius: AppRadius.stadiumCircular,
-                    boxShadow: _overlayShadow,
-                  ),
-                  child: Text(
-                    widget.title,
-                    style: context.textTheme.titleSmall?.copyWith(
-                      color: AppColors.onLightSurface,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            _overlayButton(
+            Expanded(child: Center(child: MapOverlayLabel(widget.title))),
+            MapOverlayButton(
               icon: AppIcons.myLocation,
               tooltip: 'Konumumu kullan',
               onPressed: controller.locating ? null : useMyLocation,
               isLoading: controller.locating,
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  List<BoxShadow> get _overlayShadow => [
-    BoxShadow(
-      color: AppColors.mapShadow,
-      blurRadius: AppSizes.spaceSmall,
-      offset: const Offset(0, 2),
-    ),
-  ];
-
-  Widget _overlayButton({
-    required AppIconData icon,
-    required String tooltip,
-    required VoidCallback? onPressed,
-    bool isLoading = false,
-  }) {
-    return Material(
-      color: AppColors.onAccent,
-      shape: const CircleBorder(),
-      shadowColor: AppColors.mapShadow,
-      elevation: 2,
-      child: InkWell(
-        onTap: onPressed,
-        customBorder: const CircleBorder(),
-        child: Tooltip(
-          message: tooltip,
-          child: SizedBox.square(
-            dimension: _overlayButtonSize,
-            child: Center(
-              child: isLoading
-                  ? const SizedBox.square(
-                      dimension: AppSizes.iconMedium,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.primaryColor,
-                      ),
-                    )
-                  : AppIcon(icon, color: AppColors.onLightSurface),
-            ),
-          ),
         ),
       ),
     );

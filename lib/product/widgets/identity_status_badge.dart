@@ -72,7 +72,7 @@ class IdentityStatusBadge extends StatelessWidget {
       button: true,
       label: '${status.label}, kimlik doğrulama ekranını aç',
       child: InkWell(
-        onTap: () => context.push('/identity-verification', extra: user),
+        onTap: () => context.push('/identity-verification'),
         borderRadius: AppRadius.stadiumCircular,
         child: chip,
       ),

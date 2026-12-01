@@ -47,12 +47,12 @@ class BSettingsPage extends StatelessWidget {
     return Column(
       children: [
         // Hesap satırları ortak modülden; firma, şablon ve havuz işverene özgü.
-        // "Adresim" bireysel işverenin ödemesi için gerekli.
+        // Adres "Hesabı Düzenle"nin içinde; ayrı satır aynı ekranı iki yerden
+        // açtırıyordu.
         MyListGroup(
           title: 'Hesap',
           children: [
             AccountSettingsTiles.editAccount(context),
-            AccountSettingsTiles.address(context),
             AccountSettingsTiles.changePassword(context),
             AccountSettingsTiles.sessions(context),
           ],

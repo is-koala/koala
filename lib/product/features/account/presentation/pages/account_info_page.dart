@@ -30,9 +30,9 @@ part 'account_info_pagemodel.dart';
 /// Kimliği doğrulanmış kullanıcının adı çipten geliyor ve sunucu değişikliği
 /// reddediyor (#151); o zaman [LockedField] olarak çiziliyor.
 class AccountInfoPage extends StatefulWidget {
-  final CurrentUser user;
+  const AccountInfoPage({super.key});
 
-  const AccountInfoPage({super.key, required this.user});
+  static const String title = 'Hesabı Düzenle';
 
   @override
   State<AccountInfoPage> createState() => _AccountInfoPageState();
@@ -50,7 +50,7 @@ class _AccountInfoPageState extends AccountInfoPagemodel {
     final isSaving = context.watch<UserProvider>().isLoading;
 
     return Scaffold(
-      appBar: MyAppbar(title: "Hesabı Düzenle"),
+      appBar: MyAppbar(title: AccountInfoPage.title),
       bottomNavigationBar: ButtonNavbar(
         onPressed: isSaving ? null : save,
         title: "Kaydet",
@@ -114,9 +114,9 @@ class _AccountInfoPageState extends AccountInfoPagemodel {
     }
 
     return [
-      LockedField(label: 'Ad', value: widget.user.firstName),
+      LockedField(label: 'Ad', value: user.firstName),
       const SizedBox(height: AppSizes.spaceMedium),
-      LockedField(label: 'Soyad', value: widget.user.lastName),
+      LockedField(label: 'Soyad', value: user.lastName),
       SettingsHint(
         "Kimliğiniz doğrulandığı için ad ve soyad değiştirilemiyor.",
       ),
@@ -132,10 +132,10 @@ class _AccountInfoPageState extends AccountInfoPagemodel {
         keyboardType: TextInputType.text,
       ),
       SettingsHint(
-        widget.user.maskedIban == null
+        user.maskedIban == null
             ? "İşe başvurabilmeniz için ücretinizi alacağınız IBAN'ı "
                   "eklemeniz gerekiyor."
-            : "Kayıtlı: ${widget.user.maskedIban}. Değiştirmek "
+            : "Kayıtlı: ${user.maskedIban}. Değiştirmek "
                   "istemiyorsanız boş bırakın.",
       ),
       const SizedBox(height: AppSizes.spaceMedium),
@@ -177,7 +177,7 @@ class _AccountInfoPageState extends AccountInfoPagemodel {
   /// ekranını açar.
   Widget _identityRow() {
     final status = IdentityStatus.resolve(
-      identityVerified: widget.user.identityVerified,
+      identityVerified: user.identityVerified,
       review: context.watch<IdentityReviewProvider>().review,
     );
 
@@ -260,7 +260,7 @@ class _AccountInfoPageState extends AccountInfoPagemodel {
   }
 
   Widget _avatar() {
-    final visibleUser = context.watch<UserProvider>().user ?? widget.user;
+    final visibleUser = context.watch<UserProvider>().requireUser;
     return GestureDetector(
       key: const ValueKey('profile-picture-picker'),
       onTap: pickProfilePicture,

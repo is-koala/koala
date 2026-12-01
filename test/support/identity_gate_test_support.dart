@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/employee/features/auth/models/current_user.dart';
 
 /// Kimlik bayrağı ve üyelikler testten, kalanı sabit işveren.
 Map<String, dynamic> employerMeResponse({
@@ -21,16 +20,14 @@ Map<String, dynamic> employerMeResponse({
   };
 }
 
-/// Kimlik ekranının sahtesi: sözleşmesi `extra` `CurrentUser`, başarıda `true`.
+/// Kimlik ekranının sahtesi: kullanıcıyı `UserProvider`'dan okuyan gerçek
+/// ekran gibi `extra` almaz, başarıda `true` ile kapanır.
 /// [identityVerifiedKey] başarıyı, geri ok vazgeçmeyi canlandırır.
-GoRoute stubIdentityVerificationRoute({
-  void Function(CurrentUser user)? onOpened,
-}) {
+GoRoute stubIdentityVerificationRoute({VoidCallback? onOpened}) {
   return GoRoute(
     path: '/identity-verification',
     pageBuilder: (context, state) {
-      final user = state.extra as CurrentUser;
-      onOpened?.call(user);
+      onOpened?.call();
       return MaterialPage<void>(
         key: state.pageKey,
         child: Scaffold(

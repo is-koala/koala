@@ -6,9 +6,9 @@ import 'package:koala/product/features/account/account_routes.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
-/// Hesap ekranlarına kullanıcıyı yükleyerek gider: ekranlar `extra` olarak
-/// [CurrentUser] bekliyor ve profil henüz yüklenmemiş olabilir. Alınamazsa
-/// gidilmez, sebep söylenir.
+/// Hesap ekranlarına kullanıcıyı yükleyerek gider: ekranlar kullanıcıyı
+/// `UserProvider`'dan okuyor ve profil henüz yüklenmemiş olabilir. Alınamazsa
+/// gidilmez, sebep menüde söylenir (ekranın kendi hata görünümü yerine).
 class AccountNavigation {
   const AccountNavigation._();
 
@@ -23,7 +23,7 @@ class AccountNavigation {
   static Future<void> _pushWithUser(BuildContext context, String route) async {
     final user = await loadCurrentUser(context);
     if (user == null || !context.mounted) return;
-    await context.push(route, extra: user);
+    await context.push(route);
   }
 
   /// Sağlayıcıdaki kullanıcı, yoksa sunucudan. Alınamazsa hatayı bildirip

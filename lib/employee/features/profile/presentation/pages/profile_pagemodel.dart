@@ -31,8 +31,8 @@ abstract class ProfilePageModel extends State<ProfilePage>
 
   Future<void> _refreshProfile() => _loadProfileData(silent: true);
 
-  Future<void> _navigateToAccountInfo(CurrentUser user) async {
-    await context.push(AccountRoutes.accountInfo, extra: user);
+  Future<void> _navigateToAccountInfo() async {
+    await context.push(AccountRoutes.accountInfo);
     // Düzenleme provider'ı zaten güncelliyor; bu yalnız sunucuda o arada
     // değişeni yakalamak için.
     if (mounted) await context.read<UserProvider>().load(silent: true);
