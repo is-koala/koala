@@ -114,9 +114,9 @@ class _AccountInfoPageState extends AccountInfoPagemodel {
     }
 
     return [
-      LockedField(label: 'Ad', value: widget.user.firstName),
+      LockedField(label: 'Ad', value: user.firstName),
       const SizedBox(height: AppSizes.spaceMedium),
-      LockedField(label: 'Soyad', value: widget.user.lastName),
+      LockedField(label: 'Soyad', value: user.lastName),
       SettingsHint(
         "Kimliğiniz doğrulandığı için ad ve soyad değiştirilemiyor.",
       ),
@@ -132,10 +132,10 @@ class _AccountInfoPageState extends AccountInfoPagemodel {
         keyboardType: TextInputType.text,
       ),
       SettingsHint(
-        widget.user.maskedIban == null
+        user.maskedIban == null
             ? "İşe başvurabilmeniz için ücretinizi alacağınız IBAN'ı "
                   "eklemeniz gerekiyor."
-            : "Kayıtlı: ${widget.user.maskedIban}. Değiştirmek "
+            : "Kayıtlı: ${user.maskedIban}. Değiştirmek "
                   "istemiyorsanız boş bırakın.",
       ),
       const SizedBox(height: AppSizes.spaceMedium),
@@ -177,7 +177,7 @@ class _AccountInfoPageState extends AccountInfoPagemodel {
   /// ekranını açar.
   Widget _identityRow() {
     final status = IdentityStatus.resolve(
-      identityVerified: widget.user.identityVerified,
+      identityVerified: user.identityVerified,
       review: context.watch<IdentityReviewProvider>().review,
     );
 

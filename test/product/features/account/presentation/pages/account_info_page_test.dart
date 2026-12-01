@@ -95,6 +95,30 @@ class _VerificationStubState extends State<_VerificationStub> {
       const Scaffold(body: Text('doğrulama ekranı'));
 }
 
+/// Gerçek adres ekranının yerine geçen sahne: kaydedip kullanıcıyı tazeleyen
+/// ekran gibi `/users/me`'yi yeniden yükleyip kapanıyor.
+class _AddressStub extends StatefulWidget {
+  const _AddressStub();
+
+  @override
+  State<_AddressStub> createState() => _AddressStubState();
+}
+
+class _AddressStubState extends State<_AddressStub> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await context.read<UserProvider>().load(silent: true);
+      if (context.mounted) context.pop();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Text('adres ekranı'));
+}
+
 void main() {
   Future<GoRouter> pumpPage(
     WidgetTester tester,
@@ -115,6 +139,10 @@ void main() {
         GoRoute(
           path: '/account-info',
           builder: (context, state) => AccountInfoPage(user: pageUser),
+        ),
+        GoRoute(
+          path: '/address',
+          builder: (context, state) => const _AddressStub(),
         ),
         GoRoute(
           path: '/verification',
@@ -417,6 +445,43 @@ void main() {
     final body = api.requests.single.data as Map<String, dynamic>;
     expect(body, {'phoneNumber': '5559998877'});
     expect(find.text('Profiliniz güncellendi.'), findsOneWidget);
+  });
+
+  // Adres ekranından geri dönünce hesap ekranı da kapanıyordu; geri hareketi
+  // iki ekranı birden atlatıyordu.
+  testWidgets('adres ekranından dönünce ekran açık kalır, yeni adres görünür', (
+    tester,
+  ) async {
+    final api = FakeApi(
+      handler: (_) => const FakeApiResponse(
+        statusCode: 200,
+        body: {
+          'success': true,
+          'data': {
+            'id': 'user-1',
+            'firstName': 'Ada',
+            'lastName': 'Kaya',
+            'email': 'eski@ornek.com',
+            'isEmployer': false,
+            'address': {'cityName': 'İstanbul', 'districtName': 'Kadıköy'},
+          },
+        },
+      ),
+    );
+
+    await pumpPage(tester, api);
+    await enterField(tester, 'Telefon', '5559998877');
+    expect(find.text('Eklenmedi'), findsOneWidget);
+
+    final addressRow = find.byKey(const ValueKey('account-address-row'));
+    await tester.ensureVisible(addressRow);
+    await tester.tap(addressRow);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hesabı Düzenle'), findsOneWidget);
+    expect(find.text('Kadıköy/İstanbul'), findsOneWidget);
+    // Öbür alanlardaki kaydedilmemiş düzenleme silinmiyor.
+    expect(find.text('5559998877'), findsOneWidget);
   });
 
   // #151: çipten gelen ad-soyad kilitli. Kapalı bir metin kutusu değil,
