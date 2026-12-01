@@ -87,13 +87,24 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
       backgroundColor: context.backgroundColor,
       // Klavye haritayı yeniden ölçtürmesin; kart kendi payını büyütüyor.
       resizeToAvoidBottomInset: false,
-      body: Stack(
-        children: [
-          Positioned.fill(child: mapsAvailable ? _map() : _mapPlaceholder()),
-          if (mapsAvailable) _centerPin(),
-          _topBar(),
-          Positioned.fill(child: _card()),
-        ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          // Kartın açılış boyu kadar alt pay: haritanın merkezi (seçilen nokta)
+          // ve pin kartın üstünde kalan görünür alanın ortasına iner.
+          final mapInset =
+              constraints.maxHeight *
+              MapFirstAddressPagemodel._sheetInitialSize;
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: mapsAvailable ? _map(mapInset) : _mapPlaceholder(),
+              ),
+              if (mapsAvailable) _centerPin(mapInset),
+              Positioned(top: 0, left: 0, right: 0, child: _topBar()),
+              Positioned.fill(child: _card()),
+            ],
+          );
+        },
       ),
     );
   }
@@ -113,9 +124,11 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
     );
   }
 
-  Widget _map() {
+  Widget _map(double bottomInset) {
     return GoogleMap(
       initialCameraPosition: initialCamera,
+      // Kamera hedefi pay düşülmüş alanın merkezi; pin de oraya çiziliyor.
+      padding: EdgeInsets.only(bottom: bottomInset),
       style: AppMapStyle.of(context),
       zoomControlsEnabled: false,
       mapToolbarEnabled: false,
@@ -129,16 +142,23 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
     );
   }
 
-  Widget _centerPin() {
-    return IgnorePointer(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: _pinSize),
-          child: AppIcon(
-            AppIcons.location,
-            size: _pinSize,
-            color: AppColors.primaryColor,
-            filled: true,
+  Widget _centerPin(double bottomInset) {
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: bottomInset,
+      child: IgnorePointer(
+        child: Center(
+          // İkonun ucu merkezde dursun diye ikon boyu kadar yukarıda.
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: _pinSize),
+            child: AppIcon(
+              AppIcons.location,
+              size: _pinSize,
+              color: AppColors.primaryColor,
+              filled: true,
+            ),
           ),
         ),
       ),
@@ -148,6 +168,7 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
   /// Harita iki temada da açık çizdiği için düğme renkleri sabit.
   Widget _topBar() {
     return SafeArea(
+      bottom: false,
       child: Padding(
         padding: AppPadding.primaryAll,
         child: Row(
