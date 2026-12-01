@@ -17,13 +17,6 @@ class AccountSettingsTiles {
     onTap: () => AccountNavigation.openAccountInfo(context),
   );
 
-  /// Bireysel işverenin ödemesi bu adres olmadan başlamıyor.
-  static Widget address(BuildContext context) => MyListTile(
-    icon: AppIcons.location,
-    title: 'Adresim',
-    onTap: () => AccountNavigation.openAddress(context),
-  );
-
   static Widget changePassword(BuildContext context) => MyListTile(
     icon: AppIcons.shield,
     title: 'Şifreyi Değiştir',

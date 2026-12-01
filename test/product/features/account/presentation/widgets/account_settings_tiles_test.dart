@@ -19,7 +19,6 @@ import '../../../../../support/identity_gate_test_support.dart';
 /// rotaya götürdüğü bu tabloyla kanıtlanıyor.
 const _tileRoutes = {
   'Hesabı Düzenle': AccountRoutes.accountInfo,
-  'Adresim': AccountRoutes.address,
   'Şifreyi Değiştir': AccountRoutes.changePassword,
   'Oturumlar': AccountRoutes.sessions,
   'Bildirim Tercihleri': AccountRoutes.notificationPreferences,
@@ -126,19 +125,16 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        // Hesap bilgileri ve adres `extra` olarak kullanıcıyı ister; menü
-        // profil yüklenmemişken önce `/users/me`'yi getirip öyle geçiyor.
-        for (final route in [
-          AccountRoutes.accountInfo,
-          AccountRoutes.address,
-        ]) {
-          final extra = opened.firstWhere((item) => item.$1 == route).$2;
-          expect(
-            extra,
-            isA<CurrentUser>(),
-            reason: '$route kullanıcısız açıldı',
-          );
-        }
+        // Hesap bilgileri `extra` olarak kullanıcıyı ister; menü profil
+        // yüklenmemişken önce `/users/me`'yi getirip öyle geçiyor.
+        final extra = opened
+            .firstWhere((item) => item.$1 == AccountRoutes.accountInfo)
+            .$2;
+        expect(
+          extra,
+          isA<CurrentUser>(),
+          reason: '${AccountRoutes.accountInfo} kullanıcısız açıldı',
+        );
         expect(
           api.requests.where((request) => request.path == '/users/me'),
           hasLength(1),
@@ -148,7 +144,7 @@ void main() {
     );
   }
 
-  testWidgets('profil alınamazsa adres ekranı açılmaz ve sebep söylenir', (
+  testWidgets('profil alınamazsa hesap ekranı açılmaz ve sebep söylenir', (
     tester,
   ) async {
     final api = FakeApi(
@@ -166,7 +162,7 @@ void main() {
       api: api,
       opened: opened,
     );
-    await tapTile(tester, 'Adresim');
+    await tapTile(tester, 'Hesabı Düzenle');
 
     expect(opened, isEmpty);
     expect(find.text('Sunucu hatası'), findsOneWidget);
