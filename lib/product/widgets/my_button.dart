@@ -63,13 +63,14 @@ class MyButton extends StatelessWidget {
                 )
               : Semantics(
                   hint: semanticHint,
+                  // İlan sheet'inin butonuyla aynı ölçü: sheet'ten başvuru
+                  // ekranına geçerken yazı büyümesin.
                   child: Text(
                     title,
-                    style: context.textTheme.titleMedium?.copyWith(
+                    style: context.textTheme.titleSmall?.copyWith(
                       color: isReversed!
                           ? context.accentColor
                           : context.onAccentColor,
-                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
