@@ -585,6 +585,8 @@ Menu rows go through **`MyListTile`** (`product/widgets/`). Related rows share o
 
 Single-choice lists go through **`OptionSheet`** (`product/widgets/`): a generic sheet driven by a label getter, with optional per-item icon and colour. It used to be `BOptionSheet` under `business/`; the employee explore filter picks its province and district with the same sheet now, and `b_` means "employer side only". The matching field on the employer side is **`BSelectionField`**, which wears `MyTextfield`'s frame so a "tap to choose" field and a typed field sit on the same grid. Job category, country, province and district all use the pair — the category used to be a chip row, but the list comes from the server and can grow.
 
+Controls floating over a map go through **`MapOverlayButton`** / **`MapOverlayLabel`** (`product/widgets/map_overlay.dart`): theme surface (`tileColor` + `textPrimary`) and `AppShadows.floating`, because the map is drawn dark in the dark theme and a fixed white button or a private shadow stands out on one of the two. The address screen's back/locate buttons and title use them.
+
 The pills inside a filter sheet go through **`FilterPill`** (`product/widgets/`). It is not called `FilterChip` because Flutter owns that name. Explore's filter sheet, its sort sheet and the active-filter summary in the bar all draw the same pill; `onRemove` adds the cross that clears one field.
 
 > ⚠️ **Two footguns that cost compile errors and silent bugs:**

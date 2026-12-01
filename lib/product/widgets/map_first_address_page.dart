@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:koala/product/constants/app_assets.dart';
 import 'package:koala/product/constants/app_colors.dart';
-import 'package:koala/product/constants/app_icon_data.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_map.dart';
 import 'package:koala/product/constants/app_map_style.dart';
@@ -26,6 +25,7 @@ import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/my_button.dart';
+import 'package:koala/product/widgets/map_overlay.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
 import 'package:koala/product/widgets/option_sheet.dart';
 
@@ -72,8 +72,6 @@ class MapFirstAddressPage extends StatefulWidget {
 }
 
 class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
-  static const double _overlayButtonSize = 44;
-
   /// Ucu kamera hedefine denk gelsin diye boyu kadar yukarıda.
   static const double _pinSize = AppSizes.mapPin;
 
@@ -174,80 +172,19 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
         padding: AppPadding.primaryAll,
         child: Row(
           children: [
-            _overlayButton(
+            MapOverlayButton(
               icon: AppIcons.arrowLeft,
               tooltip: 'Geri',
               onPressed: () => context.pop(),
             ),
-            Expanded(
-              child: Center(
-                child: Container(
-                  padding: AppPadding.chip,
-                  decoration: BoxDecoration(
-                    color: context.tileColor,
-                    borderRadius: AppRadius.stadiumCircular,
-                    boxShadow: _overlayShadow,
-                  ),
-                  child: Text(
-                    widget.title,
-                    style: context.textTheme.titleSmall?.copyWith(
-                      color: context.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            _overlayButton(
+            Expanded(child: Center(child: MapOverlayLabel(widget.title))),
+            MapOverlayButton(
               icon: AppIcons.myLocation,
               tooltip: 'Konumumu kullan',
               onPressed: controller.locating ? null : useMyLocation,
               isLoading: controller.locating,
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  List<BoxShadow> get _overlayShadow => [
-    BoxShadow(
-      color: AppColors.mapShadow,
-      blurRadius: AppSizes.spaceSmall,
-      offset: const Offset(0, 2),
-    ),
-  ];
-
-  Widget _overlayButton({
-    required AppIconData icon,
-    required String tooltip,
-    required VoidCallback? onPressed,
-    bool isLoading = false,
-  }) {
-    return Material(
-      color: context.tileColor,
-      shape: const CircleBorder(),
-      shadowColor: AppColors.mapShadow,
-      elevation: 2,
-      child: InkWell(
-        onTap: onPressed,
-        customBorder: const CircleBorder(),
-        child: Tooltip(
-          message: tooltip,
-          child: SizedBox.square(
-            dimension: _overlayButtonSize,
-            child: Center(
-              child: isLoading
-                  ? SizedBox.square(
-                      dimension: AppSizes.iconMedium,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: context.accentColor,
-                      ),
-                    )
-                  : AppIcon(icon, color: context.textPrimary),
-            ),
-          ),
         ),
       ),
     );
