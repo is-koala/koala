@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/product/features/account/presentation/pages/address_page.dart';
@@ -117,17 +116,14 @@ void main() {
     gateway = FakeAddressSearchGateway();
   });
 
-  /// [withExtra] `false` ise ekran kullanıcıyı sağlayıcıdan okumalı.
   Future<void> pumpAddress(
     WidgetTester tester, {
-    bool withExtra = true,
     bool mapsAvailable = true,
   }) async {
     userProvider = UserProvider(
       userService: UserService.withClient(server.api.client),
     );
     await tester.runAsync(userProvider.load);
-    final user = userProvider.user!;
 
     final router = GoRouter(
       initialLocation: _originLocation,
@@ -149,9 +145,6 @@ void main() {
           pageBuilder: (context, state) => MaterialPage<void>(
             key: state.pageKey,
             child: AddressPage(
-              user: state.extra is CurrentUser
-                  ? state.extra! as CurrentUser
-                  : null,
               userService: UserService.withClient(server.api.client),
               addressSearchGateway: gateway,
               referenceService: ReferenceLocationService.withClient(
@@ -177,7 +170,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Eski Sokak 1, Eski Mahalle'), findsOneWidget);
 
-    router.push(_addressLocation, extra: withExtra ? user : null);
+    router.push(_addressLocation);
     await tester.pumpAndSettle();
     expect(find.byType(MapFirstAddressPage), findsOneWidget);
   }
@@ -332,13 +325,11 @@ void main() {
     expect(find.text('Moda Caddesi 12, Caferağa Mahallesi'), findsOneWidget);
   });
 
-  // Ödeme kapısından gelen yönlendirme rotayı `extra`'sız açabiliyor; ekran
-  // sağlayıcıdaki kullanıcının adresine açılmalı, boş haritaya değil.
-  testWidgets("extra'sız açılış sağlayıcıdaki kullanıcının adresine açılır", (
-    tester,
-  ) async {
+  // Ekran kullanıcıyı rotadan değil sağlayıcıdan okuyor; işverenin ödeme
+  // kapısından gelince de kayıtlı adresine açılmalı, boş haritaya değil.
+  testWidgets('işveren sağlayıcıdaki kayıtlı adresine açılır', (tester) async {
     server = _Server(isEmployer: true);
-    await pumpAddress(tester, withExtra: false);
+    await pumpAddress(tester);
 
     final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
     expect(map.initialCameraPosition.target, const LatLng(40.99, 29.03));

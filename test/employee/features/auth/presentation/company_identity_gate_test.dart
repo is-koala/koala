@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/presentation/company_identity_gate.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
@@ -34,7 +33,7 @@ class _GateHarness {
   /// Kapının son döndürdüğü değer; hiç dönmediyse `null`.
   bool? result;
 
-  CurrentUser? openedWith;
+  bool identityOpened = false;
 
   /// Sunucu "artık doğrulandı" desin.
   void markVerified() => _identityVerified = true;
@@ -82,7 +81,7 @@ class _GateHarness {
             ),
           ),
         ),
-        stubIdentityVerificationRoute(onOpened: (user) => openedWith = user),
+        stubIdentityVerificationRoute(onOpened: () => identityOpened = true),
       ],
     );
     addTearDown(router.dispose);
@@ -183,7 +182,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(identityStubTitle), findsOneWidget);
-      expect(harness.openedWith?.id, 'employer-1');
+      expect(harness.identityOpened, isTrue);
       expect(harness.result, isNull, reason: 'Kapı ekran kapanana dek bekler.');
 
       harness.markVerified();
@@ -206,7 +205,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(identityStubTitle), findsNothing);
-      expect(harness.openedWith, isNull);
+      expect(harness.identityOpened, isFalse);
       expect(harness.result, isFalse);
     });
 

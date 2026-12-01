@@ -10,6 +10,13 @@ class UserProvider extends ChangeNotifier {
   UserProvider({UserService? userService})
     : _userService = userService ?? UserService();
 
+  /// Kullanıcısı yüklenmiş sağlayıcı; sayfa testleri `/users/me`'yi sahtelemeden
+  /// `CurrentUserGate`'in içini kurabilsin.
+  @visibleForTesting
+  UserProvider.withUser(CurrentUser user, {UserService? userService})
+    : _userService = userService ?? UserService(),
+      _user = user;
+
   final UserService _userService;
 
   CurrentUser? _user;
@@ -25,6 +32,15 @@ class UserProvider extends ChangeNotifier {
 
   /// İlk yükleme bitene kadar `null`.
   CurrentUser? get user => _user;
+
+  /// `CurrentUserGate`'in içindeki sayfalar için: kapı kullanıcı gelmeden
+  /// sayfayı kurmuyor, burada `null` programlama hatasıdır.
+  CurrentUser get requireUser =>
+      _user ??
+      (throw StateError(
+        'UserProvider.requireUser kullanıcı yüklenmeden okundu; sayfa '
+        'CurrentUserGate içinde açılmalı.',
+      ));
 
   bool get isLoading => _isLoading;
 

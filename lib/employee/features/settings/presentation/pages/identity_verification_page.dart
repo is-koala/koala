@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/employee/features/auth/presentation/widgets/auth_divider.dart';
@@ -43,12 +42,11 @@ part 'identity_verification_pagemodel.dart';
 class IdentityVerificationPage extends StatefulWidget {
   const IdentityVerificationPage({
     super.key,
-    required this.user,
     this.userService,
     this.chipReader,
   });
 
-  final CurrentUser user;
+  static const String title = 'Kimlik Doğrulama';
 
   final UserService? userService;
 
@@ -66,13 +64,13 @@ class _IdentityVerificationPageState extends IdentityVerificationPagemodel {
       // Karar verilene kadar boş sayfa; formu bir an gösterip kaldırmak sekme
       // gibi görünür.
       return Scaffold(
-        appBar: MyAppbar(title: 'Kimlik Doğrulama'),
+        appBar: MyAppbar(title: IdentityVerificationPage.title),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     return Scaffold(
-      appBar: MyAppbar(title: 'Kimlik Doğrulama'),
+      appBar: MyAppbar(title: IdentityVerificationPage.title),
       bottomNavigationBar: ButtonNavbar(
         onPressed: canSubmit ? submit : null,
         title: 'Doğrula',

@@ -138,7 +138,7 @@ void main() {
         ),
         GoRoute(
           path: '/account-info',
-          builder: (context, state) => AccountInfoPage(user: pageUser),
+          builder: (context, state) => const AccountInfoPage(),
         ),
         GoRoute(
           path: '/address',
@@ -161,8 +161,10 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<UserProvider>(
-            create: (_) =>
-                UserProvider(userService: UserService.withClient(api.client)),
+            create: (_) => UserProvider.withUser(
+              pageUser,
+              userService: UserService.withClient(api.client),
+            ),
           ),
           // Kimlik satırı inceleme durumunu buradan okuyor; sahte sunucu
           // bu uca "yok" diyor, satır bayrağa göre çiziliyor.
@@ -179,7 +181,7 @@ void main() {
       ),
     );
 
-    router.push('/account-info', extra: pageUser);
+    router.push('/account-info');
     await tester.pumpAndSettle();
     return router;
   }

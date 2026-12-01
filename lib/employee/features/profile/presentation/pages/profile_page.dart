@@ -167,7 +167,7 @@ class _ProfilePageState extends ProfilePageModel {
     return SizedBox(
       width: double.infinity,
       child: OutlinedButton.icon(
-        onPressed: () => _navigateToAccountInfo(user),
+        onPressed: _navigateToAccountInfo,
         icon: const AppIcon(AppIcons.edit, size: AppSizes.iconSmall),
         label: const Text("Profili Düzenle"),
         style: OutlinedButton.styleFrom(

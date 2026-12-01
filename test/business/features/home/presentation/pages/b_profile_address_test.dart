@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_profile_page.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
-import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
@@ -141,7 +140,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('adres sahnesi'), findsOneWidget);
-      expect(opened.single, isA<CurrentUser>());
+      expect(opened.single, isNull, reason: 'kullanıcı rotayla taşınmaz');
     },
   );
 

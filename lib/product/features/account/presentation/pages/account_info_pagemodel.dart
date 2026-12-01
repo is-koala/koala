@@ -15,7 +15,6 @@ abstract class AccountInfoPagemodel extends State<AccountInfoPage> {
   @override
   void initState() {
     super.initState();
-    final user = widget.user;
 
     firstNameController = TextEditingController(text: user.firstName);
     lastNameController = TextEditingController(text: user.lastName);
@@ -50,9 +49,9 @@ abstract class AccountInfoPagemodel extends State<AccountInfoPage> {
     super.dispose();
   }
 
-  /// Güncel kullanıcı. Adres ve kimlik kendi ekranlarında değişip
-  /// `UserProvider`'ı yeniliyor; `widget.user` açılıştaki kopya.
-  CurrentUser get user => context.read<UserProvider>().user ?? widget.user;
+  /// Güncel kullanıcı; adres ve kimlik kendi ekranlarında değişip
+  /// `UserProvider`'ı yeniliyor. Ekranı rota `CurrentUserGate` ile açıyor.
+  CurrentUser get user => context.read<UserProvider>().requireUser;
 
   bool get canEditName => !user.identityVerified;
 
@@ -81,9 +80,9 @@ abstract class AccountInfoPagemodel extends State<AccountInfoPage> {
 
   Future<void> save() async {
     final provider = context.read<UserProvider>();
-    // Taban sağlayıcıdaki güncel kullanıcı: doğrulamadan sonra `widget.user`
-    // bayatlıyor ve ikinci kaydetme e-postayı boşuna yeniden gönderirdi.
-    final user = provider.user ?? widget.user;
+    // Taban güncel kullanıcı: doğrulamadan sonra tazelenen değer, yoksa ikinci
+    // kaydetme e-postayı boşuna yeniden gönderirdi.
+    final user = provider.requireUser;
 
     // `PATCH` kısmi: değişmeyen alan gönderilmez, yoksa kimliği doğrulanmış
     // kullanıcı ad alanı yüzünden hata alırdı.
@@ -172,7 +171,7 @@ abstract class AccountInfoPagemodel extends State<AccountInfoPage> {
   }
 
   Future<void> openAddress() async {
-    await context.push(AccountRoutes.address, extra: user);
+    await context.push(AccountRoutes.address);
     if (!mounted) return;
     setState(() => locationController.text = user.address?.shortLabel ?? '');
   }
@@ -180,7 +179,7 @@ abstract class AccountInfoPagemodel extends State<AccountInfoPage> {
   /// Doğrulama adı soyadı kilitleyip NVİ'deki haliyle yazıyor; yalnız bu iki
   /// alan tazeleniyor, öbür alanlardaki kaydedilmemiş düzenleme kalıyor.
   Future<void> openIdentityVerification() async {
-    await context.push('/identity-verification', extra: user);
+    await context.push('/identity-verification');
     if (!mounted) return;
     setState(() {
       firstNameController.text = user.firstName;

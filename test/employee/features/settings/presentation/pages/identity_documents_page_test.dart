@@ -110,7 +110,10 @@ void main() {
     final reviews = IdentityReviewProvider(
       service: IdentityDocumentService.withClient(api.client),
     );
-    final users = UserProvider(userService: UserService.withClient(api.client));
+    final users = UserProvider.withUser(
+      user ?? _user,
+      userService: UserService.withClient(api.client),
+    );
 
     late final _Harness harness;
     final router = GoRouter(
@@ -124,7 +127,6 @@ void main() {
         GoRoute(
           path: '/identity-documents',
           builder: (context, state) => IdentityDocumentsPage(
-            user: user ?? _user,
             service: IdentityDocumentService.withClient(api.client),
             picker: picker,
           ),

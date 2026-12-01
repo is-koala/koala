@@ -30,9 +30,9 @@ part 'account_info_pagemodel.dart';
 /// Kimliği doğrulanmış kullanıcının adı çipten geliyor ve sunucu değişikliği
 /// reddediyor (#151); o zaman [LockedField] olarak çiziliyor.
 class AccountInfoPage extends StatefulWidget {
-  final CurrentUser user;
+  const AccountInfoPage({super.key});
 
-  const AccountInfoPage({super.key, required this.user});
+  static const String title = 'Hesabı Düzenle';
 
   @override
   State<AccountInfoPage> createState() => _AccountInfoPageState();
@@ -50,7 +50,7 @@ class _AccountInfoPageState extends AccountInfoPagemodel {
     final isSaving = context.watch<UserProvider>().isLoading;
 
     return Scaffold(
-      appBar: MyAppbar(title: "Hesabı Düzenle"),
+      appBar: MyAppbar(title: AccountInfoPage.title),
       bottomNavigationBar: ButtonNavbar(
         onPressed: isSaving ? null : save,
         title: "Kaydet",
@@ -260,7 +260,7 @@ class _AccountInfoPageState extends AccountInfoPagemodel {
   }
 
   Widget _avatar() {
-    final visibleUser = context.watch<UserProvider>().user ?? widget.user;
+    final visibleUser = context.watch<UserProvider>().requireUser;
     return GestureDetector(
       key: const ValueKey('profile-picture-picker'),
       onTap: pickProfilePicture,

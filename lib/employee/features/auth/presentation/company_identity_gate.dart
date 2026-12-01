@@ -82,10 +82,7 @@ abstract final class CompanyIdentityGate {
     );
     if (confirmed != true || !context.mounted) return false;
 
-    final verified = await context.push<bool>(
-      '/identity-verification',
-      extra: user,
-    );
+    final verified = await context.push<bool>('/identity-verification');
     if (verified != true || !context.mounted) return false;
 
     // Karar ekranın sözüne değil sunucudaki bayrağa dayansın.

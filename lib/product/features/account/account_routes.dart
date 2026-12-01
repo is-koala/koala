@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/models/pending_verification.dart';
 import 'package:koala/product/models/session_detail.dart';
+import 'package:koala/product/widgets/current_user_gate.dart';
 import 'package:koala/product/features/account/presentation/pages/account_deletion_page.dart';
 import 'package:koala/product/features/account/presentation/pages/account_info_page.dart';
 import 'package:koala/product/features/account/presentation/pages/address_page.dart';
@@ -19,10 +19,10 @@ import 'package:koala/product/features/account/presentation/pages/verification_c
 class AccountRoutes {
   const AccountRoutes._();
 
-  /// `extra`: [CurrentUser].
+  /// Kullanıcıyı `UserProvider`'dan okur; [CurrentUserGate] yükler.
   static const String accountInfo = '/account-info';
 
-  /// Kendi adres. `extra` [CurrentUser] olabilir; yoksa `UserProvider`.
+  /// Kendi adres; mevcut adresi `UserProvider`'dan okur.
   static const String address = '/address';
 
   static const String changePassword = '/change-password';
@@ -53,20 +53,17 @@ class AccountRoutes {
     return [
       GoRoute(
         path: accountInfo,
-        pageBuilder: (context, state) {
-          final user = state.extra as CurrentUser;
-          return page(state, AccountInfoPage(user: user));
-        },
+        pageBuilder: (context, state) => page(
+          state,
+          const CurrentUserGate(
+            title: AccountInfoPage.title,
+            child: AccountInfoPage(),
+          ),
+        ),
       ),
       GoRoute(
         path: address,
-        pageBuilder: (context, state) {
-          final extra = state.extra;
-          return page(
-            state,
-            AddressPage(user: extra is CurrentUser ? extra : null),
-          );
-        },
+        pageBuilder: (context, state) => page(state, const AddressPage()),
       ),
       GoRoute(
         path: changePassword,

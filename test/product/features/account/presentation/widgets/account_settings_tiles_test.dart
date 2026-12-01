@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_settings_page.dart';
-import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/employee/features/settings/presentation/pages/settings_page.dart';
@@ -125,15 +124,15 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        // Hesap bilgileri `extra` olarak kullanıcıyı ister; menü profil
-        // yüklenmemişken önce `/users/me`'yi getirip öyle geçiyor.
+        // Hesap bilgileri kullanıcıyı sağlayıcıdan okur, rota kullanıcı
+        // taşımaz; menü profil yüklenmemişken önce `/users/me`'yi getiriyor.
         final extra = opened
             .firstWhere((item) => item.$1 == AccountRoutes.accountInfo)
             .$2;
         expect(
           extra,
-          isA<CurrentUser>(),
-          reason: '${AccountRoutes.accountInfo} kullanıcısız açıldı',
+          isNull,
+          reason: '${AccountRoutes.accountInfo} kullanıcıyı rotayla aldı',
         );
         expect(
           api.requests.where((request) => request.path == '/users/me'),
