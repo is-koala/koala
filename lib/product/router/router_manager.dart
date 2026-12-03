@@ -1,3 +1,4 @@
+import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
 import 'package:koala/product/features/transport/presentation/viewmodels/boarding_link_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/creating_password_viewmodel.dart';
@@ -588,8 +589,12 @@ class RouterManager {
           final initial = state.extra;
           return _page(
             state,
-            MapFirstAddressPage(
-              initialAddress: initial is ConfirmedAddress ? initial : null,
+            ViewModelHost(
+              create: (context) => MapFirstAddressViewModel(
+                initialAddress: initial is ConfirmedAddress ? initial : null,
+              ),
+              builder: (context, viewModel) =>
+                  MapFirstAddressPage(viewModel: viewModel),
             ),
           );
         },

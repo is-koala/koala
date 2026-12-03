@@ -14,7 +14,7 @@ import 'package:koala/employee/features/profile/presentation/providers/user_prov
 import 'package:koala/product/models/canonical_address.dart';
 import 'package:koala/product/models/confirmed_address.dart';
 import 'package:koala/product/models/reference_location.dart';
-import 'package:koala/product/providers/map_first_address_controller.dart';
+import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
 import 'package:koala/product/services/device_location_source.dart';
 import 'package:koala/product/services/reference_location_service.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -302,7 +302,7 @@ Future<void> _dropPin(WidgetTester tester, LatLng target) async {
   final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
   map.onCameraMove!(CameraPosition(target: target));
   map.onCameraIdle!();
-  await tester.pump(MapFirstAddressController.defaultReverseDebounce);
+  await tester.pump(MapFirstAddressViewModel.defaultReverseDebounce);
   await tester.pump();
 }
 

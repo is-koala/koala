@@ -5,7 +5,7 @@ import 'package:koala/product/models/canonical_address.dart';
 import 'package:koala/product/models/confirmed_address.dart';
 import 'package:koala/product/models/reference_location.dart';
 import 'package:koala/product/network/api_exception.dart';
-import 'package:koala/product/providers/map_first_address_controller.dart';
+import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
 import 'package:koala/product/services/device_location_source.dart';
 import 'package:koala/product/services/reference_location_service.dart';
 
@@ -17,7 +17,7 @@ const _debounce = Duration(milliseconds: 600);
 const _moda = LatLng(40.982512, 29.025411);
 const _device = LatLng(41.04, 29.0);
 
-MapFirstAddressController _controller({
+MapFirstAddressViewModel _controller({
   FakeAddressSearchGateway? gateway,
   FakeDeviceLocationSource? location,
   ConfirmedAddress? initialAddress,
@@ -27,7 +27,7 @@ MapFirstAddressController _controller({
         istanbulReferenceResponse(request.path) ??
         const FakeApiResponse(statusCode: 404, body: {'success': false}),
   );
-  return MapFirstAddressController(
+  return MapFirstAddressViewModel(
     searchGateway: gateway ?? FakeAddressSearchGateway(),
     referenceService: ReferenceLocationService.withClient(api.client),
     locationSource: location ?? FakeDeviceLocationSource(),
@@ -36,13 +36,13 @@ MapFirstAddressController _controller({
 }
 
 /// Kullanıcı haritayı [target]'a kaydırıp bıraktı ve pin durdu.
-void _dropPin(MapFirstAddressController controller, LatLng target) {
+void _dropPin(MapFirstAddressViewModel controller, LatLng target) {
   controller
     ..cameraMoved(target)
     ..cameraIdle();
 }
 
-void _fillManually(MapFirstAddressController controller) {
+void _fillManually(MapFirstAddressViewModel controller) {
   controller
     ..selectCountry(const ReferenceLocation(id: 'country-1', name: 'TÜRKİYE'))
     ..selectCity(const ReferenceLocation(id: 'city-1', name: 'İSTANBUL'))

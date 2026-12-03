@@ -14,7 +14,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_chat_list_page.dart` | 271 | bitti | ChatListViewModel (çalışanla ortak) |
 | `b_chat_page.dart` | 140 | bitti | ortak `ChatViewModel` + `ChatThreadView` karışımı |
 | `b_applications_page.dart` | 283 | sırada | PageModel var |
-| `b_company_address_page.dart` | 63 | sırada |  |
+| `b_company_address_page.dart` | 63 | gerekmez | MapFirstAddressViewModel'i şirket adresi kaydıyla kurar |
 | `b_company_contacts_page.dart` | 164 | sırada | PageModel var |
 | `b_company_gallery_page.dart` | 197 | sırada | PageModel var |
 | `b_company_info_page.dart` | 662 | sırada |  |
@@ -79,7 +79,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `settings_page.dart` | 133 | bitti | SettingsViewModel (ortak) |
 | `account_deletion_page.dart` | 39 | bitti | `AccountDeletionViewModel` → `AccountDeletionView` |
 | `account_info_page.dart` | 305 | bitti | AccountInfoViewModel |
-| `address_page.dart` | 52 | sırada |  |
+| `address_page.dart` | 52 | gerekmez | MapFirstAddressViewModel'i kullanıcı adresi kaydıyla kurar |
 | `blocked_users_page.dart` | 21 | bitti | `BlockedUsersViewModel` → `BlockedUsersView` |
 | `change_password_page.dart` | 92 | bitti | `ChangePasswordViewModel`; istemci doğrulaması `Failure(validation)` |
 | `notification_preferences_page.dart` | 153 | bitti | `NotificationPreferencesViewModel` |
@@ -89,7 +89,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `verification_code_page.dart` | 137 | bitti | `VerificationCodeViewModel`; sayaçlar ViewModel'de |
 | `dispute_page.dart` | 149 | bitti | DisputeViewModel (eski sayfa sağlayıcısı) |
 | `boarding_link_page.dart` | 125 | bitti | BoardingLinkViewModel |
-| `map_first_address_page.dart` | 703 | sırada | PageModel var |
+| `map_first_address_page.dart` | 703 | bitti | MapFirstAddressViewModel (eski MapFirstAddressController) |
 
 ## Sağlayıcılar → repository
 

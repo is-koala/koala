@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/product/models/confirmed_address.dart';
@@ -31,13 +33,16 @@ class AddressPage extends StatelessWidget {
     // Kullanıcı yüklenmemişse harita boş açılır; adres zorunlu değil.
     final current = context.read<UserProvider>().user;
 
-    return MapFirstAddressPage(
-      title: 'Adresim',
-      initialAddress: ConfirmedAddress.fromCanonical(current?.address),
-      addressSearchGateway: addressSearchGateway,
-      referenceService: referenceService,
-      locationSource: locationSource,
-      onSave: (address) => _save(context, address),
+    return ViewModelHost(
+      create: (context) => MapFirstAddressViewModel(
+        initialAddress: ConfirmedAddress.fromCanonical(current?.address),
+        searchGateway: addressSearchGateway,
+        referenceService: referenceService,
+        locationSource: locationSource,
+        onSave: (address) => _save(context, address),
+      ),
+      builder: (context, viewModel) =>
+          MapFirstAddressPage(title: 'Adresim', viewModel: viewModel),
     );
   }
 

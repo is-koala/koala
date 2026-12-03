@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
@@ -45,13 +47,16 @@ class BCompanyAddressPage extends StatelessWidget {
       );
     }
 
-    return MapFirstAddressPage(
-      title: title,
-      initialAddress: ConfirmedAddress.fromCanonical(company.address),
-      addressSearchGateway: addressSearchGateway,
-      referenceService: referenceService,
-      locationSource: locationSource,
-      onSave: (address) => _save(context, address),
+    return ViewModelHost(
+      create: (context) => MapFirstAddressViewModel(
+        initialAddress: ConfirmedAddress.fromCanonical(company.address),
+        searchGateway: addressSearchGateway,
+        referenceService: referenceService,
+        locationSource: locationSource,
+        onSave: (address) => _save(context, address),
+      ),
+      builder: (context, viewModel) =>
+          MapFirstAddressPage(title: title, viewModel: viewModel),
     );
   }
 

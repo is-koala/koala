@@ -12,6 +12,7 @@ import 'package:koala/product/providers/address_autocomplete_controller.dart';
 import 'package:koala/product/services/address_search_service.dart';
 import 'package:koala/product/services/device_location_source.dart';
 import 'package:koala/product/services/reference_location_service.dart';
+import 'package:koala/product/utils/result.dart';
 
 enum AddressField {
   city,
@@ -100,15 +101,20 @@ enum MaplessPinOrigin { saved, device, search, cityCenter }
 /// ([cameraIdle]) ve ters geokod alanları doldurur. Arama ve cihaz konumu pini
 /// kendileri taşır ([pendingCameraTarget]); programatik hareket ikinci bir ters
 /// geokod üretmez. Pin elle oynayınca aday kanıtı düşer (ADR-0007).
-class MapFirstAddressController extends ChangeNotifier {
-  MapFirstAddressController({
-    required AddressSearchGateway searchGateway,
-    required this._referenceService,
-    required this._locationSource,
+class MapFirstAddressViewModel extends ChangeNotifier {
+  /// [onSave] `null` ise ekran yalnız adresi döndürür, kaydı çağıran form
+  /// yapar.
+  MapFirstAddressViewModel({
+    AddressSearchGateway? searchGateway,
+    ReferenceLocationService? referenceService,
+    DeviceLocationSource? locationSource,
     ConfirmedAddress? initialAddress,
+    this._onSave,
     this._reverseDebounce = defaultReverseDebounce,
     Duration autocompleteDebounce = const Duration(milliseconds: 350),
-  }) : _searchGateway = searchGateway,
+  }) : _searchGateway = searchGateway ?? AddressSearchService(),
+       _referenceService = referenceService ?? ReferenceLocationService(),
+       _locationSource = locationSource ?? const GeolocatorLocationSource(),
        neighborhood = TextEditingController(
          text: initialAddress?.components.neighborhood ?? '',
        ),
@@ -155,7 +161,7 @@ class MapFirstAddressController extends ChangeNotifier {
        candidateToken = initialAddress?.candidateToken {
     _cameraTarget = initialCameraTarget;
     autocomplete = AddressAutocompleteController(
-      gateway: searchGateway,
+      gateway: _searchGateway,
       debounce: autocompleteDebounce,
     )..addListener(notifyListeners);
     for (final textController in _textControllers) {
@@ -652,6 +658,27 @@ class MapFirstAddressController extends ChangeNotifier {
     _validationAttempted = true;
     notifyListeners();
     return confirmed;
+  }
+
+  final Future<void> Function(ConfirmedAddress address)? _onSave;
+
+  bool _isSaving = false;
+  bool get isSaving => _isSaving;
+
+  /// Onaylanmış adresi çağıranın kaydına verir; kayıt yoksa hemen başarı.
+  /// Hata `ApiException` olarak döner, ekran kapanmaz.
+  Future<Result<void>> persist(ConfirmedAddress address) async {
+    final onSave = _onSave;
+    if (onSave == null) return const Result.ok(null);
+
+    _isSaving = true;
+    notifyListeners();
+    final result = await Result.guard<void>(() => onSave(address));
+    if (!_disposed) {
+      _isSaving = false;
+      notifyListeners();
+    }
+    return result;
   }
 
   // --------------------------------------------------------------- Yaşam

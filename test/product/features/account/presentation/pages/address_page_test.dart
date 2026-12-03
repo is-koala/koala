@@ -8,7 +8,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/product/features/account/presentation/pages/address_page.dart';
-import 'package:koala/product/providers/map_first_address_controller.dart';
+import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
 import 'package:koala/product/services/device_location_source.dart';
 import 'package:koala/product/services/reference_location_service.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -179,7 +179,7 @@ void main() {
     final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
     map.onCameraMove!(CameraPosition(target: target));
     map.onCameraIdle!();
-    await tester.pump(MapFirstAddressController.defaultReverseDebounce);
+    await tester.pump(MapFirstAddressViewModel.defaultReverseDebounce);
     await tester.pump();
   }
 
