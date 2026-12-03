@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:koala/product/widgets/warning_notice.dart';
 import 'package:flutter/services.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
@@ -188,30 +189,9 @@ class _AccountDeletionViewState extends State<AccountDeletionView> {
             ),
             if (deletion.isBlocked) ...[
               const SizedBox(height: AppSizes.spaceMedium),
-              Container(
-                padding: AppPadding.card,
-                decoration: BoxDecoration(
-                  color: context.elevatedColor,
-                  borderRadius: AppRadius.secondaryCircular,
-                  border: Border.all(color: AppColors.warning),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const AppIcon(
-                      AppIcons.info,
-                      size: AppSizes.iconMedium,
-                      color: AppColors.warning,
-                    ),
-                    const SizedBox(width: AppSizes.spaceSmall),
-                    Expanded(
-                      child: Text(
-                        deletion.blockedReason!,
-                        style: context.textTheme.bodyMedium,
-                      ),
-                    ),
-                  ],
-                ),
+              WarningNotice(
+                icon: AppIcons.info,
+                message: deletion.blockedReason!,
               ),
             ],
           ],

@@ -68,9 +68,13 @@ class UserProvider extends ChangeNotifier {
     final generation = _generation;
     _isRequestInFlight = true;
 
+    final wasLoading = _isLoading;
+    final hadError = _errorMessage != null;
     _isLoading = !silent || _user == null;
     _errorMessage = null;
-    notifyListeners();
+    // Elde kullanıcı varken sessiz tazeleme ekranda bir şey değiştirmiyor;
+    // bildirim yalnız dinleyen her sayfayı boşuna yeniden kurardı.
+    if (_isLoading != wasLoading || hadError) notifyListeners();
 
     try {
       final user = await _userService.fetchCurrentUser();
