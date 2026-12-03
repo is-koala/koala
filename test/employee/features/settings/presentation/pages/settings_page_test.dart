@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/saved_jobs_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/saved_jobs_repository.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
@@ -124,7 +124,7 @@ List<SingleChildWidget> _sessionProviders(NotificationProvider notifications) {
     ChangeNotifierProvider(create: (_) => IdentityReviewRepository()),
     ChangeNotifierProvider(create: (_) => AvailabilityProvider()),
     ChangeNotifierProvider(create: (_) => ApplyProvider()),
-    ChangeNotifierProvider(create: (_) => SavedJobsProvider()),
+    ChangeNotifierProvider(create: (_) => SavedJobsRepository()),
     ChangeNotifierProvider(create: (_) => JobAlertsProvider()),
     ChangeNotifierProvider(create: (_) => ReviewProvider()),
   ];

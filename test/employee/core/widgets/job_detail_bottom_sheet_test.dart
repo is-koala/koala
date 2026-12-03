@@ -8,7 +8,7 @@ import 'package:koala/employee/core/widgets/job_transport_card.dart';
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/home/services/job_service.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/saved_jobs_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/saved_jobs_repository.dart';
 import 'package:koala/employee/features/jobs/services/job_application_service.dart';
 import 'package:koala/employee/features/jobs/services/saved_jobs_service.dart';
 import 'package:koala/product/extensions/date_extensions.dart';
@@ -96,7 +96,7 @@ Future<void> _pumpOpenSheet(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => SavedJobsProvider(
+          create: (_) => SavedJobsRepository(
             service: SavedJobsService.withClient(api.client),
           ),
         ),

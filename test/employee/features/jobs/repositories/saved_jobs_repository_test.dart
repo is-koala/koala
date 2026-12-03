@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/saved_jobs_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/saved_jobs_repository.dart';
 import 'package:koala/employee/features/jobs/services/saved_jobs_service.dart';
+import 'package:koala/product/utils/result.dart';
 
-import '../../../../../support/fake_api.dart';
-import '../../../../../support/fixtures.dart';
+import '../../../../support/fake_api.dart';
+import '../../../../support/fixtures.dart';
 
 Map<String, dynamic> jobBody({String id = 'job_1', String title = 'Garson'}) {
   return {
@@ -32,89 +33,91 @@ const _fail = FakeApiResponse(
   body: {'success': false, 'message': 'Sunucu hatası'},
 );
 
-SavedJobsProvider buildProvider(FakeApi api) {
-  return SavedJobsProvider(service: SavedJobsService.withClient(api.client));
+SavedJobsRepository buildRepository(FakeApi api) {
+  return SavedJobsRepository(service: SavedJobsService.withClient(api.client));
 }
 
 void main() {
   group('başlangıç', () {
     test('liste boş', () {
-      final provider = buildProvider(FakeApi(handler: (_) => okList(const [])));
+      final savedJobs = buildRepository(
+        FakeApi(handler: (_) => okList(const [])),
+      );
 
-      expect(provider.savedJobs, isEmpty);
-      expect(provider.isSaved('job_1'), isFalse);
+      expect(savedJobs.savedJobs, isEmpty);
+      expect(savedJobs.isSaved('job_1'), isFalse);
     });
   });
 
-  group('SavedJobsProvider.load', () {
+  group('SavedJobsRepository.load', () {
     test('kayıtlı ilanlar çekilir', () async {
       final api = FakeApi(handler: (_) => okList([jobBody()]));
-      final provider = buildProvider(api);
+      final savedJobs = buildRepository(api);
 
-      await provider.load();
+      await savedJobs.load();
 
       expect(api.requests.single.path, '/users/me/saved-jobs');
-      expect(provider.savedJobs.single.title, 'Garson');
-      expect(provider.isSaved('job_1'), isTrue);
+      expect(savedJobs.savedJobs.single.title, 'Garson');
+      expect(savedJobs.isSaved('job_1'), isTrue);
     });
 
     test('ikinci çağrı ağa çıkmaz, force ile çıkar', () async {
       final api = FakeApi(handler: (_) => okList(const []));
-      final provider = buildProvider(api);
+      final savedJobs = buildRepository(api);
 
-      await provider.load();
-      await provider.load();
+      await savedJobs.load();
+      await savedJobs.load();
       expect(api.requests, hasLength(1));
 
-      await provider.load(force: true);
+      await savedJobs.load(force: true);
       expect(api.requests, hasLength(2));
     });
 
-    test('hata mesajı saklanır', () async {
+    test('hata Failure olarak döner', () async {
       final api = FakeApi(handler: (_) => _fail);
-      final provider = buildProvider(api);
+      final savedJobs = buildRepository(api);
 
-      await provider.load();
+      final result = await savedJobs.load();
 
-      expect(provider.errorMessage, 'Sunucu hatası');
-      expect(provider.savedJobs, isEmpty);
+      expect(result.errorOrNull?.message, 'Sunucu hatası');
+      expect(savedJobs.savedJobs, isEmpty);
     });
   });
 
-  group('SavedJobsProvider.toggleSave', () {
+  group('SavedJobsRepository.toggleSave', () {
     test('kaydetme POST atar ve listeye ekler', () async {
       final api = FakeApi(handler: (_) => _ok);
-      final provider = buildProvider(api);
+      final savedJobs = buildRepository(api);
 
-      final ok = await provider.toggleSave(buildJob(id: 'job_1'));
+      final ok = await savedJobs.toggleSave(buildJob(id: 'job_1'));
 
-      expect(ok, isTrue);
+      expect(ok, isA<Ok<void>>());
       expect(api.requests.single.method, 'POST');
       expect(api.requests.single.path, '/users/me/saved-jobs/job_1');
-      expect(provider.isSaved('job_1'), isTrue);
+      expect(savedJobs.isSaved('job_1'), isTrue);
     });
 
     test('ikinci çağrı DELETE atar ve listeden çıkarır', () async {
       final api = FakeApi(handler: (_) => _ok);
-      final provider = buildProvider(api);
+      final savedJobs = buildRepository(api);
       final job = buildJob(id: 'job_1');
 
-      await provider.toggleSave(job);
-      await provider.toggleSave(job);
+      await savedJobs.toggleSave(job);
+      await savedJobs.toggleSave(job);
 
       expect(api.requests.map((r) => r.method), ['POST', 'DELETE']);
-      expect(provider.isSaved('job_1'), isFalse);
+      expect(savedJobs.isSaved('job_1'), isFalse);
     });
 
     // İkon dokunur dokunmaz değişmeli; istek arkada gidiyor.
     test('istek bitmeden liste güncellenir', () async {
       final api = FakeApi(handler: (_) => _ok);
-      final provider = buildProvider(api);
+      final savedJobs = buildRepository(api);
 
-      final pending = provider.toggleSave(buildJob(id: 'job_1'));
+      final pending = savedJobs.toggleSave(buildJob(id: 'job_1'));
 
       expect(
-        provider.isSaved('job_1'),
+        savedJobs.isSaved('job_1'),
         isTrue,
         reason: 'iyimser güncelleme beklenmeden görünmeli',
       );
@@ -123,49 +126,48 @@ void main() {
 
     test('sunucu reddederse değişiklik geri alınır', () async {
       final api = FakeApi(handler: (_) => _fail);
-      final provider = buildProvider(api);
+      final savedJobs = buildRepository(api);
 
-      final ok = await provider.toggleSave(buildJob(id: 'job_1'));
+      final ok = await savedJobs.toggleSave(buildJob(id: 'job_1'));
 
-      expect(ok, isFalse);
-      expect(provider.isSaved('job_1'), isFalse, reason: 'geri alınmalı');
-      expect(provider.errorMessage, 'Sunucu hatası');
+      expect(ok.errorOrNull?.message, 'Sunucu hatası');
+      expect(savedJobs.isSaved('job_1'), isFalse, reason: 'geri alınmalı');
     });
 
     test('kaldırma başarısız olursa ilan listede kalır', () async {
       var shouldFail = false;
       final api = FakeApi(handler: (_) => shouldFail ? _fail : _ok);
-      final provider = buildProvider(api);
+      final savedJobs = buildRepository(api);
       final job = buildJob(id: 'job_1');
 
-      await provider.toggleSave(job);
+      await savedJobs.toggleSave(job);
       shouldFail = true;
-      final ok = await provider.toggleSave(job);
+      final ok = await savedJobs.toggleSave(job);
 
-      expect(ok, isFalse);
-      expect(provider.isSaved('job_1'), isTrue, reason: 'geri alınmalı');
+      expect(ok, isA<Failure<void>>());
+      expect(savedJobs.isSaved('job_1'), isTrue, reason: 'geri alınmalı');
     });
 
     test('aynı id\'li farklı nesne kopya kayıt açmaz', () async {
       final api = FakeApi(handler: (_) => _ok);
-      final provider = buildProvider(api);
+      final savedJobs = buildRepository(api);
 
-      await provider.toggleSave(buildJob(id: 'job_1', title: 'A'));
-      await provider.toggleSave(buildJob(id: 'job_1', title: 'B'));
+      await savedJobs.toggleSave(buildJob(id: 'job_1', title: 'A'));
+      await savedJobs.toggleSave(buildJob(id: 'job_1', title: 'B'));
 
-      expect(provider.savedJobs, isEmpty);
+      expect(savedJobs.savedJobs, isEmpty);
     });
 
     test('birden fazla ilan bağımsız tutulur', () async {
       final api = FakeApi(handler: (_) => _ok);
-      final provider = buildProvider(api);
+      final savedJobs = buildRepository(api);
 
-      await provider.toggleSave(buildJob(id: 'job_1'));
-      await provider.toggleSave(buildJob(id: 'job_2'));
+      await savedJobs.toggleSave(buildJob(id: 'job_1'));
+      await savedJobs.toggleSave(buildJob(id: 'job_2'));
 
-      expect(provider.savedJobs, hasLength(2));
-      expect(provider.isSaved('job_1'), isTrue);
-      expect(provider.isSaved('job_2'), isTrue);
+      expect(savedJobs.savedJobs, hasLength(2));
+      expect(savedJobs.isSaved('job_1'), isTrue);
+      expect(savedJobs.isSaved('job_2'), isTrue);
     });
 
     test('eski kaldırma hatası yeni hesabın listesine geri alınmaz', () async {
@@ -179,66 +181,67 @@ void main() {
           return okList([jobBody(id: listCall == 1 ? 'hesap_a' : 'hesap_b')]);
         },
       );
-      final provider = buildProvider(api);
-      await provider.load();
+      final savedJobs = buildRepository(api);
+      await savedJobs.load();
 
-      final accountARemoval = provider.toggleSave(provider.savedJobs.single);
+      final accountARemoval = savedJobs.toggleSave(savedJobs.savedJobs.single);
       await api.requestsReach(2);
 
-      provider.clear();
-      await provider.load();
+      savedJobs.clear();
+      await savedJobs.load();
 
       accountARemove.complete(_fail);
-      expect(await accountARemoval, isFalse);
+      expect(await accountARemoval, isA<Failure<void>>());
 
-      expect(provider.savedJobs.map((job) => job.id), ['hesap_b']);
-      expect(provider.errorMessage, isNull);
+      expect(savedJobs.savedJobs.map((job) => job.id), ['hesap_b']);
       expect(api.requests, hasLength(3));
     });
   });
 
-  group('SavedJobsProvider.removeJob', () {
+  group('SavedJobsRepository.removeJob', () {
     test('kaydı siler', () async {
       final api = FakeApi(handler: (_) => _ok);
-      final provider = buildProvider(api);
-      await provider.toggleSave(buildJob(id: 'job_1'));
+      final savedJobs = buildRepository(api);
+      await savedJobs.toggleSave(buildJob(id: 'job_1'));
 
-      final ok = await provider.removeJob('job_1');
+      final ok = await savedJobs.removeJob('job_1');
 
-      expect(ok, isTrue);
-      expect(provider.savedJobs, isEmpty);
+      expect(ok, isA<Ok<void>>());
+      expect(savedJobs.savedJobs, isEmpty);
     });
 
     test('olmayan id ile çağrılınca listeyi bozmaz ve istek atmaz', () async {
       final api = FakeApi(handler: (_) => _ok);
-      final provider = buildProvider(api);
-      await provider.toggleSave(buildJob(id: 'job_1'));
+      final savedJobs = buildRepository(api);
+      await savedJobs.toggleSave(buildJob(id: 'job_1'));
       final istekSayisi = api.requests.length;
 
-      final ok = await provider.removeJob('yok');
+      final ok = await savedJobs.removeJob('yok');
 
-      expect(ok, isFalse);
-      expect(provider.savedJobs, hasLength(1));
+      expect(ok, isA<Ok<void>>());
+      expect(savedJobs.savedJobs, hasLength(1));
       expect(api.requests, hasLength(istekSayisi));
     });
   });
 
   group('kapsülleme', () {
     test('savedJobs dışarıdan değiştirilemez', () {
-      final provider = buildProvider(FakeApi(handler: (_) => okList(const [])));
+      final savedJobs = buildRepository(
+        FakeApi(handler: (_) => okList(const [])),
+      );
 
-      expect(() => provider.savedJobs.clear(), throwsUnsupportedError);
+      expect(() => savedJobs.savedJobs.clear(), throwsUnsupportedError);
     });
 
     test('clear çıkışta kayıtları düşürür', () async {
       final api = FakeApi(handler: (_) => okList([jobBody()]));
-      final provider = buildProvider(api);
-      await provider.load();
+      final savedJobs = buildRepository(api);
+      await savedJobs.load();
 
-      provider.clear();
+      savedJobs.clear();
 
-      expect(provider.savedJobs, isEmpty);
-      expect(provider.hasLoaded, isFalse);
+      expect(savedJobs.savedJobs, isEmpty);
+      expect(savedJobs.hasLoaded, isFalse);
     });
 
     test('geç eski yanıt yeni hesabın kayıtlı ilanlarını ezmez', () async {
@@ -251,13 +254,13 @@ void main() {
           return call == 1 ? accountAResponse.future : accountBResponse.future;
         },
       );
-      final provider = buildProvider(api);
+      final savedJobs = buildRepository(api);
 
-      final accountALoad = provider.load();
+      final accountALoad = savedJobs.load();
       await api.requestsReach(1);
 
-      provider.clear();
-      final accountBLoad = provider.load();
+      savedJobs.clear();
+      final accountBLoad = savedJobs.load();
       final bStarted = await Future.any([
         api.requestsReach(2).then((_) => true),
         accountBLoad.then((_) => false),
@@ -267,18 +270,14 @@ void main() {
       accountAResponse.complete(okList([jobBody(id: 'hesap_a')]));
       await accountALoad;
 
-      expect(provider.savedJobs, isEmpty);
-      expect(provider.isLoading, isTrue);
-      expect(provider.hasLoaded, isFalse);
-      expect(provider.errorMessage, isNull);
+      expect(savedJobs.savedJobs, isEmpty);
+      expect(savedJobs.hasLoaded, isFalse);
 
       accountBResponse.complete(okList([jobBody(id: 'hesap_b')]));
       await accountBLoad;
 
-      expect(provider.savedJobs.map((job) => job.id), ['hesap_b']);
-      expect(provider.isLoading, isFalse);
-      expect(provider.hasLoaded, isTrue);
-      expect(provider.errorMessage, isNull);
+      expect(savedJobs.savedJobs.map((job) => job.id), ['hesap_b']);
+      expect(savedJobs.hasLoaded, isTrue);
     });
   });
 }

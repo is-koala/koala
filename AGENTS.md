@@ -163,7 +163,7 @@ A shared *feature* — one with its own models, services and pages that both app
 | `JobCategoryRepository` | The server's job categories, fetched once and cached app-wide (`employee/features/home/repositories/`); `load()` returns a `Result`, the screen keeps its own spinner/error |
 | `JobSearchProvider` | Explore's server-side search: the `JobSearchQuery`, the pages and the infinite scroll |
 | `PageProvider` | Employee shell: which tab, and the explore map/list toggle. Starts on the map; the splash switches it to the list when `MapsAvailability` is off |
-| `SavedJobsProvider` | Saved jobs |
+| `SavedJobsRepository` | Saved jobs |
 | `JobAlertsProvider` | The job alerts screen's server state |
 | `TimesheetQueueProvider` | The offline timesheet event queue — **`lazy: false`**, it has to drain on start |
 | `BoardingQueueProvider` | The worker's offline shuttle-boarding scans (is-koala/koala#217) — **`lazy: false`** for the same reason; `SharedPreferences` JSON, not SQLite |
