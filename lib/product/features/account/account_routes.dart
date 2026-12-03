@@ -21,6 +21,9 @@ import 'package:koala/product/features/account/presentation/viewmodels/sessions_
 import 'package:koala/product/features/account/presentation/viewmodels/account_deletion_viewmodel.dart';
 import 'package:koala/product/features/account/presentation/viewmodels/change_password_viewmodel.dart';
 import 'package:koala/product/features/account/presentation/viewmodels/notification_preferences_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/session_detail_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/verification_code_viewmodel.dart';
+import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 
 /// Hesap modülünün rotaları. Hesap kullanıcıya ait, tarafına değil; yollar
@@ -99,7 +102,14 @@ class AccountRoutes {
         path: sessionDetail,
         pageBuilder: (context, state) {
           final detail = state.extra as SessionDetail;
-          return page(state, SessionDetailPage(initial: detail));
+          return page(
+            state,
+            ViewModelHost(
+              create: (context) => SessionDetailViewModel(initial: detail),
+              builder: (context, viewModel) =>
+                  SessionDetailPage(viewModel: viewModel),
+            ),
+          );
         },
       ),
       GoRoute(
@@ -156,7 +166,17 @@ class AccountRoutes {
         path: verification,
         pageBuilder: (context, state) {
           final verification = state.extra as PendingVerification;
-          return page(state, VerificationCodePage(verification: verification));
+          return page(
+            state,
+            ViewModelHost(
+              create: (context) => VerificationCodeViewModel(
+                verification: verification,
+                users: context.read<UserProvider>(),
+              ),
+              builder: (context, viewModel) =>
+                  VerificationCodePage(viewModel: viewModel),
+            ),
+          );
         },
       ),
     ];

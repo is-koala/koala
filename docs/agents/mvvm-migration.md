@@ -84,9 +84,9 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `change_password_page.dart` | 92 | bitti | `ChangePasswordViewModel`; istemci doğrulaması `Failure(validation)` |
 | `notification_preferences_page.dart` | 153 | bitti | `NotificationPreferencesViewModel` |
 | `reports_page.dart` | 19 | bitti | `ReportsViewModel` → `ReportView` |
-| `session_detail_page.dart` | 289 | sırada | PageModel var |
+| `session_detail_page.dart` | 289 | bitti | `SessionDetailViewModel` |
 | `sessions_page.dart` | 25 | bitti | `SessionsViewModel` → `SessionView` |
-| `verification_code_page.dart` | 137 | sırada | PageModel var |
+| `verification_code_page.dart` | 137 | bitti | `VerificationCodeViewModel`; sayaçlar ViewModel'de |
 | `dispute_page.dart` | 149 | sırada | PageModel var |
 | `boarding_link_page.dart` | 125 | sırada |  |
 | `map_first_address_page.dart` | 703 | sırada | PageModel var |
