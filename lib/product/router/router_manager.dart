@@ -1,3 +1,4 @@
+import 'package:koala/employee/features/auth/presentation/viewmodels/register_viewmodel.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/product/services/maps_availability.dart';
 import 'package:koala/employee/features/settings/presentation/viewmodels/identity_documents_viewmodel.dart';
@@ -261,9 +262,13 @@ class RouterManager {
                 path: 'register',
                 pageBuilder: (context, state) => _page(
                   state,
-                  RegisterPage(
-                    isBusiness:
-                        state.uri.queryParameters['isBusiness'] == 'true',
+                  ViewModelHost(
+                    create: (context) => RegisterViewModel(
+                      isBusiness:
+                          state.uri.queryParameters['isBusiness'] == 'true',
+                    ),
+                    builder: (context, viewModel) =>
+                        RegisterPage(viewModel: viewModel),
                   ),
                 ),
                 routes: [

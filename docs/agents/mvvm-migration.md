@@ -44,7 +44,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `forgot_password_page.dart` | 62 | bitti | ForgotPasswordViewModel |
 | `login_page.dart` | 121 | bitti | LoginViewModel |
 | `onboarding_page.dart` | 264 | bitti | OnboardingViewModel |
-| `register_page.dart` | 116 | sırada | PageModel var |
+| `register_page.dart` | 116 | bitti | RegisterViewModel |
 | `register_type_page.dart` | 140 | bitti | RegisterTypeViewModel |
 | `reset_password_page.dart` | 76 | bitti | ResetPasswordViewModel |
 | `splash_page.dart` | 88 | bitti | SplashViewModel |
