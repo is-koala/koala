@@ -1,3 +1,4 @@
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_boardings_viewmodel.dart';
 import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_scan_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
 import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
@@ -1018,9 +1019,13 @@ class RouterManager {
           final query = state.uri.queryParameters;
           return _page(
             state,
-            BShuttleBoardingsPage(
-              shuttleId: query['shuttleId'] ?? '',
-              shuttleName: query['name'],
+            ViewModelHost(
+              create: (context) => BShuttleBoardingsViewModel(
+                shuttleId: query['shuttleId'] ?? '',
+                shuttleName: query['name'],
+              ),
+              builder: (context, viewModel) =>
+                  BShuttleBoardingsPage(viewModel: viewModel),
             ),
           );
         },

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_boardings_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/transport/presentation/pages/b_shuttle_boardings_page.dart';
 import 'package:koala/product/features/transport/services/transport_service.dart';
 
@@ -55,10 +57,14 @@ void main() {
     );
     await pumpInApp(
       tester,
-      BShuttleBoardingsPage(
-        shuttleId: shuttleUuid,
-        shuttleName: 'Anadolu yakası servisi',
-        transportService: TransportService.withClient(api.client),
+      ViewModelHost(
+        create: (context) => BShuttleBoardingsViewModel(
+          shuttleId: shuttleUuid,
+          shuttleName: 'Anadolu yakası servisi',
+          transportService: TransportService.withClient(api.client),
+        ),
+        builder: (context, viewModel) =>
+            BShuttleBoardingsPage(viewModel: viewModel),
       ),
       brightness: brightness,
     );
@@ -150,9 +156,13 @@ void main() {
     );
     await pumpInApp(
       tester,
-      BShuttleBoardingsPage(
-        shuttleId: shuttleUuid,
-        transportService: TransportService.withClient(api.client),
+      ViewModelHost(
+        create: (context) => BShuttleBoardingsViewModel(
+          shuttleId: shuttleUuid,
+          transportService: TransportService.withClient(api.client),
+        ),
+        builder: (context, viewModel) =>
+            BShuttleBoardingsPage(viewModel: viewModel),
       ),
     );
     await tester.pumpAndSettle();

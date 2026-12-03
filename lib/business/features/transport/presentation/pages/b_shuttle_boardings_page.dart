@@ -11,55 +11,85 @@ import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/extensions/date_extensions.dart';
 import 'package:koala/product/features/transport/models/boarding.dart';
-import 'package:koala/product/features/transport/models/boarding_failure.dart';
-import 'package:koala/product/features/transport/services/transport_service.dart';
-import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/router/business_routes.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
-
-part 'b_shuttle_boardings_pagemodel.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_boardings_viewmodel.dart';
 
 /// Servisin biniş listesi (#217): durak ve saate göre koltuklar, durum ve
 /// bayraklar. İşveren elle işaretleyebilir, servis QR'ını açabilir ya da
 /// çalışan QR'ı okutabilir.
 class BShuttleBoardingsPage extends StatefulWidget {
-  const BShuttleBoardingsPage({
-    super.key,
-    required this.shuttleId,
-    this.shuttleName,
-    this.transportService,
-  });
+  const BShuttleBoardingsPage({super.key, required this.viewModel});
 
-  final String shuttleId;
-  final String? shuttleName;
-  final TransportService? transportService;
+  final BShuttleBoardingsViewModel viewModel;
 
   @override
   State<BShuttleBoardingsPage> createState() => _BShuttleBoardingsPageState();
 }
 
-class _BShuttleBoardingsPageState extends BShuttleBoardingsPagemodel {
+class _BShuttleBoardingsPageState extends State<BShuttleBoardingsPage> {
+  BShuttleBoardingsViewModel get _viewModel => widget.viewModel;
+
+  Future<void> load() async {
+    final message = await _viewModel.load();
+    if (message != null && mounted) AppToast.error(context, message);
+  }
+
+  Future<void> mark(ShuttleBoardingRow row, BoardingKind kind) async {
+    final result = await _viewModel.mark(row, kind);
+    if (result == null || !mounted) return;
+    if (result.succeeded) {
+      AppToast.success(context, result.message);
+    } else {
+      AppToast.error(context, result.message);
+    }
+  }
+
+  Future<void> openShuttleQr() async {
+    await context.push(
+      BusinessRoutes.shuttleQrLocation(
+        _viewModel.shuttleId,
+        name: _viewModel.shuttleName,
+      ),
+    );
+  }
+
+  /// Okutulan binişler sunucuda; dönünce liste yeniden okunur.
+  Future<void> openScanner() async {
+    await context.push(
+      BusinessRoutes.shuttleScanLocation(
+        _viewModel.shuttleId,
+        name: _viewModel.shuttleName,
+      ),
+    );
+    if (mounted) unawaited(load());
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: MyAppbar(title: title),
-      body: RefreshIndicator(onRefresh: load, child: _body(context)),
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => Scaffold(
+        appBar: MyAppbar(title: _viewModel.title),
+        body: RefreshIndicator(onRefresh: load, child: _body(context)),
+      ),
     );
   }
 
   Widget _body(BuildContext context) {
-    final rows = this.rows;
+    final rows = _viewModel.rows;
+    final errorMessage = _viewModel.errorMessage;
     if (rows == null) {
-      if (errorMessage != null) return _error(context, errorMessage!);
+      if (errorMessage != null) return _error(context, errorMessage);
       return const Center(
         child: CircularProgressIndicator(key: ValueKey('b-boardings-loading')),
       );
     }
 
-    final groups = groupedRows;
+    final groups = _viewModel.groupedRows;
     return ListView(
       padding: AppPadding.primaryAll,
       children: [
@@ -176,6 +206,7 @@ class _BShuttleBoardingsPageState extends BShuttleBoardingsPagemodel {
   }
 
   Widget _row(BuildContext context, ShuttleBoardingRow row) {
+    final busySeatId = _viewModel.busySeatId;
     final busy = busySeatId == row.seatAssignmentId;
     final event = row.event;
     final flags = event?.flags ?? const <BoardingFlag>{};
