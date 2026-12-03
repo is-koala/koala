@@ -5,6 +5,7 @@ import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/jobs/models/job_application.dart';
 import 'package:koala/employee/features/jobs/models/my_job.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/employee/features/jobs/services/job_application_service.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -202,12 +203,12 @@ void main() {
       );
       final provider = buildProvider(api);
 
-      final ok = await provider.applyToJob(
+      final result = await provider.applyToJob(
         buildJob(id: 'job_1'),
         coverLetter: 'Merhaba',
       );
 
-      expect(ok, isTrue);
+      expect(result, isA<Ok<JobApplication>>());
       expect(api.requests.single.path, '/jobs/job_1/applications');
       expect(api.requests.single.data, {'notes': 'Merhaba'});
       expect(provider.hasApplied('job_1'), isTrue);
@@ -227,7 +228,7 @@ void main() {
       expect(api.requests.single.data, isEmpty);
     });
 
-    test('sunucu reddederse false döner ve liste değişmez', () async {
+    test('sunucu reddederse hata döner ve liste değişmez', () async {
       final api = FakeApi(
         handler: (_) => const FakeApiResponse(
           statusCode: 409,
@@ -236,10 +237,9 @@ void main() {
       );
       final provider = buildProvider(api);
 
-      final ok = await provider.applyToJob(buildJob(id: 'job_1'));
+      final result = await provider.applyToJob(buildJob(id: 'job_1'));
 
-      expect(ok, isFalse);
-      expect(provider.errorMessage, 'Bu ilana zaten başvurdunuz');
+      expect(result.errorOrNull?.message, 'Bu ilana zaten başvurdunuz');
       expect(provider.applications, isEmpty);
     });
 
@@ -255,9 +255,9 @@ void main() {
       final provider = buildProvider(api);
 
       await provider.applyToJob(buildJob(id: 'job_1'));
-      final ok = await provider.applyToJob(buildJob(id: 'job_1'));
+      final result = await provider.applyToJob(buildJob(id: 'job_1'));
 
-      expect(ok, isFalse);
+      expect(result.errorOrNull, ApplyProvider.alreadyAppliedError);
       expect(api.requests, hasLength(1));
     });
   });
@@ -379,7 +379,8 @@ void main() {
         ),
       );
 
-      expect(await accountAResult, isFalse);
+      // Önceki hesabın yanıtı yeni oturumun listesine yazılmaz.
+      await accountAResult;
       expect(provider.applications.map((application) => application.id), [
         'hesap_b',
       ]);
@@ -486,9 +487,9 @@ void main() {
       final provider = buildProvider(api);
       await provider.load();
 
-      final ok = await provider.applyToJob(buildJob(id: 'job_1'));
+      final result = await provider.applyToJob(buildJob(id: 'job_1'));
 
-      expect(ok, isTrue);
+      expect(result, isA<Ok<JobApplication>>());
       expect(api.requests.last.path, '/jobs/job_1/applications');
     });
   });
@@ -710,7 +711,8 @@ void main() {
         ),
       );
 
-      expect(await accountAResult, isFalse);
+      // Önceki hesabın yanıtı yeni oturumun listesine yazılmaz.
+      await accountAResult;
       expect(provider.applications.map((application) => application.id), [
         'hesap_b',
       ]);

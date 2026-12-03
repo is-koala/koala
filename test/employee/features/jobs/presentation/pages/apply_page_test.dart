@@ -3,14 +3,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/apply_page.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/apply_viewmodel.dart';
 import 'package:koala/employee/features/jobs/services/job_application_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/product/theme/theme.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../support/fake_api.dart';
 import '../../../../../support/fixtures.dart';
 import '../../../../../support/keyboard.dart';
+
+/// Rotanın kurduğu gibi: ViewModel ekranla birlikte yaşar.
+Widget _applyPage() => ViewModelHost(
+  create: (context) => ApplyViewModel(
+    job: buildJob(),
+    users: context.read<UserProvider>(),
+    applications: context.read<ApplyProvider>(),
+  ),
+  builder: (context, viewModel) => ApplyPage(viewModel: viewModel),
+);
 
 /// Başvuru formu: ön yazı yazılırken alt çubuk klavyenin üstünde kalıyor ve
 /// boş alana dokunmak klavyeyi kapatıyor (is-koala/koala#190).
@@ -37,7 +49,7 @@ Future<void> _pumpApply(WidgetTester tester, Brightness brightness) async {
       ],
       child: MaterialApp(
         theme: brightness == Brightness.dark ? darkTheme : lightTheme,
-        home: ApplyPage(job: buildJob()),
+        home: _applyPage(),
       ),
     ),
   );
@@ -101,10 +113,7 @@ void main() {
                 UserProvider(userService: UserService.withClient(api.client)),
           ),
         ],
-        child: MaterialApp(
-          theme: lightTheme,
-          home: ApplyPage(job: buildJob()),
-        ),
+        child: MaterialApp(theme: lightTheme, home: _applyPage()),
       ),
     );
     await tester.pumpAndSettle();

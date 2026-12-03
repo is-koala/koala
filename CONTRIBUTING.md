@@ -91,7 +91,31 @@ Kod tabanının tamamı bu kurala uyuyor; `JobModel` gibi bir isim diff'te gör�
 
 ---
 
+## Mimari: View, ViewModel, Repository
+
+Karar ve gerekçe [ADR-0008](docs/adr/0008-adopt-flutter-recommended-mvvm.md)'de; Flutter'ın resmi mimari rehberini izler. **Yeni ekran bu düzende yazılır**, eski ekranlar ayrı PR'larla taşınır.
+
+| Katman | Nerede | Ne yapar |
+|---|---|---|
+| View | `presentation/pages/<ad>_page.dart` | Çizer. Controller'lar (metin, kaydırma), animasyon ve tek seferlik diyalog/toast burada. İş kuralı yok. |
+| ViewModel | `presentation/viewmodels/<ad>_viewmodel.dart` | Ekranın durumu ve eylemleri. `ChangeNotifier`; ekran başına bir tane. |
+| Repository | paylaşılan veri; taşınana kadar `presentation/providers/` | Birden çok ekranın okuduğu verinin tek kaynağı ve tek değiştiricisi. Ekran bayrağı taşımaz. |
+| Service | `services/` | Durumsuz API sarmalayıcı; yalnız repository ya da ViewModel kullanır. |
+
+**Kurallar:**
+
+- **ViewModel ekranla doğar ve ölür.** Rotada `ViewModelHost` ile kurulur, ekrana kurucu parametresi olarak geçer (`ApplyPage(viewModel: vm)`). Rota kurucusunda doğrudan `new` edilmez: go_router `pageBuilder`'ı tekrar çağırınca ekranın durumu sıfırlanır.
+- **ViewModel global sağlayıcıyı bağımlılık olarak alır**, `context` görmez. Kaynağı dinler ama ekrana yalnız **kendi gösterdiği** şey değişince bildirir (bkz. `ApplyViewModel._onSourceChanged`).
+- **Ekran ViewModel'i `ListenableBuilder` ile, yalnız ilgili parçada dinler.** Sayfanın tamamını `context.watch` ile sarmak yasak; taşınmamış ekranda global sağlayıcıdan okurken `context.select` kullan.
+- **Her eylem bir `Command`** (`product/utils/command.dart`): kendi `running` / `error` / `completed` durumu, çift dokunmaya karşı kilit. Tek seferlik tepki `addListener` ile alınır, `clearResult` ile tüketilir.
+- **Repository ve ViewModel hatayı `Result` ile döndürür** (`product/utils/result.dart`); servisin `ApiException`'ı `Result.guard` ile çevrilir. Sayfa `switch` ile `Ok` / `Failure`'ı ayırır.
+- **Açılışta veri ekranı bekletmez.** Elde varsa hemen gösterilir; tazeleme `context.afterRouteTransition` ile sayfa geçişi bittikten sonra başlar.
+- **Bir ekranda olan nesne sonrakine argüman olarak geçer**; sonraki ekran aynı veriyi tekrar çekmez.
+
 ## Page & PageModel Ayrımı (`part` / `part of`)
+
+> Taşınmamış ekranların düzeni. **Yeni ekran için kullanılmaz**; yukarıdaki View + ViewModel düzeni geçerlidir.
+
 
 **Bu ayrım her sayfa için zorunlu değildir.** Sayfa büyüdükçe — özellikle `StatefulWidget` sayfalarda fonksiyon sayısı arttıkça — UI tarafı kalabalıklaşır ve okunması zorlaşır. Böyle durumlarda sayfa ikiye bölünür:
 

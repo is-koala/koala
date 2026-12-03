@@ -4,6 +4,7 @@ import 'package:koala/employee/features/jobs/models/job_application.dart';
 import 'package:koala/employee/features/jobs/models/my_job.dart';
 import 'package:koala/employee/features/jobs/services/job_application_service.dart';
 import 'package:koala/product/network/api_exception.dart';
+import 'package:koala/product/utils/result.dart';
 
 /// Kullanıcının başvuruları; başarılı gönderimde dönen kayıt başa eklenir.
 class ApplyProvider extends ChangeNotifier {
@@ -81,37 +82,35 @@ class ApplyProvider extends ChangeNotifier {
     }
   }
 
-  /// Başarılıysa `true`; ikinci başvuruda mesaj [errorMessage]'da.
-  Future<bool> applyToJob(Job job, {String? coverLetter}) async {
-    if (hasApplied(job.id)) return false;
+  /// Başvuruyu gönderir; başarıda kayıt listenin başına eklenir. Gönderimin
+  /// bekleme ve hata durumu ekranın komutunda (`ApplyViewModel.submit`):
+  /// burada tutulsa İşlerim de dahil bu sağlayıcıyı dinleyen her ekran
+  /// gönderim boyunca yeniden kurulurdu.
+  ///
+  /// Aynı ilana süren başvuru varsa istek atılmaz, sunucunun `409`'u yerine
+  /// [alreadyAppliedError] döner.
+  Future<Result<JobApplication>> applyToJob(
+    Job job, {
+    String? coverLetter,
+  }) async {
+    if (hasApplied(job.id)) return const Result.failure(alreadyAppliedError);
 
     final generation = _generation;
-    _isLoading = true;
-    _errorMessage = null;
-    _errorCode = null;
-    notifyListeners();
-
-    try {
-      final application = await _service.apply(
-        jobId: job.id,
-        notes: coverLetter,
-      );
-      if (generation != _generation) return false;
-      _applications.insert(0, application);
-      return true;
-    } on ApiException catch (error) {
-      if (generation == _generation) {
-        _errorMessage = error.message;
-        _errorCode = error.errorCode;
-      }
-      return false;
-    } finally {
-      if (generation == _generation) {
-        _isLoading = false;
-        notifyListeners();
-      }
+    final result = await Result.guard(
+      () => _service.apply(jobId: job.id, notes: coverLetter),
+    );
+    if (result case Ok(:final value) when generation == _generation) {
+      _applications.insert(0, value);
+      notifyListeners();
     }
+    return result;
   }
+
+  /// İstemcinin kendi reddi; ekran sunucununkiyle aynı yoldan gösterir.
+  static const alreadyAppliedError = ApiException(
+    message: 'Bu ilana zaten başvurdunuz.',
+    type: ApiErrorType.dataConflict,
+  );
 
   /// Geri çeker. **Yalnız durum alınıyor:** dönen `job` `ShortJobDto`; kayıt
   /// yerine konsa satır ₺0'a düşerdi.

@@ -149,6 +149,8 @@ A shared *feature* — one with its own models, services and pages that both app
 
 ### State management
 
+> **The app is moving to Flutter's recommended MVVM** ([ADR-0008](docs/adr/0008-adopt-flutter-recommended-mvvm.md); the rules live in CONTRIBUTING.md → *Mimari*). A screen is a View plus its own `ChangeNotifier` ViewModel (`presentation/viewmodels/`), created and disposed by `ViewModelHost` (`product/widgets/`) in the route and passed to the page's constructor. Shared data lives in repositories that carry no screen flags; actions are `Command`s and results are `Result`s (`product/utils/`). A ViewModel listens to its sources but notifies the screen only when what it shows changes — that is what keeps a silent refresh from rebuilding a page mid-transition. Pilot: the apply screen (`ApplyViewModel`). The global providers below are the sources being turned into repositories, one PR at a time; until a screen is migrated, read a global provider with `context.select`, not a page-wide `context.watch`.
+
 `provider`. Twenty `ChangeNotifierProvider`s are registered in `main.dart`, in this order (plus `BTalentPoolProvider` at the end):
 
 | Provider | Responsibility |
@@ -167,7 +169,7 @@ A shared *feature* — one with its own models, services and pages that both app
 | `BoardingQueueProvider` | The worker's offline shuttle-boarding scans (is-koala/koala#217) — **`lazy: false`** for the same reason; `SharedPreferences` JSON, not SQLite |
 | `ReviewProvider` | The review form state plus the session-only "just submitted" memory; the reviewed/not-reviewed answer itself is `Assignment.myReview` from the server |
 | `NotificationProvider` | The notification feed and the unread count |
-| `ApplyProvider` | The application form state |
+| `ApplyProvider` | The worker's applications — İşlerim and the apply screen read it; `applyToJob` returns a `Result`, the submit spinner lives in `ApplyViewModel.submit` |
 | `SearchProvider` | The explore search query |
 | `BPageProvider` | Business shell tab |
 | `BJobsProvider` | Business job posts |
