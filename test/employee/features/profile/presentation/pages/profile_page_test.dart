@@ -5,7 +5,7 @@ import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
 import 'package:koala/employee/features/profile/presentation/pages/profile_page.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/profile_viewmodel.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
 import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
@@ -102,7 +102,7 @@ void main() {
           path: '/profile',
           builder: (context, state) => ViewModelHost(
             create: (context) => ProfileViewModel(
-              users: context.read<UserProvider>(),
+              users: context.read<UserRepository>(),
               availability: context.read<AvailabilityProvider>(),
               identityReview: context.read<IdentityReviewProvider>(),
             ),
@@ -123,9 +123,9 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider<UserProvider>(
+          ChangeNotifierProvider<UserRepository>(
             create: (_) =>
-                UserProvider(userService: UserService.withClient(api.client)),
+                UserRepository(userService: UserService.withClient(api.client)),
           ),
           ChangeNotifierProvider<AvailabilityProvider>(
             create: (_) => AvailabilityProvider(

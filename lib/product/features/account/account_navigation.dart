@@ -1,13 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/account/account_routes.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:provider/provider.dart';
 
 /// Hesap ekranlarına kullanıcıyı yükleyerek gider: ekranlar kullanıcıyı
-/// `UserProvider`'dan okuyor ve profil henüz yüklenmemiş olabilir. Alınamazsa
+/// `UserRepository`'dan okuyor ve profil henüz yüklenmemiş olabilir. Alınamazsa
 /// gidilmez, sebep menüde söylenir (ekranın kendi hata görünümü yerine).
 class AccountNavigation {
   const AccountNavigation._();
@@ -26,19 +27,16 @@ class AccountNavigation {
     await context.push(route);
   }
 
-  /// Sağlayıcıdaki kullanıcı, yoksa sunucudan. Alınamazsa hatayı bildirip
+  /// Depodaki kullanıcı, yoksa sunucudan. Alınamazsa hatayı bildirip
   /// `null` döner; çağıran ekranı açmamalı.
   static Future<CurrentUser?> loadCurrentUser(BuildContext context) async {
-    final provider = context.read<UserProvider>();
-    if (provider.user == null) await provider.load();
-
-    final user = provider.user;
-    if (user == null && context.mounted) {
-      AppToast.error(
-        context,
-        provider.errorMessage ?? 'Profil bilgisi alınamadı.',
-      );
+    final result = await context.read<UserRepository>().ensure();
+    switch (result) {
+      case Ok(value: final user):
+        return user;
+      case Failure(:final error):
+        if (context.mounted) AppToast.error(context, error.message);
+        return null;
     }
-    return user;
   }
 }

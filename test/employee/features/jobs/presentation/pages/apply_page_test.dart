@@ -5,7 +5,7 @@ import 'package:koala/employee/features/jobs/presentation/pages/apply_page.dart'
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/apply_viewmodel.dart';
 import 'package:koala/employee/features/jobs/services/job_application_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
@@ -18,7 +18,7 @@ import '../../../../../support/keyboard.dart';
 Widget _applyPage() => ViewModelHost(
   create: (context) => ApplyViewModel(
     job: buildJob(),
-    users: context.read<UserProvider>(),
+    users: context.read<UserRepository>(),
     applications: context.read<ApplyProvider>(),
   ),
   builder: (context, viewModel) => ApplyPage(viewModel: viewModel),
@@ -44,7 +44,7 @@ Future<void> _pumpApply(WidgetTester tester, Brightness brightness) async {
         ),
         ChangeNotifierProvider(
           create: (_) =>
-              UserProvider(userService: UserService.withClient(api.client)),
+              UserRepository(userService: UserService.withClient(api.client)),
         ),
       ],
       child: MaterialApp(
@@ -110,7 +110,7 @@ void main() {
           ),
           ChangeNotifierProvider(
             create: (_) =>
-                UserProvider(userService: UserService.withClient(api.client)),
+                UserRepository(userService: UserService.withClient(api.client)),
           ),
         ],
         child: MaterialApp(theme: lightTheme, home: _applyPage()),

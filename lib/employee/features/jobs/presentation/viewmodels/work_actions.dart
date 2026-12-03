@@ -11,7 +11,7 @@ import 'package:koala/employee/features/jobs/models/timesheet_event.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/utils/result.dart';
 
@@ -41,7 +41,7 @@ class WorkActions extends ChangeNotifier {
 
   final AssignmentService _assignments;
   final ChatService _chats;
-  final UserProvider _users;
+  final UserRepository _users;
   final ApplyProvider _applications;
   final TimesheetQueueProvider? _timesheetQueue;
   final Future<void> Function() _refreshWork;
@@ -96,7 +96,7 @@ class WorkActions extends ChangeNotifier {
     if (queue == null) return true;
     _announceTimesheetDelivery(queue);
     try {
-      if (_users.user == null) await _users.load(silent: true);
+      await _users.ensure();
       final userId = _users.user?.id;
       if (userId == null || queue.activeUserId == userId) return true;
       return await queue.tryStartForUser(userId);
@@ -268,7 +268,7 @@ class WorkActions extends ChangeNotifier {
     try {
       if (queue == null) return null;
       if (queue.activeUserId == null) {
-        if (_users.user == null) await _users.load(silent: true);
+        await _users.ensure();
         final userId = _users.user?.id;
         if (userId == null) return null;
         await queue.startForUser(userId);

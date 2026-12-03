@@ -6,7 +6,7 @@ import 'package:koala/business/features/home/presentation/pages/b_posts_page.dar
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/extensions/date_extensions.dart';
 import 'package:provider/provider.dart';
 
@@ -87,7 +87,7 @@ Future<void> _pumpPosts(
   final jobsProvider = BJobsProvider(
     service: EmployerJobService.withClient(api.client),
   );
-  final userProvider = UserProvider(
+  final userProvider = UserRepository(
     userService: UserService.withClient(api.client),
   );
   await tester.runAsync(() async {
@@ -104,7 +104,7 @@ Future<void> _pumpPosts(
       ],
       child: ViewModelHost(
         create: (context) => BPostsViewModel(
-          users: context.read<UserProvider>(),
+          users: context.read<UserRepository>(),
           jobs: context.read<BJobsProvider>(),
         ),
         builder: (context, viewModel) => BPostsPage(viewModel: viewModel),

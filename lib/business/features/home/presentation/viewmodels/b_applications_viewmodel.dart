@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:koala/business/features/home/models/b_job_post.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/employee/features/auth/models/company_membership.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/business/features/home/models/received_application.dart';
 import 'package:koala/business/features/home/services/received_application_service.dart';
 import 'package:koala/employee/features/jobs/models/job_application.dart';
@@ -23,7 +23,7 @@ class BApplicationsViewModel extends ChangeNotifier {
     _jobs.addListener(notifyListeners);
   }
 
-  final UserProvider _users;
+  final UserRepository _users;
   final BJobsProvider _jobs;
 
   /// Yenileme birkaç sayfayı tek istekte alıyor; sonraki sayfa bu boyuttan

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/business/features/home/services/b_gallery_upload_validator.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/models/gallery_image.dart';
 
 /// Galeri eyleminin sonucu; ekran mesajı bildirime çevirir.
@@ -17,7 +17,7 @@ class BCompanyGalleryViewModel extends ChangeNotifier {
 
   static const String _adminRole = 'ADMIN';
 
-  final UserProvider _users;
+  final UserRepository _users;
   final BCompanyProvider _company;
   bool _disposed = false;
 

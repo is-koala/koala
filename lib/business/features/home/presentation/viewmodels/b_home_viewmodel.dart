@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:koala/business/features/home/models/b_job_post.dart';
 import 'package:koala/business/features/home/models/job_applicant.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 
 /// "Son Başvurular" satırı: başvuran ve başvurduğu ilan.
 typedef RecentApplicant = ({JobApplicant applicant, BJobPost post});
@@ -19,7 +19,7 @@ class BHomeViewModel extends ChangeNotifier {
   /// "Son Başvurular" penceresinin genişliği: ilan ve satır sayısı.
   static const int previewCount = 3;
 
-  final UserProvider _users;
+  final UserRepository _users;
   final BJobsProvider _jobs;
 
   String get welcomeName {
@@ -53,10 +53,8 @@ class BHomeViewModel extends ChangeNotifier {
         (applicant: applicant, post: post),
   ].take(previewCount).toList();
 
-  Future<void> load() => Future.wait([
-    _jobs.load(),
-    if (_users.user == null) _users.load(silent: true),
-  ]);
+  Future<void> load() =>
+      Future.wait([_jobs.load(), if (_users.user == null) _users.load()]);
 
   /// Penceredeki ilanların başvuranlarını çeker; yüklenmiş, yükleniyor ya da
   /// düşmüş olanı tekrar istemez (düşeni *Tekrar Dene* ister).

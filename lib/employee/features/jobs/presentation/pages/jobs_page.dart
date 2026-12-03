@@ -9,7 +9,7 @@ import 'package:koala/employee/features/jobs/presentation/providers/saved_jobs_p
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/my_jobs_viewmodel.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/saved_jobs_viewmodel.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 
 class JobsPage extends StatefulWidget {
@@ -29,7 +29,7 @@ class _JobsPageState extends State<JobsPage>
       create: (context) => MyJobsViewModel(
         applications: context.read<ApplyProvider>(),
         reviews: context.read<ReviewProvider>(),
-        users: context.read<UserProvider>(),
+        users: context.read<UserRepository>(),
         timesheetQueue: context.read<TimesheetQueueProvider?>(),
       ),
       builder: (context, viewModel) => MyJobsPage(viewModel: viewModel),

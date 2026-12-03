@@ -4,7 +4,7 @@ import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/jobs/models/application_readiness.dart';
 import 'package:koala/employee/features/jobs/models/job_application.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/utils/command.dart';
 import 'package:koala/product/utils/result.dart';
 
@@ -27,13 +27,16 @@ class ApplyViewModel extends ChangeNotifier {
   }
 
   final Job job;
-  final UserProvider _users;
+  final UserRepository _users;
   final ApplyProvider _applications;
 
   /// Başvuruyu gönderir; argüman ön yazı (boşsa `null`).
   late final Command1<JobApplication, String?> submit;
 
   late _ApplySnapshot _snapshot;
+  bool _isLoadingUser = false;
+  String? _userLoadError;
+  bool _disposed = false;
   bool _agreedToTerms = false;
 
   /// Eksik şartlar `/users/me`'den hesaplanıyor; kullanıcı bilinmeden
@@ -68,10 +71,22 @@ class ApplyViewModel extends ChangeNotifier {
 
   /// Eksikler başka cihazda değişmiş olabilir; ekran açıldıktan sonra sessizce
   /// tazelenir. Elde kullanıcı varken ekran beklemez.
-  void refreshUser() => _users.load(silent: true);
+  void refreshUser() => _loadUser();
 
   /// Kullanıcı hiç yüklenemediyse *Tekrar dene*.
-  void retryUser() => _users.load();
+  void retryUser() => _loadUser();
+
+  /// Kullanıcının yükleniyor/hata durumu ekranın; depo yalnız veriyi tutar.
+  Future<void> _loadUser() async {
+    _isLoadingUser = true;
+    _userLoadError = null;
+    _onSourceChanged();
+    final result = await _users.load();
+    if (_disposed) return;
+    _isLoadingUser = false;
+    _userLoadError = result.errorOrNull?.message;
+    _onSourceChanged();
+  }
 
   Future<Result<JobApplication>> _submit(String? coverLetter) =>
       _applications.applyToJob(job, coverLetter: coverLetter);
@@ -81,9 +96,7 @@ class ApplyViewModel extends ChangeNotifier {
     return _ApplySnapshot(
       readinessKnown: user != null,
       readiness: ApplicationReadiness.of(user),
-      userLoadError: user == null && _users.hasError && !_users.isLoading
-          ? _users.errorMessage
-          : null,
+      userLoadError: user == null && !_isLoadingUser ? _userLoadError : null,
       alreadyApplied: _applications.hasApplied(job.id),
     );
   }
@@ -97,6 +110,7 @@ class ApplyViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _users.removeListener(_onSourceChanged);
     _applications.removeListener(_onSourceChanged);
     submit.dispose();

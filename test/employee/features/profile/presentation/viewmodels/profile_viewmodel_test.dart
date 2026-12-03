@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/profile_viewmodel.dart';
 import 'package:koala/employee/features/profile/services/experience_service.dart';
 import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
@@ -20,8 +20,8 @@ Map<String, dynamic> _userJson({String about = 'Merhaba'}) => {
   'about': about,
 };
 
-({ProfileViewModel viewModel, UserProvider users}) _build(FakeApi api) {
-  final users = UserProvider.withUser(
+({ProfileViewModel viewModel, UserRepository users}) _build(FakeApi api) {
+  final users = UserRepository.withUser(
     CurrentUser.fromJson(_userJson()),
     userService: UserService.withClient(api.client),
   );
@@ -54,7 +54,7 @@ void main() {
       var notified = 0;
       viewModel.addListener(() => notified++);
 
-      await users.load(silent: true);
+      await users.load();
 
       expect(notified, 0);
       expect(identical(viewModel.user, before), isTrue);
@@ -74,7 +74,7 @@ void main() {
       var notified = 0;
       viewModel.addListener(() => notified++);
 
-      await users.load(silent: true);
+      await users.load();
 
       expect(notified, 1);
       expect(viewModel.user?.about, 'Yeni');

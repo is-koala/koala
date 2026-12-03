@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/company_detail/models/company.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/constants/upload_limits.dart';
 
 /// Firma formundaki metinler; ekranın kontrolcülerinden okunur.
@@ -28,14 +28,16 @@ class BCompanyInfoViewModel extends ChangeNotifier {
     _companies.addListener(notifyListeners);
   }
 
-  final UserProvider _users;
+  final UserRepository _users;
   final BCompanyProvider _companies;
 
   bool _disposed = false;
 
   CurrentUser? get user => _users.user;
 
-  String? get userErrorMessage => _users.errorMessage;
+  /// Kullanıcı okunamadıysa sebebi; firma ondan bulunuyor.
+  String? get userErrorMessage => _userErrorMessage;
+  String? _userErrorMessage;
 
   Company? get company => _companies.company;
 
@@ -56,9 +58,13 @@ class BCompanyInfoViewModel extends ChangeNotifier {
   /// Kullanıcı okunmadan karar verilseydi şirketi olan işverene "firmanız yok"
   /// denirdi.
   Future<void> load({bool force = false}) async {
-    if (_users.user == null) await _users.load(silent: true);
-    final user = _users.user;
-    if (user == null || _disposed) return;
+    final result = await _users.ensure();
+    if (_disposed) return;
+    if (result.errorOrNull?.message != _userErrorMessage) {
+      _set(() => _userErrorMessage = result.errorOrNull?.message);
+    }
+    final user = result.valueOrNull;
+    if (user == null) return;
     await _companies.loadFor(user, force: force);
   }
 

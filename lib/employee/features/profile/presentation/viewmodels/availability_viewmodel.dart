@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/availability_exception_sheet.dart';
 import 'package:koala/product/models/availability_day.dart';
 import 'package:koala/product/models/availability_exception.dart';
@@ -18,7 +18,7 @@ class AvailabilityViewModel extends ChangeNotifier {
     _availability.addListener(notifyListeners);
   }
 
-  final UserProvider _users;
+  final UserRepository _users;
   final AvailabilityProvider _availability;
 
   String? get _userId => _users.user?.id;
@@ -34,7 +34,11 @@ class AvailabilityViewModel extends ChangeNotifier {
 
   /// Yükleme durduysa nedeni.
   String? get initializationError =>
-      _users.user == null ? _users.errorMessage : _availability.errorMessage;
+      _users.user == null ? _userErrorMessage : _availability.errorMessage;
+
+  /// Profil okunamadıysa sebebi; müsaitlik kullanıcıya bağlı.
+  String? _userErrorMessage;
+  bool _disposed = false;
 
   bool get isSaving => _availability.isSaving;
 
@@ -49,10 +53,12 @@ class AvailabilityViewModel extends ChangeNotifier {
 
   /// Profil gelmezse ekrana gösterilecek hata.
   Future<String?> ensureLoaded() async {
-    if (_users.user == null) await _users.load();
-    final userId = _userId;
+    final result = await _users.ensure();
+    _userErrorMessage = result.errorOrNull?.message;
+    final userId = result.valueOrNull?.id;
     if (userId == null) {
-      return _users.errorMessage ?? 'Profil bilgisi alınamadı.';
+      if (!_disposed) notifyListeners();
+      return _userErrorMessage ?? 'Profil bilgisi alınamadı.';
     }
     if (!_availability.isLoadedFor(userId)) await _availability.load(userId);
     return null;
@@ -134,6 +140,7 @@ class AvailabilityViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _users.removeListener(notifyListeners);
     _availability.removeListener(notifyListeners);
     super.dispose();

@@ -5,7 +5,7 @@ import 'package:koala/business/features/home/models/employer_stats.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/company_detail/models/company.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
 
 /// İşverenin profil sekmesi: şirket üyeliği varsa **şirketi**, yoksa
@@ -21,7 +21,7 @@ class BProfileViewModel extends ChangeNotifier {
     _companies.addListener(notifyListeners);
   }
 
-  final UserProvider _users;
+  final UserRepository _users;
   final BCompanyProvider _companies;
   final IdentityReviewProvider _identityReview;
 
@@ -33,11 +33,15 @@ class BProfileViewModel extends ChangeNotifier {
 
   String? get statsErrorMessage => _companies.statsErrorMessage;
 
-  bool get isLoading => _users.isLoading || _companies.isLoading;
+  bool _isLoadingUser = false;
+  String? _userErrorMessage;
+  bool _disposed = false;
+
+  bool get isLoading => _isLoadingUser || _companies.isLoading;
 
   bool get hasLoadedCompany => _companies.hasLoaded;
 
-  String? get userErrorMessage => _users.errorMessage;
+  String? get userErrorMessage => _userErrorMessage;
 
   String? get companyErrorMessage => _companies.errorMessage;
 
@@ -46,15 +50,30 @@ class BProfileViewModel extends ChangeNotifier {
     // Kimlik rozeti için; kullanıcı yüklemesini bekletmez.
     unawaited(_identityReview.load(silent: true));
     if (_users.user == null || force) {
-      await _users.load(silent: !force);
+      _set(() {
+        _isLoadingUser = true;
+        _userErrorMessage = null;
+      });
+      final result = await _users.load();
+      _set(() {
+        _isLoadingUser = false;
+        _userErrorMessage = result.errorOrNull?.message;
+      });
     }
     final user = _users.user;
-    if (user == null) return;
+    if (user == null || _disposed) return;
     await _companies.loadFor(user, force: force);
+  }
+
+  void _set(VoidCallback change) {
+    if (_disposed) return;
+    change();
+    notifyListeners();
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _users.removeListener(notifyListeners);
     _companies.removeListener(notifyListeners);
     super.dispose();

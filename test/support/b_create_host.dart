@@ -6,13 +6,13 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_create_vi
 import 'package:koala/business/features/home/services/b_payment_service.dart';
 import 'package:koala/business/features/transport/models/transport_plan_draft.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/transport/services/transport_service.dart';
 import 'package:koala/product/models/confirmed_address.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 
-/// İlan formunu kendi modeliyle kurar; `UserProvider` ve `JobCategoryProvider`
+/// İlan formunu kendi modeliyle kurar; `UserRepository` ve `JobCategoryProvider`
 /// üstte verilmiş olmalı. Yayınlamayan ya da şablon açmayan testler
 /// `BJobsProvider` / `BJobTemplatesProvider` vermeyebilir; o zaman boş birer
 /// örnek kullanılır. [initialAddress] harita ekranını, [initialTransport]
@@ -25,7 +25,7 @@ Widget bCreateHost({
 }) {
   return ViewModelHost(
     create: (context) => BCreateViewModel(
-      users: context.read<UserProvider>(),
+      users: context.read<UserRepository>(),
       categories: context.read<JobCategoryProvider>(),
       jobs:
           Provider.of<BJobsProvider?>(context, listen: false) ??

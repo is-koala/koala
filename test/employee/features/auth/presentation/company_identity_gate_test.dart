@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/auth/presentation/company_identity_gate.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:provider/provider.dart';
@@ -26,7 +26,7 @@ class _GateHarness {
       body: employerMeResponse(identityVerified: _identityVerified),
     ),
   );
-  late final UserProvider userProvider = UserProvider(
+  late final UserRepository userProvider = UserRepository(
     userService: UserService.withClient(api.client),
   );
 

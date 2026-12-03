@@ -23,7 +23,7 @@ import 'package:koala/product/features/account/presentation/viewmodels/change_pa
 import 'package:koala/product/features/account/presentation/viewmodels/notification_preferences_viewmodel.dart';
 import 'package:koala/product/features/account/presentation/viewmodels/session_detail_viewmodel.dart';
 import 'package:koala/product/features/account/presentation/viewmodels/verification_code_viewmodel.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/account/presentation/viewmodels/account_info_viewmodel.dart';
 import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
@@ -33,10 +33,10 @@ import 'package:koala/product/widgets/view_model_host.dart';
 class AccountRoutes {
   const AccountRoutes._();
 
-  /// Kullanıcıyı `UserProvider`'dan okur; [CurrentUserGate] yükler.
+  /// Kullanıcıyı `UserRepository`'dan okur; [CurrentUserGate] yükler.
   static const String accountInfo = '/account-info';
 
-  /// Kendi adres; mevcut adresi `UserProvider`'dan okur.
+  /// Kendi adres; mevcut adresi `UserRepository`'dan okur.
   static const String address = '/address';
 
   static const String changePassword = '/change-password';
@@ -73,7 +73,7 @@ class AccountRoutes {
             title: AccountInfoPage.title,
             child: ViewModelHost(
               create: (context) => AccountInfoViewModel(
-                users: context.read<UserProvider>(),
+                users: context.read<UserRepository>(),
                 identityReview: context.read<IdentityReviewProvider>(),
               ),
               builder: (context, viewModel) =>
@@ -180,7 +180,7 @@ class AccountRoutes {
             ViewModelHost(
               create: (context) => VerificationCodeViewModel(
                 verification: verification,
-                users: context.read<UserProvider>(),
+                users: context.read<UserRepository>(),
               ),
               builder: (context, viewModel) =>
                   VerificationCodePage(viewModel: viewModel),

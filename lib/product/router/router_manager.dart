@@ -93,7 +93,7 @@ import 'package:koala/employee/features/jobs/presentation/viewmodels/work_detail
 import 'package:koala/employee/features/chat/presentation/viewmodels/chat_list_viewmodel.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/apply_viewmodel.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alerts_viewmodel.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alert_form_viewmodel.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/followed_companies_viewmodel.dart';
@@ -365,7 +365,7 @@ class RouterManager {
           state,
           ViewModelHost(
             create: (context) => CompanyInformationsViewModel(
-              users: context.read<UserProvider>(),
+              users: context.read<UserRepository>(),
               companies: context.read<BCompanyProvider>(),
             ),
             builder: (context, viewModel) =>
@@ -384,7 +384,7 @@ class RouterManager {
               pages: context.read<PageProvider>(),
               identityReview: context.read<IdentityReviewProvider>(),
               notifications: context.read<NotificationProvider>(),
-              users: context.read<UserProvider>(),
+              users: context.read<UserRepository>(),
             ),
             builder: (context, viewModel) => SplashPage(viewModel: viewModel),
           ),
@@ -412,7 +412,7 @@ class RouterManager {
               create: (context) => ChatViewModel(
                 chat: chatData,
                 asEmployer: false,
-                users: context.read<UserProvider>(),
+                users: context.read<UserRepository>(),
               ),
               builder: (context, viewModel) => ChatPage(viewModel: viewModel),
             ),
@@ -461,7 +461,7 @@ class RouterManager {
             ViewModelHost(
               create: (context) => ApplyViewModel(
                 job: job,
-                users: context.read<UserProvider>(),
+                users: context.read<UserRepository>(),
                 applications: context.read<ApplyProvider>(),
               ),
               builder: (context, viewModel) => ApplyPage(viewModel: viewModel),
@@ -482,7 +482,7 @@ class RouterManager {
                 job: args.job,
                 applications: context.read<ApplyProvider>(),
                 reviews: context.read<ReviewProvider>(),
-                users: context.read<UserProvider>(),
+                users: context.read<UserRepository>(),
                 boardingQueue: context.read<BoardingQueueProvider?>(),
                 timesheetQueue: context.read<TimesheetQueueProvider?>(),
               ),
@@ -541,7 +541,7 @@ class RouterManager {
           state,
           ViewModelHost(
             create: (context) => AvailabilityViewModel(
-              users: context.read<UserProvider>(),
+              users: context.read<UserRepository>(),
               availability: context.read<AvailabilityProvider>(),
             ),
             builder: (context, viewModel) =>
@@ -558,7 +558,7 @@ class RouterManager {
             title: IdentityVerificationPage.title,
             child: ViewModelHost(
               create: (context) => IdentityVerificationViewModel(
-                users: context.read<UserProvider>(),
+                users: context.read<UserRepository>(),
                 identityReview: context.read<IdentityReviewProvider>(),
               ),
               builder: (context, viewModel) =>
@@ -591,7 +591,7 @@ class RouterManager {
             title: IdentityDocumentsPage.title,
             child: ViewModelHost(
               create: (context) => IdentityDocumentsViewModel(
-                users: context.read<UserProvider>(),
+                users: context.read<UserRepository>(),
                 identityReview: context.read<IdentityReviewProvider>(),
               ),
               builder: (context, viewModel) =>
@@ -635,7 +635,7 @@ class RouterManager {
               key: state.pageKey,
               child: ViewModelHost(
                 create: (context) => BHomeViewModel(
-                  users: context.read<UserProvider>(),
+                  users: context.read<UserRepository>(),
                   jobs: context.read<BJobsProvider>(),
                 ),
                 builder: (context, viewModel) =>
@@ -656,7 +656,7 @@ class RouterManager {
               key: state.pageKey,
               child: ViewModelHost(
                 create: (context) => BPostsViewModel(
-                  users: context.read<UserProvider>(),
+                  users: context.read<UserRepository>(),
                   jobs: context.read<BJobsProvider>(),
                 ),
                 builder: (context, viewModel) =>
@@ -677,7 +677,7 @@ class RouterManager {
               key: state.pageKey,
               child: ViewModelHost(
                 create: (context) =>
-                    ChatListViewModel(users: context.read<UserProvider>()),
+                    ChatListViewModel(users: context.read<UserRepository>()),
                 builder: (context, viewModel) =>
                     BChatListPage(viewModel: viewModel),
               ),
@@ -696,7 +696,7 @@ class RouterManager {
               key: state.pageKey,
               child: ViewModelHost(
                 create: (context) => BProfileViewModel(
-                  users: context.read<UserProvider>(),
+                  users: context.read<UserRepository>(),
                   companies: context.read<BCompanyProvider>(),
                   identityReview: context.read<IdentityReviewProvider>(),
                 ),
@@ -758,7 +758,7 @@ class RouterManager {
           state,
           ViewModelHost(
             create: (context) => BCompanyInfoViewModel(
-              users: context.read<UserProvider>(),
+              users: context.read<UserRepository>(),
               companies: context.read<BCompanyProvider>(),
             ),
             builder: (context, viewModel) =>
@@ -779,8 +779,9 @@ class RouterManager {
         pageBuilder: (context, state) => _page(
           state,
           ViewModelHost(
-            create: (context) =>
-                BCompanyContactsViewModel(users: context.read<UserProvider>()),
+            create: (context) => BCompanyContactsViewModel(
+              users: context.read<UserRepository>(),
+            ),
             builder: (context, viewModel) =>
                 BCompanyContactsPage(viewModel: viewModel),
           ),
@@ -793,7 +794,7 @@ class RouterManager {
           state,
           ViewModelHost(
             create: (context) => BCompanyGalleryViewModel(
-              users: context.read<UserProvider>(),
+              users: context.read<UserRepository>(),
               company: context.read<BCompanyProvider>(),
             ),
             builder: (context, viewModel) =>
@@ -836,7 +837,7 @@ class RouterManager {
           state,
           ViewModelHost(
             create: (context) => BApplicationsViewModel(
-              users: context.read<UserProvider>(),
+              users: context.read<UserRepository>(),
               jobs: context.read<BJobsProvider>(),
             ),
             builder: (context, viewModel) =>
@@ -931,7 +932,7 @@ class RouterManager {
                 userId: state.pathParameters['userId']!,
                 extra: state.extra,
               ),
-              currentUserId: context.read<UserProvider>().user?.id,
+              currentUserId: context.read<UserRepository>().user?.id,
             ),
             builder: (context, viewModel) =>
                 PublicProfilePage(viewModel: viewModel),
@@ -1078,7 +1079,7 @@ class RouterManager {
               create: (context) => WorkerBoardingScanViewModel(
                 submitter: WorkerBoardingSubmitter(
                   queue: context.read<BoardingQueueProvider>(),
-                  users: context.read<UserProvider>(),
+                  users: context.read<UserRepository>(),
                 ),
                 assignmentId: query['assignmentId'],
                 direction: ShuttleDirection.fromCode(query['direction']),
@@ -1149,7 +1150,7 @@ class RouterManager {
           ViewModelHost(
             create: (context) => CompanyInvitationViewModel(
               invitationId: state.uri.queryParameters['id'] ?? '',
-              users: context.read<UserProvider>(),
+              users: context.read<UserRepository>(),
             ),
             builder: (context, viewModel) =>
                 CompanyInvitationPage(viewModel: viewModel),
@@ -1167,7 +1168,7 @@ class RouterManager {
               create: (context) => ChatViewModel(
                 chat: chat,
                 asEmployer: true,
-                users: context.read<UserProvider>(),
+                users: context.read<UserRepository>(),
               ),
               builder: (context, viewModel) => BChatPage(viewModel: viewModel),
             ),

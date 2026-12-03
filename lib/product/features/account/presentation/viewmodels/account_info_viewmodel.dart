@@ -1,10 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/models/pending_verification.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
 import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
-import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/utils/result.dart';
 
 /// Hesap formundaki metinler; ekranın kontrolcülerinden okunur.
@@ -20,7 +19,7 @@ typedef AccountInfoForm = ({
   String interests,
 });
 
-/// Hesap bilgileri. Kullanıcı [UserProvider]'da; adres ve kimlik kendi
+/// Hesap bilgileri. Kullanıcı [UserRepository]'de; adres ve kimlik kendi
 /// ekranlarında değişip onu yeniliyor. Ekranı rota `CurrentUserGate` ile
 /// açtığı için kullanıcı hep yüklü.
 class AccountInfoViewModel extends ChangeNotifier {
@@ -29,12 +28,15 @@ class AccountInfoViewModel extends ChangeNotifier {
     _identityReview.addListener(notifyListeners);
   }
 
-  final UserProvider _users;
+  final UserRepository _users;
   final IdentityReviewProvider _identityReview;
 
   CurrentUser get user => _users.requireUser;
 
-  bool get isSaving => _users.isLoading;
+  /// Kayıt ya da fotoğraf yüklemesi sürüyor.
+  bool get isSaving => _isSaving;
+  bool _isSaving = false;
+  bool _disposed = false;
 
   IdentityReview? get identityReview => _identityReview.review;
 
@@ -45,7 +47,7 @@ class AccountInfoViewModel extends ChangeNotifier {
   bool get showsWorkerFields => !user.isEmployer;
 
   Future<Result<void>> uploadProfilePicture(String path) =>
-      _users.uploadProfilePicture(path);
+      _whileSaving(() => _users.uploadProfilePicture(path));
 
   /// Değişen alanları kaydeder. Başarıda doğrulama bekleyen e-posta/telefon
   /// listesi döner; boşsa her şey yazıldı.
@@ -61,32 +63,39 @@ class AccountInfoViewModel extends ChangeNotifier {
     // Boş IBAN gönderilmez: kayıtlı IBAN maskeli olduğu için karşılaştırma
     // yapılamıyor, boş metin kayıtlıyı bozardı.
     final iban = worker ? form.iban.trim() : '';
-    final pending = await _users.updateProfile(
-      firstName: canEditName ? _changed(form.firstName, user.firstName) : null,
-      lastName: canEditName ? _changed(form.lastName, user.lastName) : null,
-      about: worker ? _changed(form.about, user.about) : null,
-      jobTitle: worker ? _changed(form.jobTitle, user.jobTitle) : null,
-      qualifications: worker
-          ? _changed(form.qualifications, user.qualifications)
-          : null,
-      interests: worker ? _changed(form.interests, user.interests) : null,
-      phoneNumber: _changed(form.phoneNumber, user.phoneNumber),
-      // E-posta ve telefon hemen yazılmıyor; sunucu kod gönderip bekliyor.
-      email: _changed(form.email, user.email),
-      iban: iban.isEmpty ? null : iban,
+    return _whileSaving(
+      () => _users.updateProfile(
+        firstName: canEditName
+            ? _changed(form.firstName, user.firstName)
+            : null,
+        lastName: canEditName ? _changed(form.lastName, user.lastName) : null,
+        about: worker ? _changed(form.about, user.about) : null,
+        jobTitle: worker ? _changed(form.jobTitle, user.jobTitle) : null,
+        qualifications: worker
+            ? _changed(form.qualifications, user.qualifications)
+            : null,
+        interests: worker ? _changed(form.interests, user.interests) : null,
+        phoneNumber: _changed(form.phoneNumber, user.phoneNumber),
+        // E-posta ve telefon hemen yazılmıyor; sunucu kod gönderip bekliyor.
+        email: _changed(form.email, user.email),
+        iban: iban.isEmpty ? null : iban,
+      ),
     );
+  }
 
-    if (pending == null) {
-      // Başka hesaptaki e-posta reddediliyor; belge `409` dese de gerçekte
-      // `400` döndüğü için koda bakılmıyor, Türkçe mesaj gösteriliyor.
-      return Result.failure(
-        ApiException(
-          message: _users.errorMessage ?? 'Profil güncellenemedi.',
-          type: ApiErrorType.unknown,
-        ),
-      );
+  Future<T> _whileSaving<T>(Future<T> Function() action) async {
+    _set(() => _isSaving = true);
+    try {
+      return await action();
+    } finally {
+      _set(() => _isSaving = false);
     }
-    return Result.ok(pending);
+  }
+
+  void _set(VoidCallback change) {
+    if (_disposed) return;
+    change();
+    notifyListeners();
   }
 
   static String? _changed(String value, String? current) {
@@ -96,6 +105,7 @@ class AccountInfoViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _users.removeListener(notifyListeners);
     _identityReview.removeListener(notifyListeners);
     super.dispose();

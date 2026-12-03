@@ -5,7 +5,7 @@ import 'package:koala/business/features/home/presentation/providers/b_company_pr
 import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:provider/provider.dart';
 
@@ -93,7 +93,7 @@ Future<void> _pumpGallery(
   Brightness brightness = Brightness.light,
 }) async {
   final api = _buildApi(role: role, images: images);
-  final userProvider = UserProvider(
+  final userProvider = UserRepository(
     userService: UserService.withClient(api.client),
   );
   // `testWidgets` gövdesi sahte bir saatte çalışıyor; gerçek zamanlamayı
@@ -115,7 +115,7 @@ Future<void> _pumpGallery(
         theme: brightness == Brightness.dark ? darkTheme : lightTheme,
         home: ViewModelHost(
           create: (context) => BCompanyGalleryViewModel(
-            users: context.read<UserProvider>(),
+            users: context.read<UserRepository>(),
             company: context.read<BCompanyProvider>(),
           ),
           builder: (context, viewModel) =>

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/business/features/home/models/company_contact_invitation.dart';
 import 'package:koala/business/features/home/services/company_contact_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/network/api_exception.dart';
 
 /// Şirket yetkilisi daveti: yükler ve cevaplar. Kabulde profil tazelenir, şirket
@@ -14,7 +14,7 @@ class CompanyInvitationViewModel extends ChangeNotifier {
   }) : _service = service ?? CompanyContactService();
 
   final String invitationId;
-  final UserProvider _users;
+  final UserRepository _users;
   final CompanyContactService _service;
 
   static const String _alreadyAnsweredCode = 'INVITATION_ALREADY_ANSWERED';
@@ -72,7 +72,7 @@ class CompanyInvitationViewModel extends ChangeNotifier {
         _invitation = invitation;
         _isBusy = false;
       });
-      if (accepted) await _users.load(silent: true);
+      if (accepted) await _users.load();
       return null;
     } on ApiException catch (error) {
       _set(() => _isBusy = false);

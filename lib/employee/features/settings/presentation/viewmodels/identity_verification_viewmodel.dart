@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/models/identity_chip_result.dart';
 import 'package:koala/employee/features/settings/models/identity_declaration.dart';
 import 'package:koala/employee/features/settings/models/identity_error.dart';
@@ -24,7 +24,7 @@ class IdentityVerificationViewModel extends ChangeNotifier {
   }) : _userService = userService ?? UserService(),
        _chipReader = chipReader ?? ChipReader();
 
-  final UserProvider _users;
+  final UserRepository _users;
   final IdentityReviewProvider _identityReview;
   final UserService _userService;
   final ChipReader _chipReader;
@@ -128,7 +128,7 @@ class IdentityVerificationViewModel extends ChangeNotifier {
         evidence: declaration.evidence,
       );
       // Başvuru kapısı `/users/me`'ye bakıyor; tazelenmeden dönülmemeli.
-      await _users.load(silent: true);
+      await _users.load();
       return const Result.ok(null);
     } on ApiException catch (error) {
       return Result.failure(_failed(error));

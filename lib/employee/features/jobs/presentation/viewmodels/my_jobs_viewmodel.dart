@@ -10,7 +10,7 @@ import 'package:koala/employee/features/jobs/presentation/providers/review_provi
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/work_actions.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/network/api_exception.dart';
 
 /// İşlerim'in durumu: atamalar sunucudan, bekleyen başvurular
@@ -19,7 +19,7 @@ class MyJobsViewModel extends ChangeNotifier {
   MyJobsViewModel({
     required this._applications,
     required this._reviews,
-    required UserProvider users,
+    required UserRepository users,
     TimesheetQueueProvider? timesheetQueue,
     AssignmentService? assignmentService,
     ChatService? chatService,

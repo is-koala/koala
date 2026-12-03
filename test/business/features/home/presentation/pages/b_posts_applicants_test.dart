@@ -5,7 +5,7 @@ import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/presentation/pages/b_posts_page.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -78,11 +78,11 @@ void main() {
             ChangeNotifierProvider.value(value: provider),
             // Kart, çok şirketli kullanıcıda şirket adını yazmak için oturum
             // sahibine bakıyor; bu test o satırı sınamıyor, kullanıcı boş.
-            ChangeNotifierProvider(create: (_) => UserProvider()),
+            ChangeNotifierProvider(create: (_) => UserRepository()),
           ],
           child: ViewModelHost(
             create: (context) => BPostsViewModel(
-              users: context.read<UserProvider>(),
+              users: context.read<UserRepository>(),
               jobs: context.read<BJobsProvider>(),
             ),
             builder: (context, viewModel) => BPostsPage(viewModel: viewModel),

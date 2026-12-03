@@ -95,5 +95,5 @@ Durum: `bitti` · `sırada` · `gerekmez`
 
 | Sağlayıcı | Durum | Not |
 | --- | --- | --- |
-| `UserProvider` | kısmen | Aynı veriyle tazeleme bildirim göndermez (`CurrentUser.hasSameDataAs`); CV/fotoğraf işlemleri `Result` döndürür |
+| `UserProvider` | bitti | `UserRepository` (`profile/repositories/`); bayrak yok, her çağrı `Result`, `ensure()` eldekini verir |
 | `ApplyProvider` | kısmen | `applyToJob` ve `withdraw` `Result` döndürür |

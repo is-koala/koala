@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/models/identity_declaration.dart';
 import 'package:koala/employee/features/settings/models/identity_document_error.dart';
 import 'package:koala/employee/features/settings/models/identity_photo.dart';
@@ -50,7 +50,7 @@ class IdentityDocumentsViewModel extends ChangeNotifier {
   }) : _service = service ?? IdentityDocumentService(),
        _picker = picker ?? const IdentityPhotoPicker();
 
-  final UserProvider _users;
+  final UserRepository _users;
   final IdentityReviewProvider _identityReview;
   final IdentityDocumentService _service;
   final IdentityPhotoPicker _picker;
@@ -209,7 +209,7 @@ class IdentityDocumentsViewModel extends ChangeNotifier {
         _showFailure(known!.message);
 
       case IdentityDocumentAction.alreadyVerified:
-        await _users.load(silent: true);
+        await _users.load();
         if (_disposed) return null;
         return (message: known!.message, isInfo: false, closesVerified: true);
 
@@ -250,7 +250,7 @@ class IdentityDocumentsViewModel extends ChangeNotifier {
   }
 
   /// `/users/me` tazelenir; çağıran taze bayrağa bakar.
-  Future<void> refreshUser() => _users.load(silent: true);
+  Future<void> refreshUser() => _users.load();
 
   void _set(VoidCallback change) {
     if (_disposed) return;

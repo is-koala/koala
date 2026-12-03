@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/worker_boarding_scan_viewmodel.dart';
 import 'package:koala/employee/features/jobs/services/worker_boarding_submitter.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
@@ -71,7 +71,7 @@ class WorkerBoardingScanPage extends StatefulWidget {
   ) async {
     final submitter = WorkerBoardingSubmitter(
       queue: context.read<BoardingQueueProvider>(),
-      users: context.read<UserProvider>(),
+      users: context.read<UserRepository>(),
     );
     try {
       return resultFor(

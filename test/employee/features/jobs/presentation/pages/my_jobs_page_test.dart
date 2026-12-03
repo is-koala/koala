@@ -10,7 +10,7 @@ import 'package:koala/employee/features/jobs/presentation/providers/apply_provid
 import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/my_jobs_viewmodel.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
 import 'package:koala/employee/features/jobs/services/job_application_service.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
@@ -90,7 +90,7 @@ Future<Harness> pumpPage(
             create: (context) => MyJobsViewModel(
               applications: context.read<ApplyProvider>(),
               reviews: context.read<ReviewProvider>(),
-              users: context.read<UserProvider>(),
+              users: context.read<UserRepository>(),
               timesheetQueue: context.read<TimesheetQueueProvider>(),
               assignmentService: AssignmentService.withClient(
                 assignmentApi.client,

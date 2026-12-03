@@ -5,7 +5,7 @@ import 'package:koala/employee/features/jobs/models/application_readiness.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/apply_viewmodel.dart';
 import 'package:koala/employee/features/jobs/services/job_application_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 
 import '../../../../../support/fake_api.dart';
 import '../../../../../support/fixtures.dart';
@@ -21,7 +21,7 @@ Map<String, dynamic> _userJson({bool identityVerified = true}) => {
   'address': {'cityName': 'İstanbul', 'districtName': 'Kadıköy'},
 };
 
-({ApplyViewModel viewModel, UserProvider users, FakeApi api}) _build({
+({ApplyViewModel viewModel, UserRepository users, FakeApi api}) _build({
   Map<String, dynamic>? user,
   FakeApiResponse? Function(String path)? respond,
 }) {
@@ -34,8 +34,8 @@ Map<String, dynamic> _userJson({bool identityVerified = true}) => {
         ),
   );
   final users = user == null
-      ? UserProvider(userService: UserService.withClient(api.client))
-      : UserProvider.withUser(
+      ? UserRepository(userService: UserService.withClient(api.client))
+      : UserRepository.withUser(
           CurrentUser.fromJson(user),
           userService: UserService.withClient(api.client),
         );
@@ -86,7 +86,7 @@ void main() {
       var notified = 0;
       viewModel.addListener(() => notified++);
 
-      await users.load(silent: true);
+      await users.load();
 
       expect(notified, 0);
     });
@@ -98,7 +98,7 @@ void main() {
       var notified = 0;
       viewModel.addListener(() => notified++);
 
-      await users.load(silent: true);
+      await users.load();
 
       expect(notified, 1);
       expect(viewModel.readiness.isReady, isTrue);

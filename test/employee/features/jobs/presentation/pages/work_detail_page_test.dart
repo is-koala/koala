@@ -21,7 +21,7 @@ import 'package:koala/employee/features/jobs/presentation/providers/review_provi
 import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/work_detail_viewmodel.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
 import 'package:koala/employee/features/jobs/services/job_application_service.dart';
@@ -226,7 +226,7 @@ Future<Harness> pumpDetail(
               job: job,
               applications: context.read<ApplyProvider>(),
               reviews: context.read<ReviewProvider>(),
-              users: context.read<UserProvider>(),
+              users: context.read<UserRepository>(),
               boardingQueue: context.read<BoardingQueueProvider?>(),
               timesheetQueue: context.read<TimesheetQueueProvider?>(),
               assignmentService: AssignmentService.withClient(api.client),

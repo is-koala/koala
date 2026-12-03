@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/models/pending_verification.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/product/features/account/presentation/pages/account_info_page.dart';
@@ -87,7 +87,7 @@ class _VerificationStubState extends State<_VerificationStub> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       widget.onOpened();
       if (!widget.autoConfirm) return;
-      await context.read<UserProvider>().load(silent: true);
+      await context.read<UserRepository>().load();
       if (context.mounted) context.pop(true);
     });
   }
@@ -111,7 +111,7 @@ class _AddressStubState extends State<_AddressStub> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await context.read<UserProvider>().load(silent: true);
+      await context.read<UserRepository>().load();
       if (context.mounted) context.pop();
     });
   }
@@ -142,7 +142,7 @@ void main() {
           path: '/account-info',
           builder: (context, state) => ViewModelHost(
             create: (context) => AccountInfoViewModel(
-              users: context.read<UserProvider>(),
+              users: context.read<UserRepository>(),
               identityReview: context.read<IdentityReviewProvider>(),
             ),
             builder: (context, viewModel) =>
@@ -169,8 +169,8 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider<UserProvider>(
-            create: (_) => UserProvider.withUser(
+          ChangeNotifierProvider<UserRepository>(
+            create: (_) => UserRepository.withUser(
               pageUser,
               userService: UserService.withClient(api.client),
             ),

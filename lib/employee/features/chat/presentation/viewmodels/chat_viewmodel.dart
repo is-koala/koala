@@ -5,7 +5,7 @@ import 'package:koala/employee/features/chat/models/message.dart';
 import 'package:koala/employee/features/chat/models/message_sender.dart';
 import 'package:koala/employee/features/chat/models/messaging_availability.dart';
 import 'package:koala/employee/features/chat/presentation/providers/chat_thread_controller.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 
 /// Sohbet ekranı; iki kabuk da kullanıyor, fark [asEmployer]. Mesajlar, canlı
 /// bağlantı ve kapı [thread]'de.
@@ -39,7 +39,7 @@ class ChatViewModel extends ChangeNotifier {
   /// Kapının metni tarafa göre değişiyor.
   final bool asEmployer;
 
-  final UserProvider _users;
+  final UserRepository _users;
   final ChatThreadController thread;
   final bool _ownsThread;
 
@@ -81,12 +81,13 @@ class ChatViewModel extends ChangeNotifier {
 
   /// "Ben mi gönderdim" oturum sahibine göre; önce kullanıcı gerekiyor.
   Future<void> load() async {
-    if (_users.user == null) await _users.load();
+    final result = await _users.ensure();
     if (_disposed) return;
 
-    final userId = _users.user?.id;
+    final userId = result.valueOrNull?.id;
     if (userId == null) {
-      _sessionError = _users.errorMessage ?? 'Oturum bilgisi alınamadı.';
+      _sessionError =
+          result.errorOrNull?.message ?? 'Oturum bilgisi alınamadı.';
       notifyListeners();
       return;
     }

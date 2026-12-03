@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/employee/features/auth/models/pending_verification.dart';
 import 'package:koala/employee/features/auth/services/verification_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/utils/result.dart';
 
@@ -42,7 +42,7 @@ class VerificationCodeViewModel extends ChangeNotifier {
   /// Düğme `PATCH`'i tekrarlıyor; arka arkaya basmak art arda SMS gönderirdi.
   static const Duration resendCooldown = Duration(seconds: 60);
 
-  final UserProvider _users;
+  final UserRepository _users;
   final VerificationService _verificationService;
   final DateTime Function() _now;
 
@@ -113,7 +113,7 @@ class VerificationCodeViewModel extends ChangeNotifier {
       final result = await Result.guard(
         () => _verificationService.confirm(_verification.id, token),
       );
-      if (result is Ok && !_disposed) await _users.load(silent: true);
+      if (result is Ok && !_disposed) await _users.load();
       return result;
     } finally {
       _set(() => _isConfirming = false);
@@ -133,18 +133,19 @@ class VerificationCodeViewModel extends ChangeNotifier {
 
     _set(() => _isResending = true);
     try {
-      final pending = await _users.updateProfile(
+      final result = await _users.updateProfile(
         email: _verification.isEmail ? target : null,
         phoneNumber: _verification.isEmail ? null : target,
       );
-      if (pending == null) {
-        // Hatada da kuruluyor: zaman aşımına uğrayan `PATCH` sunucuda işlenmiş
-        // ve SMS gitmiş olabilir.
-        _armResendCooldown();
-        return (
-          ResendOutcome.failed,
-          _users.errorMessage ?? 'Kod gönderilemedi.',
-        );
+      final List<PendingVerification> pending;
+      switch (result) {
+        case Ok(:final value):
+          pending = value;
+        case Failure(:final error):
+          // Hatada da kuruluyor: zaman aşımına uğrayan `PATCH` sunucuda
+          // işlenmiş ve SMS gitmiş olabilir.
+          _armResendCooldown();
+          return (ResendOutcome.failed, error.message);
       }
 
       final refreshed = pending.where(

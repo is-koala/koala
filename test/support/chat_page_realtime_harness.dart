@@ -5,7 +5,7 @@ import 'package:koala/employee/features/chat/models/conversation.dart';
 import 'package:koala/employee/features/chat/presentation/providers/chat_thread_controller.dart';
 import 'package:koala/employee/features/chat/presentation/widgets/message_bubble.dart';
 import 'package:koala/employee/features/chat/services/chat_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/network/realtime_event.dart';
 import 'package:provider/provider.dart';
 
@@ -67,7 +67,7 @@ void registerChatPageRealtimeTests({
           realtimeClient: realtime,
         );
         final userProvider = (await tester.runAsync(
-          () => _loadedUserProvider(
+          () => _loadedUserRepository(
             currentUserId: currentUserId,
             isEmployer: isEmployer,
           ),
@@ -117,7 +117,7 @@ void registerChatPageRealtimeTests({
   }
 }
 
-Future<UserProvider> _loadedUserProvider({
+Future<UserRepository> _loadedUserRepository({
   required String currentUserId,
   required bool isEmployer,
 }) async {
@@ -136,7 +136,7 @@ Future<UserProvider> _loadedUserProvider({
       },
     ),
   );
-  final provider = UserProvider(
+  final provider = UserRepository(
     userService: UserService.withClient(api.client),
   );
   await provider.load();

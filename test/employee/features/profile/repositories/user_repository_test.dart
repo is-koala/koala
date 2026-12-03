@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/utils/result.dart';
 
-import '../../../../../support/fake_api.dart';
+import '../../../../support/fake_api.dart';
 
 /// Sahte sunucudan dönen, en az alanla dolu bir kullanıcı gövdesi.
 Map<String, dynamic> userBody({String firstName = 'Yakup', String? about}) {
@@ -20,8 +20,8 @@ Map<String, dynamic> userBody({String firstName = 'Yakup', String? about}) {
   };
 }
 
-UserProvider buildProvider(FakeApi api) {
-  return UserProvider(userService: UserService.withClient(api.client));
+UserRepository buildRepository(FakeApi api) {
+  return UserRepository(userService: UserService.withClient(api.client));
 }
 
 void main() {
@@ -41,16 +41,16 @@ void main() {
                 },
               ),
       );
-      final provider = buildProvider(api);
+      final users = buildRepository(api);
       final file = File(
         '${Directory.systemTemp.path}/koala-provider-avatar.jpg',
       )..writeAsBytesSync(const [1, 2, 3]);
       addTearDown(() => file.deleteSync());
 
-      final uploaded = await provider.uploadProfilePicture(file.path);
+      final uploaded = await users.uploadProfilePicture(file.path);
 
       expect(uploaded, isA<Ok<void>>());
-      expect(provider.user?.profilePictureUrl, 'https://cdn.test/avatar.jpg');
+      expect(users.user?.profilePictureUrl, 'https://cdn.test/avatar.jpg');
       expect(api.requests.map((request) => request.method), ['PUT', 'GET']);
     });
   });
@@ -71,15 +71,15 @@ void main() {
                 },
               ),
       );
-      final provider = buildProvider(api);
+      final users = buildRepository(api);
       final file = File('${Directory.systemTemp.path}/koala-provider-cv.pdf')
         ..writeAsBytesSync(const [1, 2, 3]);
       addTearDown(() => file.deleteSync());
 
-      final uploaded = await provider.uploadCv(file.path);
+      final uploaded = await users.uploadCv(file.path);
 
       expect(uploaded, isA<Ok<void>>());
-      expect(provider.user?.cvUrl, '/users/me/cv/file');
+      expect(users.user?.cvUrl, '/users/me/cv/file');
     });
   });
 
@@ -93,27 +93,25 @@ void main() {
                 body: {'success': true, 'data': userBody()},
               ),
       );
-      final provider = buildProvider(api);
+      final users = buildRepository(api);
 
-      final deleted = await provider.deleteCv();
+      final deleted = await users.deleteCv();
 
       expect(deleted, isA<Ok<void>>());
-      expect(provider.user?.cvUrl, isNull);
+      expect(users.user?.cvUrl, isNull);
       expect(api.requests.map((request) => request.method), ['DELETE', 'GET']);
     });
   });
 
-  group('UserProvider.load', () {
+  group('UserRepository.load', () {
     test('başlangıçta kullanıcı yok', () {
       final api = FakeApi(
         handler: (_) => const FakeApiResponse(statusCode: 200),
       );
 
-      final provider = buildProvider(api);
+      final users = buildRepository(api);
 
-      expect(provider.user, isNull);
-      expect(provider.isLoading, isFalse);
-      expect(provider.hasError, isFalse);
+      expect(users.user, isNull);
     });
 
     test('başarılı yanıtta kullanıcı dolar', () async {
@@ -127,16 +125,15 @@ void main() {
         ),
       );
 
-      final provider = buildProvider(api);
-      await provider.load();
+      final users = buildRepository(api);
+      final result = await users.load();
 
-      expect(provider.user?.fullName, 'Yakup Kahraman');
-      expect(provider.user?.about, 'Merhaba');
-      expect(provider.isLoading, isFalse);
-      expect(provider.hasError, isFalse);
+      expect(result.valueOrNull?.fullName, 'Yakup Kahraman');
+      expect(users.user?.fullName, 'Yakup Kahraman');
+      expect(users.user?.about, 'Merhaba');
     });
 
-    test('hata mesajı errorMessage alanına düşer', () async {
+    test('hata Failure olarak döner, depoda iz bırakmaz', () async {
       final api = FakeApi(
         handler: (_) => const FakeApiResponse(
           statusCode: 500,
@@ -144,15 +141,17 @@ void main() {
         ),
       );
 
-      final provider = buildProvider(api);
-      await provider.load();
+      final users = buildRepository(api);
+      var notified = false;
+      users.addListener(() => notified = true);
+      final result = await users.load();
 
-      expect(provider.user, isNull);
-      expect(provider.errorMessage, 'Sunucu hatası');
-      expect(provider.hasError, isTrue);
+      expect(users.user, isNull);
+      expect(result.errorOrNull?.message, 'Sunucu hatası');
+      expect(notified, isFalse);
     });
 
-    test('başarılı yükleme önceki hatayı temizler', () async {
+    test('hatadan sonraki yükleme kullanıcıyı getirir', () async {
       var shouldFail = true;
       final api = FakeApi(
         handler: (_) => shouldFail
@@ -166,15 +165,12 @@ void main() {
               ),
       );
 
-      final provider = buildProvider(api);
-      await provider.load();
-      expect(provider.hasError, isTrue);
+      final users = buildRepository(api);
+      expect(await users.load(), isA<Failure<Object?>>());
 
       shouldFail = false;
-      await provider.load();
-
-      expect(provider.hasError, isFalse);
-      expect(provider.user, isNotNull);
+      expect(await users.load(), isA<Ok<Object?>>());
+      expect(users.user, isNotNull);
     });
 
     test('süren yükleme varken ikinci çağrı ağa çıkmaz', () async {
@@ -185,8 +181,8 @@ void main() {
         ),
       );
 
-      final provider = buildProvider(api);
-      await Future.wait([provider.load(), provider.load()]);
+      final users = buildRepository(api);
+      await Future.wait([users.load(), users.load()]);
 
       expect(api.requests, hasLength(1));
     });
@@ -197,16 +193,16 @@ void main() {
     test('süren yükleme varken ikinci çağrı onun bitmesini bekler', () async {
       final response = Completer<FakeApiResponse>();
       final api = FakeApi(handler: (_) => response.future);
-      final provider = buildProvider(api);
+      final users = buildRepository(api);
 
-      final first = provider.load(silent: true);
+      final first = users.load();
       await api.requestsReach(1);
       var secondDone = false;
-      final second = provider.load().whenComplete(() => secondDone = true);
+      final second = users.load().whenComplete(() => secondDone = true);
       await Future<void>.delayed(Duration.zero);
 
       expect(secondDone, isFalse);
-      expect(provider.user, isNull);
+      expect(users.user, isNull);
 
       response.complete(
         FakeApiResponse(
@@ -217,11 +213,11 @@ void main() {
       await Future.wait([first, second]);
 
       expect(secondDone, isTrue);
-      expect(provider.user?.id, 'user-1');
+      expect(users.user?.id, 'user-1');
       expect(api.requests, hasLength(1));
     });
 
-    test('sessiz tazelemeler de üst üste binmez', () async {
+    test('elde kullanıcı varken tazelemeler de üst üste binmez', () async {
       final api = FakeApi(
         handler: (_) => FakeApiResponse(
           statusCode: 200,
@@ -229,19 +225,16 @@ void main() {
         ),
       );
 
-      final provider = buildProvider(api);
-      await provider.load();
+      final users = buildRepository(api);
+      await users.load();
 
-      await Future.wait([
-        provider.load(silent: true),
-        provider.load(silent: true),
-      ]);
+      await Future.wait([users.load(), users.load()]);
 
-      // İlk yükleme + tek sessiz tazeleme.
+      // İlk yükleme + tek tazeleme.
       expect(api.requests, hasLength(2));
     });
 
-    test('sessiz tazeleme eldeki veri varken göstergeyi açmaz', () async {
+    test('aynı veriyle dönen tazeleme dinleyenlere haber vermez', () async {
       final api = FakeApi(
         handler: (_) => FakeApiResponse(
           statusCode: 200,
@@ -249,18 +242,51 @@ void main() {
         ),
       );
 
-      final provider = buildProvider(api);
-      await provider.load();
+      final users = buildRepository(api);
+      await users.load();
 
-      final loadingStates = <bool>[];
-      provider.addListener(() => loadingStates.add(provider.isLoading));
-      await provider.load(silent: true);
+      var notifications = 0;
+      users.addListener(() => notifications++);
+      await users.load();
 
-      expect(loadingStates, everyElement(isFalse));
+      expect(notifications, 0);
     });
   });
 
-  group('UserProvider.updateProfile', () {
+  group('UserRepository.ensure', () {
+    test('elde kullanıcı varken ağa çıkmaz', () async {
+      final api = FakeApi(
+        handler: (_) => FakeApiResponse(
+          statusCode: 200,
+          body: {'success': true, 'data': userBody()},
+        ),
+      );
+      final users = buildRepository(api);
+      await users.load();
+
+      final result = await users.ensure();
+
+      expect(result.valueOrNull?.id, 'user-1');
+      expect(api.requests, hasLength(1));
+    });
+
+    test('kullanıcı yokken yükler', () async {
+      final api = FakeApi(
+        handler: (_) => FakeApiResponse(
+          statusCode: 200,
+          body: {'success': true, 'data': userBody()},
+        ),
+      );
+      final users = buildRepository(api);
+
+      final result = await users.ensure();
+
+      expect(result.valueOrNull?.id, 'user-1');
+      expect(api.requests, hasLength(1));
+    });
+  });
+
+  group('UserRepository.updateProfile', () {
     test('yanıttaki kullanıcı eldekinin yerine geçer', () async {
       final api = FakeApi(
         handler: (options) => options.method == 'GET'
@@ -280,17 +306,17 @@ void main() {
               ),
       );
 
-      final provider = buildProvider(api);
-      await provider.load();
+      final users = buildRepository(api);
+      await users.load();
 
-      final pending = await provider.updateProfile(about: 'Yeni');
+      final pending = await users.updateProfile(about: 'Yeni');
 
-      expect(pending, isEmpty);
-      expect(provider.user?.firstName, 'Ahmet');
-      expect(provider.user?.about, 'Yeni');
+      expect(pending.valueOrNull, isEmpty);
+      expect(users.user?.firstName, 'Ahmet');
+      expect(users.user?.about, 'Yeni');
     });
 
-    test('hata durumunda null döner ve eldeki kullanıcı korunur', () async {
+    test('hata Failure döner ve eldeki kullanıcı korunur', () async {
       final api = FakeApi(
         handler: (options) => options.method == 'GET'
             ? FakeApiResponse(
@@ -303,19 +329,18 @@ void main() {
               ),
       );
 
-      final provider = buildProvider(api);
-      await provider.load();
+      final users = buildRepository(api);
+      await users.load();
 
-      final pending = await provider.updateProfile(firstName: 'Ahmet');
+      final pending = await users.updateProfile(firstName: 'Ahmet');
 
-      expect(pending, isNull);
-      expect(provider.errorMessage, 'Ad değiştirilemez');
-      expect(provider.user?.firstName, 'Yakup');
+      expect(pending.errorOrNull?.message, 'Ad değiştirilemez');
+      expect(users.user?.firstName, 'Yakup');
     });
   });
 
-  group('UserProvider.clear', () {
-    test('çıkışta kullanıcı ve hata düşer', () async {
+  group('UserRepository.clear', () {
+    test('çıkışta kullanıcı düşer', () async {
       final api = FakeApi(
         handler: (_) => FakeApiResponse(
           statusCode: 200,
@@ -323,12 +348,11 @@ void main() {
         ),
       );
 
-      final provider = buildProvider(api);
-      await provider.load();
-      provider.clear();
+      final users = buildRepository(api);
+      await users.load();
+      users.clear();
 
-      expect(provider.user, isNull);
-      expect(provider.hasError, isFalse);
+      expect(users.user, isNull);
     });
 
     test('geç eski yanıt yeni hesabın profilini ezmez', () async {
@@ -342,13 +366,13 @@ void main() {
           return accountBResponse.future;
         },
       );
-      final provider = buildProvider(api);
+      final users = buildRepository(api);
 
-      final accountALoad = provider.load();
+      final accountALoad = users.load();
       await api.requestsReach(1);
 
-      provider.clear();
-      final accountBLoad = provider.load();
+      users.clear();
+      final accountBLoad = users.load();
       final bStarted = await Future.any([
         api.requestsReach(2).then((_) => true),
         accountBLoad.then((_) => false),
@@ -364,11 +388,9 @@ void main() {
           },
         ),
       );
-      await accountALoad;
+      expect(await accountALoad, isA<Failure<Object?>>());
 
-      expect(provider.user, isNull);
-      expect(provider.isLoading, isTrue);
-      expect(provider.errorMessage, isNull);
+      expect(users.user, isNull);
 
       accountBResponse.complete(
         FakeApiResponse(
@@ -382,9 +404,7 @@ void main() {
       await accountBLoad;
 
       expect(api.requests, hasLength(2));
-      expect(provider.user?.firstName, 'B');
-      expect(provider.isLoading, isFalse);
-      expect(provider.errorMessage, isNull);
+      expect(users.user?.firstName, 'B');
     });
 
     test(
@@ -402,25 +422,24 @@ void main() {
                   },
                 ),
         );
-        final provider = buildProvider(api);
+        final users = buildRepository(api);
         final file = File(
           '${Directory.systemTemp.path}/koala-stale-provider-avatar.jpg',
         )..writeAsBytesSync(const [1, 2, 3]);
         addTearDown(() => file.deleteSync());
 
-        final accountAUploadResult = provider.uploadProfilePicture(file.path);
+        final accountAUploadResult = users.uploadProfilePicture(file.path);
         await api.requestsReach(1);
 
-        provider.clear();
-        await provider.load();
+        users.clear();
+        await users.load();
 
         accountAUpload.complete(
           const FakeApiResponse(statusCode: 200, body: {'success': true}),
         );
 
         expect(await accountAUploadResult, isA<Failure<void>>());
-        expect(provider.user?.firstName, 'B');
-        expect(provider.errorMessage, isNull);
+        expect(users.user?.firstName, 'B');
         expect(api.requests.map((request) => request.method), [
           'PUT',
           'GET',

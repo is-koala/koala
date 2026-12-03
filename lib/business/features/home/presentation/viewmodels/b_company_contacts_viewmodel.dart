@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:koala/business/features/home/models/company_contact.dart';
 import 'package:koala/business/features/home/services/company_contact_service.dart';
 import 'package:koala/employee/features/auth/models/company_membership.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/network/api_exception.dart';
 
 /// Şirket yetkilileri. Şirket ve rol `/users/me`'deki üyelikten; davet ve
@@ -13,7 +13,7 @@ class BCompanyContactsViewModel extends ChangeNotifier {
     CompanyContactService? service,
   }) : _service = service ?? CompanyContactService();
 
-  final UserProvider _users;
+  final UserRepository _users;
   final CompanyContactService _service;
   bool _disposed = false;
 

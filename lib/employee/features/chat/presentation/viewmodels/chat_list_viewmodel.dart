@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/employee/features/chat/models/conversation.dart';
 import 'package:koala/employee/features/chat/presentation/providers/chat_list_controller.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 
 /// Sohbet listesinin ViewModel'i; çalışan ve işveren listesi aynı kuralla
 /// çalışır. Liste, canlı olaylar ve varlık [ChatListController]'da; burada
@@ -13,7 +13,7 @@ class ChatListViewModel extends ChangeNotifier {
     _controller.addListener(notifyListeners);
   }
 
-  final UserProvider _users;
+  final UserRepository _users;
   final ChatListController _controller;
 
   /// Testler denetleyiciyi kendisi kapatıyor.
@@ -32,12 +32,13 @@ class ChatListViewModel extends ChangeNotifier {
   /// Karşı taraf oturum sahibine göre belirlendiği için önce kullanıcı
   /// yüklenir.
   Future<void> load() async {
-    if (_users.user == null) await _users.load();
+    final result = await _users.ensure();
     if (_disposed) return;
 
-    final userId = _users.user?.id;
+    final userId = result.valueOrNull?.id;
     if (userId == null) {
-      _sessionError = _users.errorMessage ?? 'Oturum bilgisi alınamadı.';
+      _sessionError =
+          result.errorOrNull?.message ?? 'Oturum bilgisi alınamadı.';
       notifyListeners();
       return;
     }

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/auth/models/pending_verification.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/auth/services/verification_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/account/presentation/pages/verification_code_page.dart';
 import 'package:koala/product/features/account/presentation/viewmodels/verification_code_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
@@ -44,15 +44,15 @@ void main() {
     DateTime Function()? now,
   }) async {
     await tester.pumpWidget(
-      ChangeNotifierProvider<UserProvider>(
+      ChangeNotifierProvider<UserRepository>(
         create: (_) =>
-            UserProvider(userService: UserService.withClient(api.client)),
+            UserRepository(userService: UserService.withClient(api.client)),
         child: MaterialApp(
           theme: brightness == Brightness.dark ? darkTheme : lightTheme,
           home: ViewModelHost(
             create: (context) => VerificationCodeViewModel(
               verification: verification,
-              users: context.read<UserProvider>(),
+              users: context.read<UserRepository>(),
               verificationService: VerificationService.withClient(api.client),
               now: now,
             ),

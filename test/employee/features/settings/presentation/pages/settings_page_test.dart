@@ -6,7 +6,7 @@ import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_p
 import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/saved_jobs_provider.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
 import 'package:koala/employee/features/settings/presentation/pages/settings_page.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -120,7 +120,7 @@ List<SingleChildWidget> _sessionProviders(NotificationProvider notifications) {
   return [
     ChangeNotifierProvider(create: (_) => ThemeProvider()),
     ChangeNotifierProvider.value(value: notifications),
-    ChangeNotifierProvider(create: (_) => UserProvider()),
+    ChangeNotifierProvider(create: (_) => UserRepository()),
     ChangeNotifierProvider(create: (_) => IdentityReviewProvider()),
     ChangeNotifierProvider(create: (_) => AvailabilityProvider()),
     ChangeNotifierProvider(create: (_) => ApplyProvider()),

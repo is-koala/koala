@@ -5,7 +5,7 @@ import 'package:koala/employee/features/chat/presentation/viewmodels/chat_list_v
 import 'package:koala/employee/features/home/presentation/pages/explore_pages/explore_page.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/jobs_page.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/pages/profile_page.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/profile_viewmodel.dart';
@@ -43,12 +43,12 @@ class _ShellPageState extends State<ShellPage> {
     const JobsPage(),
     ViewModelHost(
       create: (context) =>
-          ChatListViewModel(users: context.read<UserProvider>()),
+          ChatListViewModel(users: context.read<UserRepository>()),
       builder: (context, viewModel) => ChatListPage(viewModel: viewModel),
     ),
     ViewModelHost(
       create: (context) => ProfileViewModel(
-        users: context.read<UserProvider>(),
+        users: context.read<UserRepository>(),
         availability: context.read<AvailabilityProvider>(),
         identityReview: context.read<IdentityReviewProvider>(),
       ),
@@ -64,8 +64,8 @@ class _ShellPageState extends State<ShellPage> {
     // arkada yüklenir ki o ekranlar boş gösterge ile açılmasın.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final users = context.read<UserProvider?>();
-      if (users != null && users.user == null) users.load(silent: true);
+      final users = context.read<UserRepository?>();
+      if (users != null && users.user == null) users.load();
     });
   }
 

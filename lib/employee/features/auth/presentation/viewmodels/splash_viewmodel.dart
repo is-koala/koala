@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
 import 'package:koala/product/network/session_manager.dart';
 import 'package:koala/product/providers/notification_provider.dart';
@@ -26,7 +26,7 @@ class SplashViewModel extends ChangeNotifier {
   final PageProvider _pages;
   final IdentityReviewProvider _identityReview;
   final NotificationProvider _notifications;
-  final UserProvider _users;
+  final UserRepository _users;
   bool _disposed = false;
 
   Future<void> initialize() async {

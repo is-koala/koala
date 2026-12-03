@@ -9,7 +9,7 @@ import 'package:koala/employee/features/chat/models/chat_participant.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
 import 'package:koala/employee/features/profile/models/public_profile_args.dart';
 import 'package:koala/employee/features/profile/presentation/pages/public_profile_page.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/public_profile_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/product/constants/app_icons.dart';
@@ -169,7 +169,7 @@ Future<_Harness> _pump(
           child: ViewModelHost(
             create: (context) => PublicProfileViewModel(
               args: args,
-              currentUserId: context.read<UserProvider>().user?.id,
+              currentUserId: context.read<UserRepository>().user?.id,
               userService: UserService.withClient(api.client),
               jobService: JobService.withClient(api.client),
             ),

@@ -9,7 +9,7 @@ import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/settings/presentation/viewmodels/identity_documents_viewmodel.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/models/identity_document_error.dart';
 import 'package:koala/employee/features/settings/models/identity_photo.dart';
 import 'package:koala/employee/features/settings/models/identity_photo_slot.dart';
@@ -66,7 +66,7 @@ class _Harness {
   final GoRouter router;
   final _FakePicker picker;
   final IdentityReviewProvider reviews;
-  final UserProvider users;
+  final UserRepository users;
 
   /// Sayfanın `pop` sonucu; kapanmadıysa `null` kalır.
   bool? popped;
@@ -112,7 +112,7 @@ void main() {
     final reviews = IdentityReviewProvider(
       service: IdentityDocumentService.withClient(api.client),
     );
-    final users = UserProvider.withUser(
+    final users = UserRepository.withUser(
       user ?? _user,
       userService: UserService.withClient(api.client),
     );
@@ -130,7 +130,7 @@ void main() {
           path: '/identity-documents',
           builder: (context, state) => ViewModelHost(
             create: (context) => IdentityDocumentsViewModel(
-              users: context.read<UserProvider>(),
+              users: context.read<UserRepository>(),
               identityReview: context.read<IdentityReviewProvider>(),
               service: IdentityDocumentService.withClient(api.client),
               picker: picker,
@@ -153,7 +153,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<IdentityReviewProvider>.value(value: reviews),
-          ChangeNotifierProvider<UserProvider>.value(value: users),
+          ChangeNotifierProvider<UserRepository>.value(value: users),
         ],
         child: MaterialApp.router(
           theme: brightness == Brightness.dark ? darkTheme : lightTheme,

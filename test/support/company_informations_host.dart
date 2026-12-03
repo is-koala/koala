@@ -3,12 +3,12 @@ import 'package:koala/business/features/home/presentation/providers/b_company_pr
 import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/employee/features/auth/presentation/pages/company_informations_page.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/company_informations_viewmodel.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/models/confirmed_address.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 
-/// Şirket formunu kendi modeliyle kurar; `UserProvider` ve `BCompanyProvider`
+/// Şirket formunu kendi modeliyle kurar; `UserRepository` ve `BCompanyProvider`
 /// üstte verilmiş olmalı. [initialAddress] harita ekranını atlamak için.
 Widget companyInformationsHost({
   required BCompanyService service,
@@ -17,7 +17,7 @@ Widget companyInformationsHost({
 }) {
   return ViewModelHost(
     create: (context) => CompanyInformationsViewModel(
-      users: context.read<UserProvider>(),
+      users: context.read<UserRepository>(),
       companies: context.read<BCompanyProvider>(),
       service: service,
       initialAddress: initialAddress,

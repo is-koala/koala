@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/account/presentation/pages/address_page.dart';
 import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
 import 'package:koala/product/services/device_location_source.dart';
@@ -108,7 +108,7 @@ class _Server {
 
 void main() {
   late _Server server;
-  late UserProvider userProvider;
+  late UserRepository userProvider;
   late FakeAddressSearchGateway gateway;
 
   setUp(() {
@@ -120,7 +120,7 @@ void main() {
     WidgetTester tester, {
     bool mapsAvailable = true,
   }) async {
-    userProvider = UserProvider(
+    userProvider = UserRepository(
       userService: UserService.withClient(server.api.client),
     );
     await tester.runAsync(userProvider.load);
@@ -133,7 +133,7 @@ void main() {
           pageBuilder: (context, state) => MaterialPage<void>(
             key: state.pageKey,
             child: Scaffold(
-              body: Consumer<UserProvider>(
+              body: Consumer<UserRepository>(
                 builder: (context, provider, _) =>
                     Text(provider.user?.address?.displayAddress ?? 'Adres yok'),
               ),

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_settings_page.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/presentation/pages/settings_page.dart';
 import 'package:koala/product/features/account/account_routes.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -72,7 +72,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => NotificationProvider()),
           ChangeNotifierProvider(
             create: (_) =>
-                UserProvider(userService: UserService.withClient(api.client)),
+                UserRepository(userService: UserService.withClient(api.client)),
           ),
         ],
         child: MaterialApp.router(theme: lightTheme, routerConfig: router),

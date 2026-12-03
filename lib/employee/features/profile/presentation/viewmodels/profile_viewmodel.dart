@@ -5,7 +5,7 @@ import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/models/education.dart';
 import 'package:koala/employee/features/auth/models/experience.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/education_sheet.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/experience_sheet.dart';
 import 'package:koala/employee/features/profile/services/education_service.dart';
@@ -116,7 +116,7 @@ class ProfileViewModel extends ChangeNotifier {
     _availability.addListener(_onSourceChanged);
   }
 
-  final UserProvider _users;
+  final UserRepository _users;
   final AvailabilityProvider _availability;
   final IdentityReviewProvider _identityReview;
   final ExperienceService _experiences;
@@ -145,6 +145,9 @@ class ProfileViewModel extends ChangeNotifier {
   ];
 
   late _ProfileSnapshot _snapshot;
+  bool _isLoadingUser = false;
+  String? _userLoadError;
+  bool _disposed = false;
 
   CurrentUser? get user => _snapshot.user;
 
@@ -164,18 +167,32 @@ class ProfileViewModel extends ChangeNotifier {
   /// açılışta tazelenir ki personelin kararı rozette görünsün.
   Future<void> load({bool silent = false}) async {
     unawaited(_identityReview.load(silent: true));
-    await _users.load(silent: silent);
+    await _loadUser();
     final user = _users.user;
-    if (user != null) await _availability.load(user.id, silent: silent);
+    if (user != null && !_disposed) {
+      await _availability.load(user.id, silent: silent);
+    }
+  }
+
+  /// Kullanıcının yükleniyor/hata durumu ekranın; depo yalnız veriyi tutar.
+  Future<void> _loadUser() async {
+    _isLoadingUser = true;
+    _userLoadError = null;
+    _onSourceChanged();
+    final result = await _users.load();
+    if (_disposed) return;
+    _isLoadingUser = false;
+    _userLoadError = result.errorOrNull?.message;
+    _onSourceChanged();
   }
 
   Future<void> refresh() => load(silent: true);
 
   /// Düzenleme ekranı sağlayıcıyı zaten güncelliyor; dönüşte yalnız sunucuda o
   /// arada değişen yakalanır.
-  Future<void> refreshUser() => _users.load(silent: true);
+  Future<void> refreshUser() => _loadUser();
 
-  void retryUser() => _users.load();
+  void retryUser() => _loadUser();
 
   void retryAvailability() {
     final user = _users.user;
@@ -191,7 +208,7 @@ class ProfileViewModel extends ChangeNotifier {
     final result = await Result.guard(call);
     switch (result) {
       case Ok():
-        await _users.load(silent: true);
+        await _users.load();
         return Result.ok(successMessage);
       case Failure(:final error):
         return Result.failure(error);
@@ -202,8 +219,8 @@ class ProfileViewModel extends ChangeNotifier {
     final user = _users.user;
     return (
       user: user,
-      userLoading: user == null && _users.isLoading,
-      userError: user == null ? _users.errorMessage : null,
+      userLoading: user == null && _isLoadingUser,
+      userError: user == null ? _userLoadError : null,
       availability: _availability.availability,
       availabilityLoading: _availability.isLoading,
       availabilityError: _availability.errorMessage,
@@ -219,6 +236,7 @@ class ProfileViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _users.removeListener(_onSourceChanged);
     _availability.removeListener(_onSourceChanged);
     uploadCv.dispose();

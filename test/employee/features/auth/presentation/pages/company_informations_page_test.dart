@@ -10,7 +10,7 @@ import 'package:koala/employee/features/auth/presentation/pages/employer_type_pa
 import 'package:koala/employee/features/auth/presentation/registration_routes.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:koala/product/models/canonical_address.dart';
@@ -146,7 +146,7 @@ class _CompanyServer {
 
 void main() {
   late _CompanyServer server;
-  late UserProvider userProvider;
+  late UserRepository userProvider;
   late BCompanyProvider companyProvider;
 
   setUp(() {
@@ -183,7 +183,7 @@ void main() {
     String initialLocation = RegistrationRoutes.employerType,
     Widget Function()? companyPageBuilder,
   }) async {
-    userProvider = UserProvider(
+    userProvider = UserRepository(
       userService: UserService.withClient(server.api.client),
     );
     await tester.runAsync(userProvider.load);

@@ -22,7 +22,7 @@ import 'package:koala/employee/features/home/services/job_service.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/transport/services/transport_service.dart';
 import 'package:koala/product/providers/job_gallery_provider.dart';
 import 'package:koala/product/services/job_gallery_service.dart';
@@ -279,7 +279,7 @@ pumpPage(
         ),
   );
   // Sohbet açmak oturum sahibini istiyor; sayfa onu kendisi yüklemiyor.
-  final userProvider = UserProvider(
+  final userProvider = UserRepository(
     userService: UserService.withClient(assignmentApi.client),
   );
   if (currentUser != null) {
@@ -320,7 +320,7 @@ pumpPage(
         jobId: 'job-1',
         jobs: context.read<BJobsProvider>(),
         companies: context.read<BCompanyProvider>(),
-        users: context.read<UserProvider>(),
+        users: context.read<UserRepository>(),
         templates:
             Provider.of<BJobTemplatesProvider?>(context, listen: false) ??
             BJobTemplatesProvider(),

@@ -18,7 +18,7 @@ import 'package:koala/employee/features/jobs/presentation/providers/review_provi
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/work_actions.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/transport/models/transport_error_codes.dart';
 import 'package:koala/product/features/transport/models/transport_plan.dart';
 import 'package:koala/product/features/transport/services/transport_service.dart';
@@ -60,7 +60,7 @@ class WorkDetailViewModel extends ChangeNotifier {
 
   final ApplyProvider _applications;
   final ReviewProvider _reviews;
-  final UserProvider _users;
+  final UserRepository _users;
   final BoardingQueueProvider? _boardingQueue;
   final AssignmentService _assignmentService;
   final JobService _jobService;
@@ -216,7 +216,7 @@ class WorkDetailViewModel extends ChangeNotifier {
   Future<void> startBoardingQueue() async {
     final queue = _boardingQueue;
     if (queue == null || !canBoard || queue.activeUserId != null) return;
-    if (_users.user == null) await _users.load(silent: true);
+    await _users.ensure();
     final userId = _users.user?.id;
     if (_disposed || userId == null) return;
     await queue.tryStartForUser(userId);

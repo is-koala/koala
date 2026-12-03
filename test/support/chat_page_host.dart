@@ -4,7 +4,7 @@ import 'package:koala/employee/features/chat/models/conversation.dart';
 import 'package:koala/employee/features/chat/presentation/pages/chat_page.dart';
 import 'package:koala/employee/features/chat/presentation/providers/chat_thread_controller.dart';
 import 'package:koala/employee/features/chat/presentation/viewmodels/chat_viewmodel.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 
@@ -26,7 +26,7 @@ Widget _host(
     create: (context) => ChatViewModel(
       chat: chat,
       asEmployer: asEmployer,
-      users: context.read<UserProvider>(),
+      users: context.read<UserRepository>(),
       thread: thread,
     ),
     builder: (context, viewModel) => asEmployer

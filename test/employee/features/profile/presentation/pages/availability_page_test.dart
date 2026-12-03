@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/pages/availability_page.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/availability_viewmodel.dart';
 import 'package:koala/product/services/availability_service.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
@@ -28,7 +28,7 @@ const _userResponse = FakeApiResponse(
 
 Future<void> pumpPage(
   WidgetTester tester, {
-  required UserProvider userProvider,
+  required UserRepository userProvider,
   required AvailabilityProvider availabilityProvider,
 }) async {
   await tester.pumpWidget(
@@ -41,7 +41,7 @@ Future<void> pumpPage(
         theme: lightTheme,
         home: ViewModelHost(
           create: (context) => AvailabilityViewModel(
-            users: context.read<UserProvider>(),
+            users: context.read<UserRepository>(),
             availability: context.read<AvailabilityProvider>(),
           ),
           builder: (context, viewModel) =>
@@ -72,7 +72,7 @@ void main() {
     final availabilityApi = FakeApi(
       handler: (_) => const FakeApiResponse(statusCode: 500),
     );
-    final userProvider = UserProvider(
+    final userProvider = UserRepository(
       userService: UserService.withClient(userApi.client),
     );
     final availabilityProvider = AvailabilityProvider(
@@ -111,7 +111,7 @@ void main() {
           return const FakeApiResponse(statusCode: 500);
         },
       );
-      final userProvider = UserProvider(
+      final userProvider = UserRepository(
         userService: UserService.withClient(userApi.client),
       );
       await tester.runAsync(userProvider.load);

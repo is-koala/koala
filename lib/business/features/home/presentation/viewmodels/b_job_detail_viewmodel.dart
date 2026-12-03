@@ -25,7 +25,7 @@ import 'package:koala/employee/features/jobs/models/review.dart';
 import 'package:koala/employee/features/jobs/models/work_session.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/transport/models/transport_error_codes.dart';
 import 'package:koala/product/features/transport/models/transport_plan.dart';
 import 'package:koala/product/features/transport/services/transport_service.dart';
@@ -48,7 +48,7 @@ BJobDetailViewModel bJobDetailViewModel(
     jobId: jobId,
     jobs: context.read<BJobsProvider>(),
     companies: context.read<BCompanyProvider>(),
-    users: context.read<UserProvider>(),
+    users: context.read<UserRepository>(),
     templates: context.read<BJobTemplatesProvider>(),
     reviews: context.read<ReviewProvider>(),
   );
@@ -94,7 +94,7 @@ class BJobDetailViewModel extends ChangeNotifier with WidgetsBindingObserver {
 
   final BJobsProvider _jobs;
   final BCompanyProvider _companies;
-  final UserProvider _users;
+  final UserRepository _users;
   final BJobTemplatesProvider _templates;
   final ReviewProvider _reviews;
 

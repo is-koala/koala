@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/profile/models/public_profile_args.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/public_profile_viewmodel.dart';
 import 'package:koala/product/features/account/account_routes.dart';
 import 'package:koala/product/features/dispute/dispute_routes.dart';
@@ -217,7 +217,7 @@ void main() {
     tester,
   ) async {
     late BuildContext context;
-    final users = UserProvider();
+    final users = UserRepository();
     addTearDown(users.dispose);
     await tester.pumpWidget(
       ChangeNotifierProvider.value(

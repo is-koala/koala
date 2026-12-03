@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/employee/features/company_detail/models/company.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/models/confirmed_address.dart';
 import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/utils/result.dart';
@@ -27,7 +27,7 @@ class CompanyInformationsViewModel extends ChangeNotifier {
   }) : _service = service ?? BCompanyService(),
        _address = initialAddress;
 
-  final UserProvider _users;
+  final UserRepository _users;
   final BCompanyProvider _companies;
   final BCompanyService _service;
   bool _disposed = false;
@@ -96,7 +96,7 @@ class CompanyInformationsViewModel extends ChangeNotifier {
 
   /// Tazelenmezse ana sayfa kullanıcıyı bireysel sanır.
   Future<void> _refreshMembership() async {
-    await _users.load(silent: true);
+    await _users.load();
     final user = _users.user;
     if (user == null || _disposed) return;
 

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:koala/business/features/home/models/b_job_post.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 
 /// İlan menüsündeki bir eylemin sonucu ve gösterilecek cümle.
 typedef PostActionOutcome = ({bool succeeded, String message});
@@ -14,7 +14,7 @@ class BPostsViewModel extends ChangeNotifier {
     _jobs.addListener(notifyListeners);
   }
 
-  final UserProvider _users;
+  final UserRepository _users;
   final BJobsProvider _jobs;
 
   List<BJobPost> get activePosts => _jobs.activePosts;

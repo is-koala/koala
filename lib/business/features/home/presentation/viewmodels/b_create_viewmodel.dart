@@ -11,7 +11,7 @@ import 'package:koala/business/features/transport/models/transport_plan_draft.da
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/home/models/job_detail.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/transport/services/transport_service.dart';
 import 'package:koala/product/models/confirmed_address.dart';
 import 'package:koala/product/network/api_exception.dart';
@@ -54,7 +54,7 @@ BCreateViewModel bCreateViewModel(
   TransportPlanDraft? initialTransport,
 }) {
   return BCreateViewModel(
-    users: context.read<UserProvider>(),
+    users: context.read<UserRepository>(),
     categories: context.read<JobCategoryProvider>(),
     jobs: context.read<BJobsProvider>(),
     templates: context.read<BJobTemplatesProvider>(),
@@ -94,7 +94,7 @@ class BCreateViewModel extends ChangeNotifier {
   /// Art arda gelen odak/değer olayları tek fiyat isteği olsun.
   static const Duration pricingDebounce = Duration(milliseconds: 350);
 
-  final UserProvider _users;
+  final UserRepository _users;
   final JobCategoryProvider _categories;
   final BJobsProvider _jobs;
   final BJobTemplatesProvider _templates;
@@ -164,7 +164,7 @@ class BCreateViewModel extends ChangeNotifier {
   /// kullanıcı belirliyor.
   void start() {
     unawaited(_categories.load());
-    if (_users.user == null) unawaited(_users.load(silent: true));
+    unawaited(_users.ensure());
   }
 
   /// Onaylı şirket üyeliği varsa ilan kurumsal; kullanıcı seçmiyor ama
@@ -208,7 +208,7 @@ class BCreateViewModel extends ChangeNotifier {
       !isCompanyJob && _users.user?.identityVerified != true;
 
   /// Doğrulamadan dönünce uyarı kutusu kalksın diye.
-  Future<void> refreshUser() => _users.load(silent: true);
+  Future<void> refreshUser() => _users.load();
 
   void selectCategory(JobCategory category) =>
       _set(() => _selectedCategory = category);

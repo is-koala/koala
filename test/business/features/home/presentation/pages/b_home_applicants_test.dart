@@ -6,7 +6,7 @@ import 'package:koala/business/features/home/presentation/pages/b_home_page.dart
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/providers/notification_provider.dart';
 import 'package:koala/product/services/notification_service.dart';
 import 'package:provider/provider.dart';
@@ -84,7 +84,7 @@ void main() {
             providers: [
               ChangeNotifierProvider.value(value: jobsProvider),
               ChangeNotifierProvider(
-                create: (_) => UserProvider(
+                create: (_) => UserRepository(
                   userService: UserService.withClient(auxiliaryApi.client),
                 ),
               ),
@@ -96,7 +96,7 @@ void main() {
             ],
             child: ViewModelHost(
               create: (context) => BHomeViewModel(
-                users: context.read<UserProvider>(),
+                users: context.read<UserRepository>(),
                 jobs: context.read<BJobsProvider>(),
               ),
               builder: (context, viewModel) => BHomePage(viewModel: viewModel),

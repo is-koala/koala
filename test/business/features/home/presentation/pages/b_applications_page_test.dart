@@ -13,7 +13,7 @@ import 'package:koala/business/features/home/services/employer_job_service.dart'
 import 'package:koala/business/features/home/services/received_application_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/jobs/models/job_application.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/router/business_routes.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -89,7 +89,7 @@ Future<_Harness> _pump(
       body: employerMeResponse(identityVerified: true, companies: companies),
     ),
   );
-  final userProvider = UserProvider(
+  final userProvider = UserRepository(
     userService: UserService.withClient(userApi.client),
   );
   await tester.runAsync(userProvider.load);
@@ -115,7 +115,7 @@ Future<_Harness> _pump(
         path: '/',
         builder: (context, state) => ViewModelHost(
           create: (context) => BApplicationsViewModel(
-            users: context.read<UserProvider>(),
+            users: context.read<UserRepository>(),
             jobs: context.read<BJobsProvider>(),
             service: ReceivedApplicationService.withClient(api.client),
           ),

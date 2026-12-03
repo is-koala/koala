@@ -5,7 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/widgets.dart';
 import 'package:koala/employee/features/chat/models/conversation.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/work_detail_page.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/network/session_manager.dart';
 import 'package:koala/product/providers/notification_provider.dart';
@@ -45,7 +45,7 @@ class PushMessaging {
   /// [users] sohbet ekranının oturum sahibini bilmesi için.
   static Future<void> bindListeners({
     NotificationProvider? notifications,
-    UserProvider? users,
+    UserRepository? users,
     SessionManager? session,
     NotificationService? service,
     PushInbox? inbox,
