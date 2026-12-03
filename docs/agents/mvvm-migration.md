@@ -24,7 +24,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_job_templates_page.dart` | 193 | bitti | BJobTemplatesViewModel |
 | `b_notifications_page.dart` | 22 | bitti | ortak `NotificationsViewModel` → `NotificationView` |
 | `b_payment_result_page.dart` | 138 | bitti | BPaymentResultViewModel |
-| `b_posts_page.dart` | 723 | sırada |  |
+| `b_posts_page.dart` | 723 | bitti | BPostsViewModel |
 | `b_profile_page.dart` | 570 | bitti | BProfileViewModel |
 | `b_settings_page.dart` | 146 | bitti | SettingsViewModel (ortak) |
 | `b_talent_pool_page.dart` | 198 | bitti | BTalentPoolViewModel |

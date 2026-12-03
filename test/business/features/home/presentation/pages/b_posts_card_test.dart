@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_posts_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/presentation/pages/b_posts_page.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
@@ -100,7 +102,13 @@ Future<void> _pumpPosts(
         ChangeNotifierProvider.value(value: jobsProvider),
         ChangeNotifierProvider.value(value: userProvider),
       ],
-      child: const BPostsPage(),
+      child: ViewModelHost(
+        create: (context) => BPostsViewModel(
+          users: context.read<UserProvider>(),
+          jobs: context.read<BJobsProvider>(),
+        ),
+        builder: (context, viewModel) => BPostsPage(viewModel: viewModel),
+      ),
     ),
     brightness: brightness,
   );
