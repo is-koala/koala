@@ -5,6 +5,8 @@ import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/employee/features/settings/presentation/viewmodels/identity_documents_viewmodel.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
@@ -126,9 +128,15 @@ void main() {
         ),
         GoRoute(
           path: '/identity-documents',
-          builder: (context, state) => IdentityDocumentsPage(
-            service: IdentityDocumentService.withClient(api.client),
-            picker: picker,
+          builder: (context, state) => ViewModelHost(
+            create: (context) => IdentityDocumentsViewModel(
+              users: context.read<UserProvider>(),
+              identityReview: context.read<IdentityReviewProvider>(),
+              service: IdentityDocumentService.withClient(api.client),
+              picker: picker,
+            ),
+            builder: (context, viewModel) =>
+                IdentityDocumentsPage(viewModel: viewModel),
           ),
         ),
       ],

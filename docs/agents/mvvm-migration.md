@@ -74,7 +74,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `profile_page.dart` | 581 | bitti | ProfileViewModel |
 | `public_profile_page.dart` | 285 | bitti | `PublicProfileViewModel`; rota argümanı `PublicProfileArgs.fromRoute` |
 | `identity_chip_page.dart` | 355 | bitti | IdentityChipViewModel |
-| `identity_documents_page.dart` | 291 | sırada | PageModel var |
+| `identity_documents_page.dart` | 291 | bitti | IdentityDocumentsViewModel |
 | `identity_verification_page.dart` | 192 | bitti | IdentityVerificationViewModel |
 | `settings_page.dart` | 133 | bitti | SettingsViewModel (ortak) |
 | `account_deletion_page.dart` | 39 | bitti | `AccountDeletionViewModel` → `AccountDeletionView` |

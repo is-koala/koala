@@ -1,3 +1,4 @@
+import 'package:koala/employee/features/settings/presentation/viewmodels/identity_documents_viewmodel.dart';
 import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
 import 'package:koala/employee/features/settings/presentation/viewmodels/identity_verification_viewmodel.dart';
 import 'package:koala/employee/features/settings/presentation/viewmodels/employee_settings_viewmodel.dart';
@@ -491,9 +492,16 @@ class RouterManager {
         path: '/identity-documents',
         pageBuilder: (context, state) => _page(
           state,
-          const CurrentUserGate(
+          CurrentUserGate(
             title: IdentityDocumentsPage.title,
-            child: IdentityDocumentsPage(),
+            child: ViewModelHost(
+              create: (context) => IdentityDocumentsViewModel(
+                users: context.read<UserProvider>(),
+                identityReview: context.read<IdentityReviewProvider>(),
+              ),
+              builder: (context, viewModel) =>
+                  IdentityDocumentsPage(viewModel: viewModel),
+            ),
           ),
         ),
       ),
