@@ -34,7 +34,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_shuttle_qr_page.dart` | 170 | bitti | `BShuttleQrViewModel`, QR'ı `BoardingQrViewModel` |
 | `b_shuttle_scan_page.dart` | 156 | bitti | BShuttleScanViewModel |
 | `b_stop_editor_page.dart` | 96 | bitti | BStopEditorViewModel |
-| `b_transport_plan_page.dart` | 275 | sırada | PageModel var |
+| `b_transport_plan_page.dart` | 275 | bitti | BTransportPlanViewModel |
 | `auth_page.dart` | 78 | gerekmez | Yalnız giriş/kayıt arasında yönlendirir |
 | `company_informations_page.dart` | 241 | bitti | CompanyInformationsViewModel |
 | `creating_password_page.dart` | 251 | bitti | CreatingPasswordViewModel |

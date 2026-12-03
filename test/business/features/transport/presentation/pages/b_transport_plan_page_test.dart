@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_transport_plan_viewmodel.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/transport/models/transport_plan_draft.dart';
 import 'package:koala/business/features/transport/presentation/pages/b_shuttle_editor_page.dart';
@@ -112,9 +113,15 @@ Future<Harness> pumpEditor(
         path: BusinessRoutes.transportPlan,
         pageBuilder: (context, state) => MaterialPage<Object>(
           key: state.pageKey,
-          child: BTransportPlanPage(
-            args: state.extra as BTransportPlanArgs,
-            service: TransportService.withClient(api.client),
+          child: ViewModelHost(
+            create: (context) =>
+                (state.extra as BTransportPlanArgs).createViewModel(
+                  service: TransportService.withClient(api.client),
+                ),
+            builder: (context, viewModel) => BTransportPlanPage(
+              args: state.extra as BTransportPlanArgs,
+              viewModel: viewModel,
+            ),
           ),
         ),
       ),
@@ -607,7 +614,7 @@ void main() {
         await _tapSave(tester);
 
         expect(
-          find.text(BTransportPlanPagemodel.directionLockedText),
+          find.text(BTransportPlanViewModel.directionLockedText),
           findsOneWidget,
         );
         expect(

@@ -803,7 +803,14 @@ class RouterManager {
         path: BusinessRoutes.transportPlan,
         pageBuilder: (context, state) => _page(
           state,
-          BTransportPlanPage(args: state.extra as BTransportPlanArgs),
+          ViewModelHost(
+            create: (context) =>
+                (state.extra as BTransportPlanArgs).createViewModel(),
+            builder: (context, viewModel) => BTransportPlanPage(
+              args: state.extra as BTransportPlanArgs,
+              viewModel: viewModel,
+            ),
+          ),
         ),
       ),
       GoRoute(
