@@ -125,6 +125,7 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_company_c
 import 'package:koala/business/features/home/presentation/viewmodels/b_company_gallery_viewmodel.dart';
 import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_editor_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_home_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_posts_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_company_info_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_user_profile_viewmodel.dart';
@@ -630,7 +631,14 @@ class RouterManager {
             path: '/business/home',
             pageBuilder: (context, state) => CustomTransitionPage(
               key: state.pageKey,
-              child: BHomePage(),
+              child: ViewModelHost(
+                create: (context) => BHomeViewModel(
+                  users: context.read<UserProvider>(),
+                  jobs: context.read<BJobsProvider>(),
+                ),
+                builder: (context, viewModel) =>
+                    BHomePage(viewModel: viewModel),
+              ),
               transitionsBuilder: (
                 context,
                 animation,

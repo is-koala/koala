@@ -19,7 +19,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_company_gallery_page.dart` | 197 | bitti | BCompanyGalleryViewModel |
 | `b_company_info_page.dart` | 662 | bitti | BCompanyInfoViewModel |
 | `b_create_page.dart` | 773 | sırada | PageModel var |
-| `b_home_page.dart` | 934 | sırada |  |
+| `b_home_page.dart` | 934 | bitti | BHomeViewModel |
 | `b_job_detail_page.dart` | 1728 | sırada | PageModel var |
 | `b_job_templates_page.dart` | 193 | bitti | BJobTemplatesViewModel |
 | `b_notifications_page.dart` | 22 | bitti | ortak `NotificationsViewModel` → `NotificationView` |

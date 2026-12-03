@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_home_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/presentation/pages/b_home_page.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
@@ -92,7 +94,13 @@ void main() {
                 ),
               ),
             ],
-            child: const BHomePage(),
+            child: ViewModelHost(
+              create: (context) => BHomeViewModel(
+                users: context.read<UserProvider>(),
+                jobs: context.read<BJobsProvider>(),
+              ),
+              builder: (context, viewModel) => BHomePage(viewModel: viewModel),
+            ),
           ),
           brightness: brightness,
         );
