@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/employee/features/settings/presentation/viewmodels/identity_verification_viewmodel.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
@@ -188,9 +190,15 @@ void main() {
         ),
         GoRoute(
           path: '/identity-verification',
-          builder: (context, state) => IdentityVerificationPage(
-            userService: UserService.withClient(api.client),
-            chipReader: chipReader ?? _AvailableChipReader(),
+          builder: (context, state) => ViewModelHost(
+            create: (context) => IdentityVerificationViewModel(
+              users: context.read<UserProvider>(),
+              identityReview: context.read<IdentityReviewProvider>(),
+              userService: UserService.withClient(api.client),
+              chipReader: chipReader ?? _AvailableChipReader(),
+            ),
+            builder: (context, viewModel) =>
+                IdentityVerificationPage(viewModel: viewModel),
           ),
         ),
         GoRoute(
