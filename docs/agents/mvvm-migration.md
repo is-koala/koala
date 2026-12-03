@@ -30,9 +30,9 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_talent_pool_page.dart` | 198 | bitti | BTalentPoolViewModel |
 | `b_user_profile_page.dart` | 450 | sırada | PageModel var |
 | `b_shuttle_boardings_page.dart` | 265 | sırada | PageModel var |
-| `b_shuttle_editor_page.dart` | 228 | sırada | PageModel var |
+| `b_shuttle_editor_page.dart` | 228 | bitti | BShuttleEditorViewModel |
 | `b_shuttle_qr_page.dart` | 170 | bitti | `BShuttleQrViewModel`, QR'ı `BoardingQrViewModel` |
-| `b_shuttle_scan_page.dart` | 156 | sırada | PageModel var |
+| `b_shuttle_scan_page.dart` | 156 | bitti | BShuttleScanViewModel |
 | `b_stop_editor_page.dart` | 96 | bitti | BStopEditorViewModel |
 | `b_transport_plan_page.dart` | 275 | sırada | PageModel var |
 | `auth_page.dart` | 78 | gerekmez | Yalnız giriş/kayıt arasında yönlendirir |

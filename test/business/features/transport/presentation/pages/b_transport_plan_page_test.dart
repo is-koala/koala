@@ -18,6 +18,7 @@ import '../../../../../support/finders.dart';
 import '../../../../../support/transport_fixtures.dart';
 
 import 'package:koala/business/features/transport/presentation/viewmodels/b_stop_editor_viewmodel.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_editor_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 
 const _moda = ConfirmedAddress(
@@ -121,7 +122,14 @@ Future<Harness> pumpEditor(
         path: BusinessRoutes.transportShuttle,
         pageBuilder: (context, state) => MaterialPage<ShuttleDraft>(
           key: state.pageKey,
-          child: BShuttleEditorPage(args: state.extra as BShuttleEditorArgs),
+          child: ViewModelHost(
+            create: (context) => BShuttleEditorViewModel(
+              shuttle: (state.extra as BShuttleEditorArgs).shuttle,
+              jobStart: (state.extra as BShuttleEditorArgs).jobStart,
+            ),
+            builder: (context, viewModel) =>
+                BShuttleEditorPage(viewModel: viewModel),
+          ),
         ),
       ),
       GoRoute(

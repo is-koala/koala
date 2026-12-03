@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:koala/business/features/transport/presentation/pages/b_shuttle_scan_page.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_scan_viewmodel.dart';
 import 'package:koala/product/features/transport/models/boarding.dart';
 import 'package:koala/product/features/transport/models/boarding_failure.dart';
 import 'package:koala/product/features/transport/presentation/widgets/boarding_result_panel.dart';
@@ -33,7 +33,7 @@ void main() {
     final location = FakeDeviceLocationSource(
       granted: const LatLng(40.98, 29.02),
     );
-    final panel = await BShuttleScanPage.record(
+    final panel = await BShuttleScanViewModel.record(
       service: TransportService.withClient(api.client),
       location: location,
       token: token,

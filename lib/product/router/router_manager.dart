@@ -1,3 +1,4 @@
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_scan_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
 import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_payment_result_viewmodel.dart';
@@ -120,6 +121,7 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_job_templ
 import 'package:koala/business/features/home/presentation/viewmodels/b_talent_pool_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_company_contacts_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_company_gallery_viewmodel.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_editor_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
@@ -807,7 +809,14 @@ class RouterManager {
         path: BusinessRoutes.transportShuttle,
         pageBuilder: (context, state) => _page(
           state,
-          BShuttleEditorPage(args: state.extra as BShuttleEditorArgs),
+          ViewModelHost(
+            create: (context) => BShuttleEditorViewModel(
+              shuttle: (state.extra as BShuttleEditorArgs).shuttle,
+              jobStart: (state.extra as BShuttleEditorArgs).jobStart,
+            ),
+            builder: (context, viewModel) =>
+                BShuttleEditorPage(viewModel: viewModel),
+          ),
         ),
       ),
       GoRoute(
@@ -1039,9 +1048,13 @@ class RouterManager {
           final query = state.uri.queryParameters;
           return _page(
             state,
-            BShuttleScanPage(
-              shuttleId: query['shuttleId'] ?? '',
-              shuttleName: query['name'],
+            ViewModelHost(
+              create: (context) => BShuttleScanViewModel(
+                shuttleId: query['shuttleId'] ?? '',
+                shuttleName: query['name'],
+              ),
+              builder: (context, viewModel) =>
+                  BShuttleScanPage(viewModel: viewModel),
             ),
           );
         },
