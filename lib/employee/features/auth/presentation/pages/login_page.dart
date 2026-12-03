@@ -1,30 +1,56 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/presentation/widgets/auth_legal_footer.dart';
-import 'package:koala/employee/features/auth/services/auth_service.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
-import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/my_button.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
 import 'package:koala/product/widgets/password_field.dart';
-
-part 'login_pagemodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/login_viewmodel.dart';
+import 'package:koala/product/utils/result.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, required this.viewModel});
+
+  final LoginViewModel viewModel;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends LoginPagemodel {
+class _LoginPageState extends State<LoginPage> {
+  final TextEditingController _email = TextEditingController();
+  final TextEditingController _password = TextEditingController();
+
+  bool _isPasswordHidden = true;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _login() async {
+    final result = await widget.viewModel.login(
+      email: _email.text,
+      password: _password.text,
+    );
+    if (result == null || !mounted) return;
+
+    switch (result) {
+      case Ok(:final value):
+        context.go(value);
+      case Failure(:final error):
+        AppToast.error(context, error.message);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -43,7 +69,13 @@ class _LoginPageState extends LoginPagemodel {
             child: Container(
               padding: AppPadding.authContent,
               child: Column(
-                children: [_formSection(context), _actionsSection(context)],
+                children: [
+                  _formSection(context),
+                  ListenableBuilder(
+                    listenable: widget.viewModel,
+                    builder: (context, _) => _actionsSection(context),
+                  ),
+                ],
               ),
             ),
           ),
@@ -68,17 +100,17 @@ class _LoginPageState extends LoginPagemodel {
           MyTextfield(
             key: const ValueKey('login-email'),
             labelText: 'E-posta',
-            controller: emailController,
+            controller: _email,
             keyboardType: TextInputType.emailAddress,
           ),
           const SizedBox(height: AppSizes.space),
           PasswordField(
             key: const ValueKey('login-password'),
             labelText: 'Şifre',
-            controller: passwordController,
-            isHidden: isPasswordHidden,
+            controller: _password,
+            isHidden: _isPasswordHidden,
             onToggle: () =>
-                setState(() => isPasswordHidden = !isPasswordHidden),
+                setState(() => _isPasswordHidden = !_isPasswordHidden),
           ),
           const SizedBox(height: AppSizes.spaceSmall),
           Padding(
@@ -108,9 +140,9 @@ class _LoginPageState extends LoginPagemodel {
           height: AppSizes.buttonHeight,
           child: MyButton(
             key: const ValueKey('login-submit'),
-            onPressed: onLogin,
+            onPressed: _login,
             title: 'GİRİŞ YAP',
-            isLoading: isSubmitting,
+            isLoading: widget.viewModel.isSubmitting,
           ),
         ),
         // Google ile giriş/kayıt şimdilik yok; GoogleAuthButton ve AuthDivider

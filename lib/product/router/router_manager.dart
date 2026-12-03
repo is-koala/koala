@@ -105,6 +105,7 @@ import 'package:koala/employee/features/auth/presentation/viewmodels/onboarding_
 import 'package:koala/employee/features/auth/presentation/viewmodels/splash_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/forgot_password_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/reset_password_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/login_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
@@ -225,7 +226,14 @@ class RouterManager {
         routes: [
           GoRoute(
             path: 'login',
-            pageBuilder: (context, state) => _page(state, const LoginPage()),
+            pageBuilder: (context, state) => _page(
+              state,
+              ViewModelHost(
+                create: (context) => LoginViewModel(),
+                builder: (context, viewModel) =>
+                    LoginPage(viewModel: viewModel),
+              ),
+            ),
           ),
           GoRoute(
             path: 'forgot-password',

@@ -42,7 +42,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `email_verification_pending_page.dart` | 63 | gerekmez | Statik bilgi ekranı |
 | `employer_type_page.dart` | 76 | gerekmez | Yalnız yönlendirir |
 | `forgot_password_page.dart` | 62 | bitti | ForgotPasswordViewModel |
-| `login_page.dart` | 121 | sırada | PageModel var |
+| `login_page.dart` | 121 | bitti | LoginViewModel |
 | `onboarding_page.dart` | 264 | bitti | OnboardingViewModel |
 | `register_page.dart` | 116 | sırada | PageModel var |
 | `register_type_page.dart` | 140 | bitti | RegisterTypeViewModel |
