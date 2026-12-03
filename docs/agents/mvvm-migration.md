@@ -50,7 +50,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `splash_page.dart` | 88 | sırada |  |
 | `chat_list_page.dart` | 163 | bitti | ChatListViewModel |
 | `chat_page.dart` | 139 | sırada | PageModel var |
-| `company_detail_page.dart` | 529 | sırada | PageModel var |
+| `company_detail_page.dart` | 529 | bitti | `CompanyDetailViewModel`; ilanlar Future değil durum |
 | `explore_page.dart` | 60 | gerekmez | Yalnız harita/liste arasında geçer; iki ViewModel'i kurar |
 | `list_explore_page.dart` | 503 | bitti | ListExploreViewModel |
 | `map_explore_page.dart` | 353 | bitti | MapExploreViewModel (eski MapExploreController); SearchProvider kalktı |

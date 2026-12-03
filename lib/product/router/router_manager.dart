@@ -54,6 +54,7 @@ import 'package:koala/employee/features/profile/presentation/pages/public_profil
 import 'package:koala/employee/features/profile/presentation/pages/availability_page.dart';
 import 'package:koala/employee/features/home/presentation/pages/shell_page.dart';
 import 'package:koala/employee/features/company_detail/presentation/pages/company_detail_page.dart';
+import 'package:koala/employee/features/company_detail/presentation/viewmodels/company_detail_viewmodel.dart';
 import 'package:koala/employee/features/settings/presentation/pages/settings_page.dart';
 import 'package:koala/employee/features/auth/presentation/pages/login_page.dart';
 import 'package:koala/employee/features/auth/presentation/pages/register_page.dart';
@@ -291,7 +292,14 @@ class RouterManager {
         path: '/company-detail',
         pageBuilder: (context, state) {
           final companyId = state.extra as String;
-          return _page(state, CompanyDetailPage(companyId: companyId));
+          return _page(
+            state,
+            ViewModelHost(
+              create: (_) => CompanyDetailViewModel(companyId: companyId),
+              builder: (context, viewModel) =>
+                  CompanyDetailPage(viewModel: viewModel),
+            ),
+          );
         },
       ),
 
