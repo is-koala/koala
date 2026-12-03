@@ -1,11 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/employee/features/auth/models/agreement_version.dart';
-import 'package:koala/employee/features/auth/models/consent_decision.dart';
-import 'package:koala/employee/features/auth/presentation/registration_routes.dart';
 import 'package:koala/employee/features/auth/presentation/widgets/consent_checkbox.dart';
-import 'package:koala/employee/features/auth/services/auth_service.dart';
-import 'package:koala/employee/features/auth/services/legal_service.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -13,35 +8,59 @@ import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/constants/password_rule.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
-import 'package:koala/product/network/api_exception.dart';
-import 'package:koala/product/network/session_manager.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/my_button.dart';
 import 'package:koala/product/widgets/password_field.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-part 'creating_password_pagemodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/creating_password_viewmodel.dart';
+import 'package:koala/product/utils/result.dart';
 
 class CreatingPasswordPage extends StatefulWidget {
-  const CreatingPasswordPage({
-    super.key,
-    this.token,
-    this.authService,
-    this.legalService,
-  });
+  const CreatingPasswordPage({super.key, required this.viewModel});
 
-  final String? token;
-
-  final AuthService? authService;
-  final LegalService? legalService;
+  final CreatingPasswordViewModel viewModel;
 
   @override
   State<CreatingPasswordPage> createState() => _CreatingPasswordPageState();
 }
 
-class _CreatingPasswordPageState extends CreatingPasswordPagemodel {
+class _CreatingPasswordPageState extends State<CreatingPasswordPage> {
+  final TextEditingController _password = TextEditingController();
+  final TextEditingController _confirmPassword = TextEditingController();
+
+  bool _isPasswordHidden = true;
+  bool _isConfirmPasswordHidden = true;
+
+  CreatingPasswordViewModel get _viewModel => widget.viewModel;
+
+  bool get _passwordsMatch =>
+      _password.text == _confirmPassword.text && _password.text.isNotEmpty;
+
+  bool get _isPasswordStrong => PasswordRule.isSatisfiedBy(_password.text);
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _confirmPassword.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final result = await _viewModel.submit(
+      password: _password.text,
+      confirmation: _confirmPassword.text,
+    );
+    if (result == null || !mounted) return;
+
+    switch (result) {
+      case Ok(:final value):
+        context.go(value);
+      case Failure(:final error):
+        AppToast.error(context, error.message);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -51,19 +70,24 @@ class _CreatingPasswordPageState extends CreatingPasswordPagemodel {
           onPressed: () => context.pop(),
         ),
       ),
-      body: SafeArea(child: _body()),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: _viewModel,
+          builder: (context, _) => _body(),
+        ),
+      ),
     );
   }
 
   /// Hazırlık sürüyor, hazırlık başarısız ve form.
   Widget _body() {
-    if (isPreparing) {
+    if (_viewModel.isPreparing) {
       return Center(
         child: CircularProgressIndicator(color: context.accentColor),
       );
     }
 
-    final error = preparationError;
+    final error = _viewModel.preparationError;
     if (error != null) {
       return _errorSection(error);
     }
@@ -77,9 +101,9 @@ class _CreatingPasswordPageState extends CreatingPasswordPagemodel {
               _formSection(),
               _consentsSection(),
               MyButton(
-                onPressed: canSubmit ? onSubmit : null,
-                title: isBusiness ? "DEVAM ET" : "BİTİR",
-                isLoading: isSubmitting,
+                onPressed: _viewModel.canSubmit ? _submit : null,
+                title: _viewModel.isBusiness ? "DEVAM ET" : "BİTİR",
+                isLoading: _viewModel.isSubmitting,
               ),
             ],
           ),
@@ -108,7 +132,7 @@ class _CreatingPasswordPageState extends CreatingPasswordPagemodel {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSizes.sectionSpace),
-          MyButton(onPressed: bootstrap, title: 'TEKRAR DENE'),
+          MyButton(onPressed: _viewModel.bootstrap, title: 'TEKRAR DENE'),
           const SizedBox(height: AppSizes.spaceSmall),
           TextButton(
             onPressed: () => context.go('/auth/register-type'),
@@ -126,21 +150,22 @@ class _CreatingPasswordPageState extends CreatingPasswordPagemodel {
 
   /// Zorunlular işaretlenmeden buton açılmaz.
   Widget _consentsSection() {
-    if (agreements.isEmpty) return const SizedBox.shrink();
+    if (_viewModel.agreements.isEmpty) return const SizedBox.shrink();
 
     return Padding(
       padding: AppPadding.horizontalSmall,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final agreement in agreements)
+          for (final agreement in _viewModel.agreements)
             ConsentCheckbox(
               label: agreement.type.consentLabel,
               linkText: agreement.type.displayName,
               contentUrl: agreement.contentUrl,
               isMandatory: agreement.mandatory,
-              value: consents[agreement.id] ?? false,
-              onChanged: (value) => toggleConsent(agreement.id, value),
+              value: _viewModel.isConsentGranted(agreement.id),
+              onChanged: (value) =>
+                  _viewModel.toggleConsent(agreement.id, value),
             ),
           const SizedBox(height: AppSizes.space),
         ],
@@ -162,24 +187,24 @@ class _CreatingPasswordPageState extends CreatingPasswordPagemodel {
           const SizedBox(height: AppSizes.sectionSpace),
           PasswordField(
             labelText: "Şifre",
-            controller: passwordController,
-            isHidden: isPasswordHidden,
+            controller: _password,
+            isHidden: _isPasswordHidden,
             onToggle: () =>
-                setState(() => isPasswordHidden = !isPasswordHidden),
+                setState(() => _isPasswordHidden = !_isPasswordHidden),
             onChanged: (value) => setState(() {}),
           ),
           const SizedBox(height: AppSizes.space),
           PasswordField(
             labelText: "Şifre Tekrar",
-            controller: confirmPasswordController,
-            isHidden: isConfirmPasswordHidden,
+            controller: _confirmPassword,
+            isHidden: _isConfirmPasswordHidden,
             onToggle: () => setState(
-              () => isConfirmPasswordHidden = !isConfirmPasswordHidden,
+              () => _isConfirmPasswordHidden = !_isConfirmPasswordHidden,
             ),
             onChanged: (value) => setState(() {}),
           ),
           const SizedBox(height: AppSizes.spaceMedium),
-          if (passwordController.text.isNotEmpty) _passwordHints(),
+          if (_password.text.isNotEmpty) _passwordHints(),
           const SizedBox(height: AppSizes.space),
         ],
       ),
@@ -197,22 +222,22 @@ class _CreatingPasswordPageState extends CreatingPasswordPagemodel {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _hintRow(
-            isOk: isPasswordStrong,
+            isOk: _isPasswordStrong,
             okText: 'Güçlü şifre',
             failText: 'Şifre güçlendirilmeli',
             failColor: AppColors.warning,
           ),
-          if (!isPasswordStrong) ...[
+          if (!_isPasswordStrong) ...[
             const SizedBox(height: AppSizes.spaceSmall),
             Text(
               '• En az 8 karakter\n• Büyük harf, küçük harf ve rakam içermeli',
               style: context.textTheme.labelMedium,
             ),
           ],
-          if (confirmPasswordController.text.isNotEmpty) ...[
+          if (_confirmPassword.text.isNotEmpty) ...[
             const SizedBox(height: AppSizes.spaceSmall),
             _hintRow(
-              isOk: passwordsMatch,
+              isOk: _passwordsMatch,
               okText: 'Şifreler eşleşiyor',
               failText: 'Şifreler eşleşmiyor',
               failColor: AppColors.danger,

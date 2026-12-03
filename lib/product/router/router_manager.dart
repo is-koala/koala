@@ -1,3 +1,4 @@
+import 'package:koala/employee/features/auth/presentation/viewmodels/creating_password_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/register_viewmodel.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/product/services/maps_availability.dart';
@@ -287,8 +288,12 @@ class RouterManager {
                     path: 'creating-password',
                     pageBuilder: (context, state) => _page(
                       state,
-                      CreatingPasswordPage(
-                        token: state.uri.queryParameters['token'],
+                      ViewModelHost(
+                        create: (context) => CreatingPasswordViewModel(
+                          token: state.uri.queryParameters['token'],
+                        ),
+                        builder: (context, viewModel) =>
+                            CreatingPasswordPage(viewModel: viewModel),
                       ),
                     ),
                   ),

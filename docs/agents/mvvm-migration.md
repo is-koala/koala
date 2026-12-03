@@ -37,7 +37,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_transport_plan_page.dart` | 275 | sırada | PageModel var |
 | `auth_page.dart` | 78 | gerekmez | Yalnız giriş/kayıt arasında yönlendirir |
 | `company_informations_page.dart` | 241 | sırada | PageModel var |
-| `creating_password_page.dart` | 251 | sırada | PageModel var |
+| `creating_password_page.dart` | 251 | bitti | CreatingPasswordViewModel |
 | `email_verification_link_page.dart` | 54 | gerekmez | Statik bilgi ekranı |
 | `email_verification_pending_page.dart` | 63 | gerekmez | Statik bilgi ekranı |
 | `employer_type_page.dart` | 76 | gerekmez | Yalnız yönlendirir |
