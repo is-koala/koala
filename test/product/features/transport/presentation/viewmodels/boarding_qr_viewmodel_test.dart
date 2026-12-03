@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/product/features/transport/models/boarding.dart';
-import 'package:koala/product/features/transport/presentation/providers/boarding_qr_controller.dart';
+import 'package:koala/product/features/transport/presentation/viewmodels/boarding_qr_viewmodel.dart';
 import 'package:koala/product/network/api_exception.dart';
 
 import '../../../../../support/boarding_fixtures.dart';
@@ -12,7 +12,7 @@ void main() {
   late List<Object> responses;
   late int loads;
 
-  BoardingQrController controller() => BoardingQrController(
+  BoardingQrViewModel controller() => BoardingQrViewModel(
     clock: () => now,
     load: () async {
       loads++;
@@ -64,8 +64,8 @@ void main() {
 
     // Geçici hata kendiliğinden yeniden denenir.
     responses.add(offlineError);
-    now = now.add(BoardingQrController.retryDelay);
-    await tester.pump(BoardingQrController.retryDelay);
+    now = now.add(BoardingQrViewModel.retryDelay);
+    await tester.pump(BoardingQrViewModel.retryDelay);
     expect(loads, 3);
 
     // Kabul süresi (yanıttan 20 dk sonra) dolunca QR geçersiz sayılır.

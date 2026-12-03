@@ -4,7 +4,9 @@ import 'package:koala/employee/features/jobs/presentation/pages/worker_boarding_
 import 'package:koala/product/features/transport/models/boarding_failure.dart';
 import 'package:koala/product/features/transport/models/transport_plan.dart';
 import 'package:koala/product/features/transport/presentation/widgets/boarding_qr_view.dart';
+import 'package:koala/product/features/transport/presentation/viewmodels/boarding_qr_viewmodel.dart';
 import 'package:koala/product/features/transport/services/transport_service.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 
 import '../../../../../support/boarding_fixtures.dart';
 import '../../../../../support/dispute_evidence_fixtures.dart';
@@ -20,10 +22,16 @@ void main() {
     final api = FakeApi(handler: (_) => respond());
     await pumpInApp(
       tester,
-      WorkerBoardingQrPage(
-        assignmentId: 'asg-1',
-        direction: ShuttleDirection.outbound,
-        transportService: TransportService.withClient(api.client),
+      ViewModelHost(
+        create: (_) => BoardingQrViewModel(
+          load: () =>
+              TransportService.withClient(api.client)
+                  .fetchWorkerQr('asg-1', direction: ShuttleDirection.outbound),
+        ),
+        builder: (context, viewModel) => WorkerBoardingQrPage(
+          viewModel: viewModel,
+          direction: ShuttleDirection.outbound,
+        ),
       ),
       brightness: brightness,
     );

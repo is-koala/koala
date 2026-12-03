@@ -31,7 +31,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_user_profile_page.dart` | 450 | sırada | PageModel var |
 | `b_shuttle_boardings_page.dart` | 265 | sırada | PageModel var |
 | `b_shuttle_editor_page.dart` | 228 | sırada | PageModel var |
-| `b_shuttle_qr_page.dart` | 170 | sırada | PageModel var |
+| `b_shuttle_qr_page.dart` | 170 | bitti | `BShuttleQrViewModel`, QR'ı `BoardingQrViewModel` |
 | `b_shuttle_scan_page.dart` | 156 | sırada | PageModel var |
 | `b_stop_editor_page.dart` | 96 | sırada | PageModel var |
 | `b_transport_plan_page.dart` | 275 | sırada | PageModel var |
@@ -65,9 +65,9 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `review_page.dart` | 431 | bitti | `ReviewViewModel` |
 | `saved_jobs_page.dart` | 200 | bitti | `SavedJobsViewModel` |
 | `work_detail_page.dart` | 838 | bitti | WorkDetailViewModel + WorkActions |
-| `worker_boarding_qr_page.dart` | 167 | sırada | PageModel var |
-| `worker_boarding_scan_page.dart` | 155 | sırada | PageModel var |
-| `company_invitation_page.dart` | 136 | sırada | PageModel var |
+| `worker_boarding_qr_page.dart` | 167 | bitti | ortak `BoardingQrViewModel` (eski `BoardingQrController`) |
+| `worker_boarding_scan_page.dart` | 155 | bitti | `WorkerBoardingScanViewModel` |
+| `company_invitation_page.dart` | 136 | bitti | `CompanyInvitationViewModel` |
 | `notifications_page.dart` | 21 | sırada |  |
 | `availability_page.dart` | 248 | bitti | `AvailabilityViewModel` |
 | `followed_companies_page.dart` | 217 | bitti | `FollowedCompaniesViewModel` |

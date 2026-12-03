@@ -83,6 +83,12 @@ import 'package:koala/employee/features/jobs/presentation/viewmodels/review_view
 import 'package:koala/employee/features/profile/presentation/viewmodels/availability_viewmodel.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/public_profile_viewmodel.dart';
 import 'package:koala/employee/features/profile/models/public_profile_args.dart';
+import 'package:koala/product/features/transport/presentation/viewmodels/boarding_qr_viewmodel.dart';
+import 'package:koala/product/features/transport/services/transport_service.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_qr_viewmodel.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/worker_boarding_scan_viewmodel.dart';
+import 'package:koala/employee/features/jobs/services/worker_boarding_submitter.dart';
+import 'package:koala/employee/features/notifications/presentation/viewmodels/company_invitation_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
@@ -739,13 +745,22 @@ class RouterManager {
         path: EmployeeRoutes.boardingQr,
         pageBuilder: (context, state) {
           final query = state.uri.queryParameters;
+          final direction =
+              ShuttleDirection.fromCode(query['direction']) ??
+              ShuttleDirection.outbound;
           return _page(
             state,
-            WorkerBoardingQrPage(
-              assignmentId: query['assignmentId'] ?? '',
-              direction:
-                  ShuttleDirection.fromCode(query['direction']) ??
-                  ShuttleDirection.outbound,
+            ViewModelHost(
+              create: (_) => BoardingQrViewModel(
+                load: () => TransportService().fetchWorkerQr(
+                  query['assignmentId'] ?? '',
+                  direction: direction,
+                ),
+              ),
+              builder: (context, viewModel) => WorkerBoardingQrPage(
+                viewModel: viewModel,
+                direction: direction,
+              ),
             ),
           );
         },
@@ -756,10 +771,18 @@ class RouterManager {
           final query = state.uri.queryParameters;
           return _page(
             state,
-            WorkerBoardingScanPage(
-              assignmentId: query['assignmentId'],
-              direction: ShuttleDirection.fromCode(query['direction']),
-              expectedShuttleId: query['shuttleId'],
+            ViewModelHost(
+              create: (context) => WorkerBoardingScanViewModel(
+                submitter: WorkerBoardingSubmitter(
+                  queue: context.read<BoardingQueueProvider>(),
+                  users: context.read<UserProvider>(),
+                ),
+                assignmentId: query['assignmentId'],
+                direction: ShuttleDirection.fromCode(query['direction']),
+                expectedShuttleId: query['shuttleId'],
+              ),
+              builder: (context, viewModel) =>
+                  WorkerBoardingScanPage(viewModel: viewModel),
             ),
           );
         },
@@ -783,9 +806,13 @@ class RouterManager {
           final query = state.uri.queryParameters;
           return _page(
             state,
-            BShuttleQrPage(
-              shuttleId: query['shuttleId'] ?? '',
-              shuttleName: query['name'],
+            ViewModelHost(
+              create: (_) => BShuttleQrViewModel(
+                shuttleId: query['shuttleId'] ?? '',
+                shuttleName: query['name'],
+              ),
+              builder: (context, viewModel) =>
+                  BShuttleQrPage(viewModel: viewModel),
             ),
           );
         },
@@ -808,8 +835,13 @@ class RouterManager {
         path: '/company-invitation',
         pageBuilder: (context, state) => _page(
           state,
-          CompanyInvitationPage(
-            invitationId: state.uri.queryParameters['id'] ?? '',
+          ViewModelHost(
+            create: (context) => CompanyInvitationViewModel(
+              invitationId: state.uri.queryParameters['id'] ?? '',
+              users: context.read<UserProvider>(),
+            ),
+            builder: (context, viewModel) =>
+                CompanyInvitationPage(viewModel: viewModel),
           ),
         ),
       ),

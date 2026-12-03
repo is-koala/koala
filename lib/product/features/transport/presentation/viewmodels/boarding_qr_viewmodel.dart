@@ -10,8 +10,8 @@ typedef BoardingQrLoader = Future<BoardingQr> Function();
 /// Ekrandaki biniş QR'ını sunucunun süresine göre yeniler (#217); saati kaymış
 /// telefon da zamanında yeniler. Yenileme düşerse eldeki QR `expiresAt`'e kadar
 /// gösterilir, sonra [isExpired].
-class BoardingQrController extends ChangeNotifier {
-  BoardingQrController({required this._load, DateTime Function()? clock})
+class BoardingQrViewModel extends ChangeNotifier {
+  BoardingQrViewModel({required this._load, DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
 
   static const Duration retryDelay = Duration(seconds: 10);

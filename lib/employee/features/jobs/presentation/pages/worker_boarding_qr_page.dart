@@ -9,28 +9,24 @@ import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/features/transport/models/boarding_failure.dart';
 import 'package:koala/product/features/transport/models/transport_plan.dart';
-import 'package:koala/product/features/transport/presentation/providers/boarding_qr_controller.dart';
+import 'package:koala/product/features/transport/presentation/viewmodels/boarding_qr_viewmodel.dart';
 import 'package:koala/product/features/transport/presentation/widgets/boarding_qr_view.dart';
-import 'package:koala/product/features/transport/services/transport_service.dart';
 import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
-
-part 'worker_boarding_qr_pagemodel.dart';
 
 /// İşçinin kişisel biniş QR'ı (#217); işveren okutur. Kendiliğinden yenilenir,
 /// ekran görüntüsü işe yaramaz.
 class WorkerBoardingQrPage extends StatefulWidget {
   const WorkerBoardingQrPage({
     super.key,
-    required this.assignmentId,
+    required this.viewModel,
     required this.direction,
-    this.transportService,
   });
 
-  final String assignmentId;
+  /// QR `fetchWorkerQr` ile, bu atama ve yön için yükleniyor.
+  final BoardingQrViewModel viewModel;
   final ShuttleDirection direction;
-  final TransportService? transportService;
 
   static const String instruction =
       'Servise binerken bu QR\'ı işverene ya da yetkiliye okutun. QR birkaç '
@@ -43,7 +39,48 @@ class WorkerBoardingQrPage extends StatefulWidget {
   State<WorkerBoardingQrPage> createState() => _WorkerBoardingQrPageState();
 }
 
-class _WorkerBoardingQrPageState extends WorkerBoardingQrPagemodel {
+class _WorkerBoardingQrPageState extends State<WorkerBoardingQrPage>
+    with WidgetsBindingObserver {
+  BoardingQrViewModel get controller => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(controller.refresh());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Arka planda zamanlayıcı işlemez; öne gelince QR hemen tazelenir.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.resumed:
+        unawaited(controller.refresh());
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+        controller.pause();
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.detached:
+        break;
+    }
+  }
+
+  /// `404` burada atamanın bu işçiye ait olmadığı ya da kalktığı demek.
+  String errorMessage(ApiException error) {
+    final failure = BoardingFailure.classify(error);
+    if (failure == BoardingFailure.invalidQr) {
+      return 'Bu işin biniş QR\'ı alınamadı; iş size ait değil ya da '
+          'kaldırılmış.';
+    }
+    return failure.message(BoardingActor.worker, serverMessage: error.message);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(

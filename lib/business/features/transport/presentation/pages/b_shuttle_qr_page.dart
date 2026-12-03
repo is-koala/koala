@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_qr_viewmodel.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -8,9 +9,9 @@ import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/features/transport/models/boarding_failure.dart';
-import 'package:koala/product/features/transport/presentation/providers/boarding_qr_controller.dart';
+import 'package:koala/product/features/transport/presentation/viewmodels/boarding_qr_viewmodel.dart';
 import 'package:koala/product/features/transport/presentation/widgets/boarding_qr_view.dart';
-import 'package:koala/product/features/transport/services/transport_service.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
@@ -18,22 +19,13 @@ import 'package:koala/product/widgets/confirm_dialog.dart';
 import 'package:koala/product/widgets/filter_pill.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 
-part 'b_shuttle_qr_pagemodel.dart';
-
 /// Servisin biniş QR'ı (#217). Dönen QR kendiliğinden yenilenir; basılı QR
 /// süresizdir ve binişe `STATIC_QR` bayrağı koyar. "QR'ı yenile" anahtarı
 /// değiştirir ve basılı dahil bütün QR'ları geçersiz kılar; onay ister.
 class BShuttleQrPage extends StatefulWidget {
-  const BShuttleQrPage({
-    super.key,
-    required this.shuttleId,
-    this.shuttleName,
-    this.transportService,
-  });
+  const BShuttleQrPage({super.key, required this.viewModel});
 
-  final String shuttleId;
-  final String? shuttleName;
-  final TransportService? transportService;
+  final BShuttleQrViewModel viewModel;
 
   static const String rotatingNote =
       'Çalışanlar servise binerken bu QR\'ı kendi uygulamalarıyla okutur. QR '
@@ -53,13 +45,81 @@ class BShuttleQrPage extends StatefulWidget {
   State<BShuttleQrPage> createState() => _BShuttleQrPageState();
 }
 
-class _BShuttleQrPageState extends BShuttleQrPagemodel {
+class _BShuttleQrPageState extends State<BShuttleQrPage>
+    with WidgetsBindingObserver {
+  BShuttleQrViewModel get _viewModel => widget.viewModel;
+
+  BoardingQrViewModel get controller => _viewModel.qr;
+
+  bool get isStatic => _viewModel.isStatic;
+
+  bool get rotating => _viewModel.rotating;
+
+  String get title => _viewModel.title;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(controller.refresh());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.resumed:
+        unawaited(controller.refresh());
+      case AppLifecycleState.paused:
+      case AppLifecycleState.hidden:
+        controller.pause();
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.detached:
+        break;
+    }
+  }
+
+  Future<void> selectMode({required bool isStatic}) =>
+      _viewModel.selectMode(isStatic: isStatic);
+
+  Future<void> rotate() async {
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: 'QR yenilensin mi?',
+      message: BShuttleQrPage.rotateMessage,
+      actionLabel: 'Yenile',
+    );
+    if (confirmed != true || !mounted) return;
+
+    final result = await _viewModel.rotate();
+    if (!mounted) return;
+    switch (result) {
+      case Ok():
+        AppToast.success(context, 'QR yenilendi; eski QR\'lar geçersiz.');
+      case Failure(:final error):
+        AppToast.error(context, errorMessage(error));
+    }
+  }
+
+  String errorMessage(ApiException error) {
+    if (error.type == ApiErrorType.notFound) {
+      return 'Servis bulunamadı ya da bu servisi yönetme yetkiniz yok.';
+    }
+    return BoardingFailure.classify(error)
+        .message(BoardingActor.employer, serverMessage: error.message);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MyAppbar(title: title),
       body: ListenableBuilder(
-        listenable: controller,
+        listenable: _viewModel,
         builder: (context, _) => ListView(
           padding: AppPadding.primaryAll,
           children: [
