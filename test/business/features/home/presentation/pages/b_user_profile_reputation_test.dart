@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_user_profile_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/models/job_applicant.dart';
 import 'package:koala/business/features/home/presentation/pages/b_user_profile_page.dart';
 import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
@@ -98,11 +100,14 @@ Future<FakeApi> _pumpProfile(
     tester,
     ChangeNotifierProvider(
       create: (_) => BTalentPoolProvider(),
-      child: BUserProfilePage(
-        applicant: _applicant,
-        profileService: BCandidateProfileService.withClient(api.client),
-        availabilityService: AvailabilityService.withClient(api.client),
-        reviewService: ReviewService.withClient(api.client),
+      child: ViewModelHost(
+        create: (context) => BUserProfileViewModel(
+          applicant: _applicant,
+          profileService: BCandidateProfileService.withClient(api.client),
+          availabilityService: AvailabilityService.withClient(api.client),
+          reviewService: ReviewService.withClient(api.client),
+        ),
+        builder: (context, viewModel) => BUserProfilePage(viewModel: viewModel),
       ),
     ),
     brightness: brightness,

@@ -28,7 +28,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_profile_page.dart` | 570 | bitti | BProfileViewModel |
 | `b_settings_page.dart` | 146 | bitti | SettingsViewModel (ortak) |
 | `b_talent_pool_page.dart` | 198 | bitti | BTalentPoolViewModel |
-| `b_user_profile_page.dart` | 450 | sırada | PageModel var |
+| `b_user_profile_page.dart` | 450 | bitti | BUserProfileViewModel |
 | `b_shuttle_boardings_page.dart` | 265 | bitti | BShuttleBoardingsViewModel |
 | `b_shuttle_editor_page.dart` | 228 | bitti | BShuttleEditorViewModel |
 | `b_shuttle_qr_page.dart` | 170 | bitti | `BShuttleQrViewModel`, QR'ı `BoardingQrViewModel` |

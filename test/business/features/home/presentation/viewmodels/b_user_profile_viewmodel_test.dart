@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/business/features/home/models/job_applicant.dart';
-import 'package:koala/business/features/home/presentation/pages/b_user_profile_page.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_user_profile_viewmodel.dart';
 import 'package:koala/employee/features/home/models/job_detail.dart';
 import 'package:koala/employee/features/jobs/models/job_application.dart';
 
@@ -12,20 +12,20 @@ void main() {
   );
 
   test('profil extra başvuran kaydını korur', () {
-    final page = BUserProfilePage.fromExtra(applicant);
+    final target = BUserProfileViewModel.targetOf(applicant);
 
-    expect(page.applicant, applicant);
-    expect(page.userId, isNull);
+    expect(target.applicant, applicant);
+    expect(target.userId, isNull);
   });
 
   test('profil extra kullanıcı kimliği ile açılır', () {
-    final page = BUserProfilePage.fromExtra('worker-1');
+    final target = BUserProfileViewModel.targetOf('worker-1');
 
-    expect(page.applicant, isNull);
-    expect(page.userId, 'worker-1');
+    expect(target.applicant, isNull);
+    expect(target.userId, 'worker-1');
   });
 
   test('beklenmeyen extra tipi ArgumentError atar', () {
-    expect(() => BUserProfilePage.fromExtra(42), throwsArgumentError);
+    expect(() => BUserProfileViewModel.targetOf(42), throwsArgumentError);
   });
 }
