@@ -8,6 +8,8 @@ import 'package:koala/employee/features/profile/presentation/providers/user_prov
 import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/product/features/account/presentation/pages/account_info_page.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/account_info_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:koala/product/widgets/locked_field.dart';
 import 'package:provider/provider.dart';
@@ -138,7 +140,14 @@ void main() {
         ),
         GoRoute(
           path: '/account-info',
-          builder: (context, state) => const AccountInfoPage(),
+          builder: (context, state) => ViewModelHost(
+            create: (context) => AccountInfoViewModel(
+              users: context.read<UserProvider>(),
+              identityReview: context.read<IdentityReviewProvider>(),
+            ),
+            builder: (context, viewModel) =>
+                AccountInfoPage(viewModel: viewModel),
+          ),
         ),
         GoRoute(
           path: '/address',

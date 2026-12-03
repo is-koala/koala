@@ -3,10 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/models/pending_verification.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -14,6 +12,7 @@ import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/features/account/account_routes.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/account_info_viewmodel.dart';
 import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/app_icon.dart';
@@ -23,15 +22,14 @@ import 'package:koala/product/widgets/locked_field.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
 import 'package:koala/product/widgets/settings_hint.dart';
-import 'package:provider/provider.dart';
-
-part 'account_info_pagemodel.dart';
 
 /// Hesap bilgileri. Çalışana özgü alanlar yalnız `isEmployer == false` iken.
 /// Kimliği doğrulanmış kullanıcının adı çipten geliyor ve sunucu değişikliği
 /// reddediyor (#151); o zaman [LockedField] olarak çiziliyor.
 class AccountInfoPage extends StatefulWidget {
-  const AccountInfoPage({super.key});
+  const AccountInfoPage({super.key, required this.viewModel});
+
+  final AccountInfoViewModel viewModel;
 
   static const String title = 'Hesabı Düzenle';
 
@@ -39,16 +37,166 @@ class AccountInfoPage extends StatefulWidget {
   State<AccountInfoPage> createState() => _AccountInfoPageState();
 }
 
-class _AccountInfoPageState extends AccountInfoPagemodel {
+class _AccountInfoPageState extends State<AccountInfoPage> {
   static const double _avatarSize = 100;
 
   static const double _aboutHeight = 120;
 
   static const double _multilineHeight = 90;
 
+  AccountInfoViewModel get _viewModel => widget.viewModel;
+
+  CurrentUser get user => _viewModel.user;
+
+  bool get canEditName => _viewModel.canEditName;
+
+  bool get showsWorkerFields => _viewModel.showsWorkerFields;
+
+  late TextEditingController firstNameController;
+  late TextEditingController lastNameController;
+  late TextEditingController occupationController;
+  late TextEditingController phoneController;
+  late TextEditingController emailController;
+  late TextEditingController locationController;
+  late TextEditingController ibanController;
+  late TextEditingController aboutController;
+  late TextEditingController qualificationsController;
+  late TextEditingController interestsController;
+
+  @override
+  void initState() {
+    super.initState();
+
+    firstNameController = TextEditingController(text: user.firstName);
+    lastNameController = TextEditingController(text: user.lastName);
+    occupationController = TextEditingController(text: user.jobTitle ?? '');
+    phoneController = TextEditingController(text: user.phoneNumber ?? '');
+    emailController = TextEditingController(text: user.email);
+    locationController = TextEditingController(
+      text: user.address?.shortLabel ?? '',
+    );
+    // IBAN maskeli geliyor; maske alana yazılsa kaydedince IBAN diye
+    // gönderilirdi. Alan boş açılır, maske ipucu olur.
+    ibanController = TextEditingController();
+    aboutController = TextEditingController(text: user.about ?? '');
+    qualificationsController = TextEditingController(
+      text: user.qualifications ?? '',
+    );
+    interestsController = TextEditingController(text: user.interests ?? '');
+  }
+
+  @override
+  void dispose() {
+    firstNameController.dispose();
+    lastNameController.dispose();
+    occupationController.dispose();
+    phoneController.dispose();
+    emailController.dispose();
+    locationController.dispose();
+    ibanController.dispose();
+    aboutController.dispose();
+    qualificationsController.dispose();
+    interestsController.dispose();
+    super.dispose();
+  }
+
+  Future<void> pickProfilePicture() async {
+    final image = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 88,
+      maxWidth: 1600,
+    );
+    if (image == null || !mounted) return;
+
+    final result = await _viewModel.uploadProfilePicture(image.path);
+    if (!mounted) return;
+    switch (result) {
+      case Ok():
+        AppToast.success(context, 'Profil fotoğrafınız güncellendi.');
+      case Failure(:final error):
+        AppToast.error(context, error.message);
+    }
+  }
+
+  Future<void> save() async {
+    final result = await _viewModel.save((
+      firstName: firstNameController.text,
+      lastName: lastNameController.text,
+      jobTitle: occupationController.text,
+      phoneNumber: phoneController.text,
+      email: emailController.text,
+      iban: ibanController.text,
+      about: aboutController.text,
+      qualifications: qualificationsController.text,
+      interests: interestsController.text,
+    ));
+    if (!mounted) return;
+
+    switch (result) {
+      case Failure(:final error):
+        AppToast.error(context, error.message);
+      case Ok(value: final pending) when pending.isEmpty:
+        AppToast.success(context, "Profiliniz güncellendi.");
+        context.pop();
+      case Ok(value: final pending):
+        await _collectVerifications(pending);
+    }
+  }
+
+  /// Bekleyen doğrulamaları sırayla kod ekranına götürür (tek `PATCH` hem
+  /// telefonu hem e-postayı değiştirebilir). Kullanıcı vazgeçerse sıra kesilir.
+  Future<void> _collectVerifications(List<PendingVerification> pending) async {
+    for (final verification in pending) {
+      final verified = await context.push<bool>(
+        AccountRoutes.verification,
+        extra: verification,
+      );
+      if (!mounted) return;
+      if (verified != true) break;
+    }
+
+    if (!mounted) return;
+    _syncVerifiedFields();
+  }
+
+  /// Kontrolcüler bir kez dolduruluyor; doğrulamadan sonra güncel değerler
+  /// buradan yansır.
+  void _syncVerifiedFields() {
+    final refreshed = _viewModel.user;
+
+    setState(() {
+      emailController.text = refreshed.email;
+      phoneController.text = refreshed.phoneNumber ?? '';
+    });
+  }
+
+  Future<void> openAddress() async {
+    await context.push(AccountRoutes.address);
+    if (!mounted) return;
+    setState(() => locationController.text = user.address?.shortLabel ?? '');
+  }
+
+  /// Doğrulama adı soyadı kilitleyip NVİ'deki haliyle yazıyor; yalnız bu iki
+  /// alan tazeleniyor, öbür alanlardaki kaydedilmemiş düzenleme kalıyor.
+  Future<void> openIdentityVerification() async {
+    await context.push('/identity-verification');
+    if (!mounted) return;
+    setState(() {
+      firstNameController.text = user.firstName;
+      lastNameController.text = user.lastName;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isSaving = context.watch<UserProvider>().isLoading;
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _scaffold(),
+    );
+  }
+
+  Widget _scaffold() {
+    final isSaving = _viewModel.isSaving;
 
     return Scaffold(
       appBar: MyAppbar(title: AccountInfoPage.title),
@@ -179,7 +327,7 @@ class _AccountInfoPageState extends AccountInfoPagemodel {
   Widget _identityRow() {
     final status = IdentityStatus.resolve(
       identityVerified: user.identityVerified,
-      review: context.watch<IdentityReviewProvider>().review,
+      review: _viewModel.identityReview,
     );
 
     return switch (status) {
@@ -261,7 +409,7 @@ class _AccountInfoPageState extends AccountInfoPagemodel {
   }
 
   Widget _avatar() {
-    final visibleUser = context.watch<UserProvider>().requireUser;
+    final visibleUser = _viewModel.user;
     return GestureDetector(
       key: const ValueKey('profile-picture-picker'),
       onTap: pickProfilePicture,

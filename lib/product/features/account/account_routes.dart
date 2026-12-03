@@ -24,6 +24,8 @@ import 'package:koala/product/features/account/presentation/viewmodels/notificat
 import 'package:koala/product/features/account/presentation/viewmodels/session_detail_viewmodel.dart';
 import 'package:koala/product/features/account/presentation/viewmodels/verification_code_viewmodel.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/account_info_viewmodel.dart';
+import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 
 /// Hesap modülünün rotaları. Hesap kullanıcıya ait, tarafına değil; yollar
@@ -67,9 +69,16 @@ class AccountRoutes {
         path: accountInfo,
         pageBuilder: (context, state) => page(
           state,
-          const CurrentUserGate(
+          CurrentUserGate(
             title: AccountInfoPage.title,
-            child: AccountInfoPage(),
+            child: ViewModelHost(
+              create: (context) => AccountInfoViewModel(
+                users: context.read<UserProvider>(),
+                identityReview: context.read<IdentityReviewProvider>(),
+              ),
+              builder: (context, viewModel) =>
+                  AccountInfoPage(viewModel: viewModel),
+            ),
           ),
         ),
       ),
