@@ -7,25 +7,19 @@ import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/account_deletion_viewmodel.dart';
 import 'package:koala/product/models/account_deletion.dart';
-import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/confirm_dialog.dart';
 import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/my_button.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
 
-typedef AccountDeletionRequest = Future<AccountDeletion> Function({
-  String? reason,
-});
-
-/// Hesap silme talebini iki uygulamada aynı şekilde başlatır. Silme anlık değil
-/// (bekleme süresi, açık yükümlülükler); bu yüzden oturumu kapatmaz.
+/// Hesap silme talebini iki uygulamada aynı şekilde başlatır.
 class AccountDeletionView extends StatefulWidget {
-  const AccountDeletionView({super.key, required this.requestDeletion});
+  const AccountDeletionView({super.key, required this.viewModel});
 
-  /// Testin gerçek HTTP olmadan gözleyebilmesi için.
-  final AccountDeletionRequest requestDeletion;
+  final AccountDeletionViewModel viewModel;
 
   @override
   State<AccountDeletionView> createState() => _AccountDeletionViewState();
@@ -35,9 +29,8 @@ class _AccountDeletionViewState extends State<AccountDeletionView> {
   static const double _reasonFieldHeight = 132;
 
   final TextEditingController _reasonController = TextEditingController();
-  bool _isLoading = false;
-  AccountDeletion? _deletion;
-  String? _errorMessage;
+
+  AccountDeletionViewModel get _viewModel => widget.viewModel;
 
   @override
   void dispose() {
@@ -55,32 +48,20 @@ class _AccountDeletionViewState extends State<AccountDeletionView> {
           'veya anonimleştirilir.',
       actionLabel: 'Hesabımı Sil',
     );
-    if (confirmed != true || _isLoading) return;
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    final trimmedReason = _reasonController.text.trim();
-
-    try {
-      final deletion = await widget.requestDeletion(
-        reason: trimmedReason.isEmpty ? null : trimmedReason,
-      );
-      if (!mounted) return;
-      setState(() => _deletion = deletion);
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      setState(() => _errorMessage = error.message);
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+    if (confirmed != true) return;
+    await _viewModel.request(_reasonController.text);
   }
 
   @override
   Widget build(BuildContext context) {
-    final deletion = _deletion;
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _body(),
+    );
+  }
+
+  Widget _body() {
+    final deletion = _viewModel.deletion;
     if (deletion != null) return _success(deletion);
 
     return FormPageBody(
@@ -108,10 +89,10 @@ class _AccountDeletionViewState extends State<AccountDeletionView> {
             borderRadius: AppRadius.secondaryCircular,
             inputFormatters: [LengthLimitingTextInputFormatter(512)],
           ),
-          if (_errorMessage != null) ...[
+          if (_viewModel.errorMessage != null) ...[
             const SizedBox(height: AppSizes.space),
             Text(
-              _errorMessage!,
+              _viewModel.errorMessage!,
               style: context.textTheme.bodyMedium?.copyWith(
                 color: AppColors.danger,
               ),
@@ -121,7 +102,7 @@ class _AccountDeletionViewState extends State<AccountDeletionView> {
           MyButton(
             onPressed: _request,
             title: 'Silme Talebi Oluştur',
-            isLoading: _isLoading,
+            isLoading: _viewModel.isLoading,
           ),
         ],
       ),

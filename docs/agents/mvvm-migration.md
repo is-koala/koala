@@ -22,7 +22,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_home_page.dart` | 934 | sırada |  |
 | `b_job_detail_page.dart` | 1728 | sırada | PageModel var |
 | `b_job_templates_page.dart` | 193 | sırada | PageModel var |
-| `b_notifications_page.dart` | 22 | sırada |  |
+| `b_notifications_page.dart` | 22 | bitti | ortak `NotificationsViewModel` → `NotificationView` |
 | `b_payment_result_page.dart` | 138 | sırada | PageModel var |
 | `b_posts_page.dart` | 723 | sırada |  |
 | `b_profile_page.dart` | 570 | sırada | PageModel var |
@@ -68,7 +68,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `worker_boarding_qr_page.dart` | 167 | bitti | ortak `BoardingQrViewModel` (eski `BoardingQrController`) |
 | `worker_boarding_scan_page.dart` | 155 | bitti | `WorkerBoardingScanViewModel` |
 | `company_invitation_page.dart` | 136 | bitti | `CompanyInvitationViewModel` |
-| `notifications_page.dart` | 21 | sırada |  |
+| `notifications_page.dart` | 21 | bitti | ortak `NotificationsViewModel` → `NotificationView` |
 | `availability_page.dart` | 248 | bitti | `AvailabilityViewModel` |
 | `followed_companies_page.dart` | 217 | bitti | `FollowedCompaniesViewModel` |
 | `profile_page.dart` | 581 | bitti | ProfileViewModel |
@@ -77,7 +77,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `identity_documents_page.dart` | 291 | sırada | PageModel var |
 | `identity_verification_page.dart` | 192 | sırada | PageModel var |
 | `settings_page.dart` | 133 | sırada |  |
-| `account_deletion_page.dart` | 39 | sırada |  |
+| `account_deletion_page.dart` | 39 | bitti | `AccountDeletionViewModel` → `AccountDeletionView` |
 | `account_info_page.dart` | 305 | sırada | PageModel var |
 | `address_page.dart` | 52 | sırada |  |
 | `blocked_users_page.dart` | 21 | bitti | `BlockedUsersViewModel` → `BlockedUsersView` |

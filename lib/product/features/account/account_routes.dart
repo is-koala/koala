@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:koala/employee/features/auth/models/pending_verification.dart';
 import 'package:koala/product/models/session_detail.dart';
 import 'package:koala/product/widgets/current_user_gate.dart';
@@ -16,6 +18,7 @@ import 'package:koala/product/features/account/presentation/pages/verification_c
 import 'package:koala/product/features/account/presentation/viewmodels/blocked_users_viewmodel.dart';
 import 'package:koala/product/features/account/presentation/viewmodels/reports_viewmodel.dart';
 import 'package:koala/product/features/account/presentation/viewmodels/sessions_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/account_deletion_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 
 /// Hesap modülünün rotaları. Hesap kullanıcıya ait, tarafına değil; yollar
@@ -119,8 +122,19 @@ class AccountRoutes {
       ),
       GoRoute(
         path: accountDeletion,
-        pageBuilder: (context, state) =>
-            page(state, const AccountDeletionPage()),
+        pageBuilder: (context, state) => page(
+          state,
+          ViewModelHost(
+            create: (context) => AccountDeletionViewModel(
+              boardingQueue: Provider.of<BoardingQueueProvider?>(
+                context,
+                listen: false,
+              ),
+            ),
+            builder: (context, viewModel) =>
+                AccountDeletionPage(viewModel: viewModel),
+          ),
+        ),
       ),
       // E-posta/telefon değişince sunucu önce bu kodu bekliyor; `bool` sonucu
       // çağıranın sıradaki doğrulamaya geçip geçmeyeceğini belirler.

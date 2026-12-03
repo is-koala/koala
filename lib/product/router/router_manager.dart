@@ -90,6 +90,8 @@ import 'package:koala/employee/features/jobs/presentation/viewmodels/worker_boar
 import 'package:koala/employee/features/jobs/services/worker_boarding_submitter.dart';
 import 'package:koala/employee/features/notifications/presentation/viewmodels/company_invitation_viewmodel.dart';
 import 'package:koala/employee/features/chat/presentation/viewmodels/chat_viewmodel.dart';
+import 'package:koala/product/viewmodels/notifications_viewmodel.dart';
+import 'package:koala/product/providers/notification_provider.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
@@ -703,14 +705,30 @@ class RouterManager {
 
       GoRoute(
         path: '/notifications',
-        pageBuilder: (context, state) =>
-            _page(state, const NotificationsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => NotificationsViewModel(
+              notifications: context.read<NotificationProvider>(),
+            ),
+            builder: (context, viewModel) =>
+                NotificationsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/business/notifications',
-        pageBuilder: (context, state) =>
-            _page(state, const BNotificationsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => NotificationsViewModel(
+              notifications: context.read<NotificationProvider>(),
+            ),
+            builder: (context, viewModel) =>
+                BNotificationsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       // Paylaşılan ilan; keşfette detay sheet'ini açar.
