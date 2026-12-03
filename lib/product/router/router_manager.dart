@@ -1,3 +1,5 @@
+import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
+import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_payment_result_viewmodel.dart';
 import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
 import 'package:koala/product/features/transport/presentation/viewmodels/boarding_link_viewmodel.dart';
@@ -114,6 +116,8 @@ import 'package:koala/employee/features/auth/presentation/viewmodels/reset_passw
 import 'package:koala/employee/features/auth/presentation/viewmodels/login_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/company_informations_viewmodel.dart';
 import 'package:koala/business/features/transport/presentation/viewmodels/b_stop_editor_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_job_templates_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_talent_pool_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
@@ -732,13 +736,29 @@ class RouterManager {
 
       GoRoute(
         path: '/business/job-templates',
-        pageBuilder: (context, state) =>
-            _page(state, const BJobTemplatesPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => BJobTemplatesViewModel(
+              templates: context.read<BJobTemplatesProvider>(),
+            ),
+            builder: (context, viewModel) =>
+                BJobTemplatesPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/business/talent-pool',
-        pageBuilder: (context, state) => _page(state, const BTalentPoolPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) =>
+                BTalentPoolViewModel(pool: context.read<BTalentPoolProvider>()),
+            builder: (context, viewModel) =>
+                BTalentPoolPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       // Navbar'ın üstünü kapladığı için shell dışında.

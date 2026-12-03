@@ -8,6 +8,9 @@ import 'package:provider/provider.dart';
 import '../../../../../support/fake_api.dart';
 import '../../../../../support/pump.dart';
 
+import 'package:koala/business/features/home/presentation/viewmodels/b_job_templates_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+
 const _template = {
   'id': 'template-1',
   'templateName': 'Cumartesi garson',
@@ -36,7 +39,13 @@ Future<void> pumpPage(
       create: (_) => BJobTemplatesProvider(
         service: JobTemplateService.withClient(api.client),
       ),
-      child: BJobTemplatesPage(key: UniqueKey()),
+      child: ViewModelHost(
+        create: (context) => BJobTemplatesViewModel(
+          templates: context.read<BJobTemplatesProvider>(),
+        ),
+        builder: (context, viewModel) =>
+            BJobTemplatesPage(viewModel: viewModel),
+      ),
     ),
     brightness: brightness,
   );

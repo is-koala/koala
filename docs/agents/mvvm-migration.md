@@ -21,13 +21,13 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_create_page.dart` | 773 | sırada | PageModel var |
 | `b_home_page.dart` | 934 | sırada |  |
 | `b_job_detail_page.dart` | 1728 | sırada | PageModel var |
-| `b_job_templates_page.dart` | 193 | sırada | PageModel var |
+| `b_job_templates_page.dart` | 193 | bitti | BJobTemplatesViewModel |
 | `b_notifications_page.dart` | 22 | bitti | ortak `NotificationsViewModel` → `NotificationView` |
 | `b_payment_result_page.dart` | 138 | bitti | BPaymentResultViewModel |
 | `b_posts_page.dart` | 723 | sırada |  |
 | `b_profile_page.dart` | 570 | sırada | PageModel var |
 | `b_settings_page.dart` | 146 | bitti | SettingsViewModel (ortak) |
-| `b_talent_pool_page.dart` | 198 | sırada | PageModel var |
+| `b_talent_pool_page.dart` | 198 | bitti | BTalentPoolViewModel |
 | `b_user_profile_page.dart` | 450 | sırada | PageModel var |
 | `b_shuttle_boardings_page.dart` | 265 | sırada | PageModel var |
 | `b_shuttle_editor_page.dart` | 228 | sırada | PageModel var |
