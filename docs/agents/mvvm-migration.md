@@ -54,12 +54,12 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `explore_page.dart` | 60 | gerekmez | Yalnız harita/liste arasında geçer; iki ViewModel'i kurar |
 | `list_explore_page.dart` | 503 | bitti | ListExploreViewModel |
 | `map_explore_page.dart` | 353 | bitti | MapExploreViewModel (eski MapExploreController); SearchProvider kalktı |
-| `shared_job_page.dart` | 46 | sırada | PageModel var |
+| `shared_job_page.dart` | 46 | bitti | `SharedJobViewModel` |
 | `shell_page.dart` | 264 | gerekmez | Sekme kabuğu; durum `PageProvider`'da |
 | `apply_page.dart` | 460 | bitti | ApplyViewModel |
-| `earnings_page.dart` | 264 | sırada | PageModel var |
-| `job_alert_form_page.dart` | 188 | sırada | PageModel var |
-| `job_alerts_page.dart` | 171 | sırada | PageModel var |
+| `earnings_page.dart` | 264 | bitti | `EarningsViewModel` |
+| `job_alert_form_page.dart` | 188 | bitti | `JobAlertFormViewModel`; metin alanları ekranda |
+| `job_alerts_page.dart` | 171 | bitti | `JobAlertsViewModel` |
 | `jobs_page.dart` | 55 | gerekmez | Yalnız İşlerim/kaydedilenler arasında geçer |
 | `my_jobs_page.dart` | 1141 | bitti | MyJobsViewModel + WorkActions |
 | `review_page.dart` | 431 | sırada |  |

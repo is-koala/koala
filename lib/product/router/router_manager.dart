@@ -18,6 +18,7 @@ import 'package:koala/business/features/home/presentation/pages/b_user_profile_p
 import 'package:koala/business/features/home/presentation/pages/b_notifications_page.dart';
 import 'package:koala/business/features/home/presentation/pages/b_payment_result_page.dart';
 import 'package:koala/employee/features/home/presentation/pages/shared_job_page.dart';
+import 'package:koala/employee/features/home/presentation/viewmodels/shared_job_viewmodel.dart';
 import 'package:koala/employee/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:koala/employee/features/notifications/presentation/pages/company_invitation_page.dart';
 import 'package:koala/employee/features/profile/presentation/pages/followed_companies_page.dart';
@@ -43,6 +44,7 @@ import 'package:koala/employee/features/auth/presentation/pages/register_type_pa
 import 'package:koala/employee/features/jobs/presentation/pages/job_alerts_page.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/job_alert_form_page.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/earnings_page.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/earnings_viewmodel.dart';
 import 'package:koala/employee/features/jobs/models/job_alert.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/review_page.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/work_detail_page.dart';
@@ -73,7 +75,11 @@ import 'package:koala/employee/features/jobs/presentation/viewmodels/work_detail
 import 'package:koala/employee/features/chat/presentation/viewmodels/chat_list_viewmodel.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/apply_viewmodel.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alerts_viewmodel.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alert_form_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
+import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/settings/presentation/pages/identity_chip_page.dart';
@@ -361,15 +367,29 @@ class RouterManager {
 
       GoRoute(
         path: '/job-alerts',
-        pageBuilder: (context, state) => _page(state, const JobAlertsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) =>
+                JobAlertsViewModel(alerts: context.read<JobAlertsProvider>()),
+            builder: (context, viewModel) =>
+                JobAlertsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/job-alerts/form',
         pageBuilder: (context, state) => _page(
           state,
-          JobAlertFormPage(
-            alert: state.extra is JobAlert ? state.extra as JobAlert : null,
+          ViewModelHost(
+            create: (context) => JobAlertFormViewModel(
+              alert: state.extra is JobAlert ? state.extra as JobAlert : null,
+              alerts: context.read<JobAlertsProvider>(),
+              categories: context.read<JobCategoryProvider>(),
+            ),
+            builder: (context, viewModel) =>
+                JobAlertFormPage(viewModel: viewModel),
           ),
         ),
       ),
@@ -617,7 +637,13 @@ class RouterManager {
 
       GoRoute(
         path: '/earnings',
-        pageBuilder: (context, state) => _page(state, const EarningsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (_) => EarningsViewModel(),
+            builder: (context, viewModel) => EarningsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
@@ -637,7 +663,13 @@ class RouterManager {
         path: '/shared-job',
         pageBuilder: (context, state) => _page(
           state,
-          SharedJobPage(jobId: state.uri.queryParameters['id'] ?? ''),
+          ViewModelHost(
+            create: (_) => SharedJobViewModel(
+              jobId: state.uri.queryParameters['id'] ?? '',
+            ),
+            builder: (context, viewModel) =>
+                SharedJobPage(viewModel: viewModel),
+          ),
         ),
       ),
 

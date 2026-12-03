@@ -1,96 +1,94 @@
-part of 'earnings_page.dart';
+import 'dart:async';
 
-abstract class EarningsPagemodel extends State<EarningsPage> {
+import 'package:material_ui/material_ui.dart';
+import 'package:koala/employee/features/jobs/models/assignment.dart';
+import 'package:koala/employee/features/jobs/models/payout.dart';
+import 'package:koala/employee/features/jobs/services/assignment_service.dart';
+import 'package:koala/employee/features/jobs/services/payout_service.dart';
+import 'package:koala/product/network/api_exception.dart';
+import 'package:koala/product/utils/result.dart';
+
+/// Kazançlarım: ödeme çıkışları ve özet toplamlar.
+class EarningsViewModel extends ChangeNotifier {
+  EarningsViewModel({
+    PayoutService? service,
+    AssignmentService? assignmentService,
+  }) : _service = service ?? PayoutService(),
+       _assignmentService = assignmentService ?? AssignmentService();
+
+  final PayoutService _service;
+  final AssignmentService _assignmentService;
+
   List<Payout> _payouts = const [];
   Map<String, Assignment> _assignments = const {};
   bool _isLoading = true;
   String? _errorMessage;
-
-  /// Satırları kilitliyor.
   String? _openingPayoutId;
+  bool _disposed = false;
 
-  PayoutService get _service => widget.service ?? PayoutService();
+  List<Payout> get payouts => _payouts;
 
-  AssignmentService get _assignmentService =>
-      widget.assignmentService ?? AssignmentService();
+  bool get isLoading => _isLoading;
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+  String? get errorMessage => _errorMessage;
+
+  /// Atama çekilen ödeme; satırları kilitliyor.
+  String? get openingPayoutId => _openingPayoutId;
+
+  Assignment? assignmentOf(Payout payout) =>
+      _assignments[payout.jobAssignmentId];
 
   /// Ödemeleri yükler; atama başlıkları ikinci istek ve listeyi bekletmez.
-  Future<void> _load() async {
-    setState(() {
-      _isLoading = _payouts.isEmpty;
-      _errorMessage = null;
-    });
+  Future<void> load() async {
+    _isLoading = _payouts.isEmpty;
+    _errorMessage = null;
+    _notify();
 
     try {
-      final payouts = await _service.fetchMyPayouts();
-      if (!mounted) return;
-      setState(() => _payouts = payouts);
+      _payouts = await _service.fetchMyPayouts();
+      if (_disposed) return;
       unawaited(_loadAssignments());
     } on ApiException catch (error) {
-      if (!mounted) return;
-      setState(() => _errorMessage = error.message);
+      _errorMessage = error.message;
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      _isLoading = false;
+      _notify();
     }
   }
 
   Future<void> _loadAssignments() async {
     try {
       final page = await _assignmentService.fetchMyAssignments();
-      if (!mounted) return;
-      setState(() {
-        _assignments = {
-          for (final assignment in page.assignments) assignment.id: assignment,
-        };
-      });
+      _assignments = {
+        for (final assignment in page.assignments) assignment.id: assignment,
+      };
+      _notify();
     } on ApiException {
       // Atama etiketi yardımcı bilgi; listeyi kapatmaz.
     }
   }
 
-  Future<void> _openDetail(Payout payout) {
-    return PayoutDetailSheet.show(
-      context,
-      payout: payout,
-      jobTitle: _assignments[payout.jobAssignmentId]?.job.title,
-      onOpenWork: () => _openWork(payout),
+  /// Ödemenin atamasını verir; listede yoksa kimliğiyle çeker. Başka satır
+  /// açılırken `null`.
+  Future<Result<Assignment>?> resolveAssignment(Payout payout) async {
+    if (_openingPayoutId != null) return null;
+    final known = assignmentOf(payout);
+    if (known != null) return Result.ok(known);
+
+    _openingPayoutId = payout.id;
+    _notify();
+    final result = await Result.guard(
+      () => _assignmentService.fetchAssignment(payout.jobAssignmentId),
     );
-  }
-
-  /// Atama listede yoksa kimliğiyle çekilir; çekilemezse toast.
-  Future<void> _openWork(Payout payout) async {
-    if (_openingPayoutId != null) return;
-
-    var assignment = _assignments[payout.jobAssignmentId];
-    if (assignment == null) {
-      setState(() => _openingPayoutId = payout.id);
-      try {
-        final fetched = await _assignmentService.fetchAssignment(
-          payout.jobAssignmentId,
-        );
-        if (!mounted) return;
-        assignment = fetched;
-        setState(() => _assignments = {..._assignments, fetched.id: fetched});
-      } on ApiException catch (error) {
-        if (!mounted) return;
-        AppToast.error(context, error.message);
-        return;
-      } finally {
-        if (mounted) setState(() => _openingPayoutId = null);
-      }
+    if (result case Ok(:final value)) {
+      _assignments = {..._assignments, value.id: value};
     }
-
-    if (!mounted) return;
-    await context.push('/work-detail', extra: MyJob.fromAssignment(assignment));
+    _openingPayoutId = null;
+    _notify();
+    return result;
   }
 
-  List<_CurrencyTotal> _totalsFor(Set<PayoutStatus> statuses) {
+  List<CurrencyTotal> totalsFor(Set<PayoutStatus> statuses) {
     final grouped = <String, List<String>>{};
     for (final payout in _payouts.where(
       (payout) => statuses.contains(payout.status),
@@ -100,16 +98,26 @@ abstract class EarningsPagemodel extends State<EarningsPage> {
 
     if (grouped.isEmpty) {
       final fallbackCurrency = _payouts.firstOrNull?.currency ?? 'TRY';
-      return [_CurrencyTotal(currency: fallbackCurrency, amount: '0')];
+      return [CurrencyTotal(currency: fallbackCurrency, amount: '0')];
     }
 
     return [
       for (final entry in grouped.entries)
-        _CurrencyTotal(
+        CurrencyTotal(
           currency: entry.key,
           amount: _sumDecimalStrings(entry.value),
         ),
     ];
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   /// Ondalıkları kayan noktaya çevirmeden toplar; yalnız özet, komisyon
@@ -132,8 +140,9 @@ abstract class EarningsPagemodel extends State<EarningsPage> {
   static BigInt _powerOfTen(int exponent) => BigInt.from(10).pow(exponent);
 }
 
-class _CurrencyTotal {
-  const _CurrencyTotal({required this.currency, required this.amount});
+/// Tek para birimindeki toplam; ondalık metin olarak.
+class CurrencyTotal {
+  const CurrencyTotal({required this.currency, required this.amount});
 
   final String currency;
   final String amount;

@@ -5,8 +5,10 @@ import 'package:koala/employee/features/home/services/job_category_service.dart'
 import 'package:koala/employee/features/jobs/models/job_alert.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/job_alert_form_page.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alert_form_viewmodel.dart';
 import 'package:koala/employee/features/jobs/services/job_alert_service.dart';
 import 'package:koala/product/services/reference_location_service.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -95,17 +97,23 @@ void main() {
             ),
           ),
         ],
-        child: JobAlertFormPage(
-          alert: const JobAlert(
-            id: 'alert-1',
-            name: 'Hafta içi alarmı',
-            category: category,
-            cityName: 'Ankara',
-            districtName: 'Çankaya',
-            minimumSalary: 1250.5,
-            isActive: true,
+        child: ViewModelHost(
+          create: (context) => JobAlertFormViewModel(
+            alerts: context.read<JobAlertsProvider>(),
+            categories: context.read<JobCategoryProvider>(),
+            alert: const JobAlert(
+              id: 'alert-1',
+              name: 'Hafta içi alarmı',
+              category: category,
+              cityName: 'Ankara',
+              districtName: 'Çankaya',
+              minimumSalary: 1250.5,
+              isActive: true,
+            ),
+            locationService: ReferenceLocationService.withClient(api.client),
           ),
-          locationService: ReferenceLocationService.withClient(api.client),
+          builder: (context, viewModel) =>
+              JobAlertFormPage(viewModel: viewModel),
         ),
       ),
     );
@@ -158,8 +166,15 @@ void main() {
               ),
             ),
           ],
-          child: JobAlertFormPage(
-            locationService: ReferenceLocationService.withClient(api.client),
+          child: ViewModelHost(
+            create: (context) => JobAlertFormViewModel(
+              alert: null,
+              alerts: context.read<JobAlertsProvider>(),
+              categories: context.read<JobCategoryProvider>(),
+              locationService: ReferenceLocationService.withClient(api.client),
+            ),
+            builder: (context, viewModel) =>
+                JobAlertFormPage(viewModel: viewModel),
           ),
         ),
         brightness: brightness,
