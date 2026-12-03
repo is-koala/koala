@@ -112,6 +112,7 @@ import 'package:koala/employee/features/auth/presentation/viewmodels/forgot_pass
 import 'package:koala/employee/features/auth/presentation/viewmodels/reset_password_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/login_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/company_informations_viewmodel.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_stop_editor_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
@@ -768,8 +769,17 @@ class RouterManager {
       ),
       GoRoute(
         path: BusinessRoutes.transportStop,
-        pageBuilder: (context, state) =>
-            _page(state, BStopEditorPage(args: state.extra as BStopEditorArgs)),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => BStopEditorViewModel(
+              stop: (state.extra as BStopEditorArgs).stop,
+              jobStart: (state.extra as BStopEditorArgs).jobStart,
+            ),
+            builder: (context, viewModel) =>
+                BStopEditorPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(

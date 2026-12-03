@@ -17,6 +17,9 @@ import '../../../../../support/fake_api.dart';
 import '../../../../../support/finders.dart';
 import '../../../../../support/transport_fixtures.dart';
 
+import 'package:koala/business/features/transport/presentation/viewmodels/b_stop_editor_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+
 const _moda = ConfirmedAddress(
   country: ReferenceLocation(id: 'c-1', name: 'Türkiye'),
   city: ReferenceLocation(id: 'ct-1', name: 'İstanbul'),
@@ -125,7 +128,14 @@ Future<Harness> pumpEditor(
         path: BusinessRoutes.transportStop,
         pageBuilder: (context, state) => MaterialPage<StopDraft>(
           key: state.pageKey,
-          child: BStopEditorPage(args: state.extra as BStopEditorArgs),
+          child: ViewModelHost(
+            create: (context) => BStopEditorViewModel(
+              stop: (state.extra as BStopEditorArgs).stop,
+              jobStart: (state.extra as BStopEditorArgs).jobStart,
+            ),
+            builder: (context, viewModel) =>
+                BStopEditorPage(viewModel: viewModel),
+          ),
         ),
       ),
       GoRoute(

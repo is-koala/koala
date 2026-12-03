@@ -10,7 +10,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 
 | Ekran | Satır | Durum | Not |
 | --- | --- | --- | --- |
-| `b_shell_page.dart` | 106 | sırada |  |
+| `b_shell_page.dart` | 106 | gerekmez | İşveren sekme kabuğu; durum sekmelerde |
 | `b_chat_list_page.dart` | 271 | bitti | ChatListViewModel (çalışanla ortak) |
 | `b_chat_page.dart` | 140 | bitti | ortak `ChatViewModel` + `ChatThreadView` karışımı |
 | `b_applications_page.dart` | 283 | sırada | PageModel var |
@@ -33,7 +33,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_shuttle_editor_page.dart` | 228 | sırada | PageModel var |
 | `b_shuttle_qr_page.dart` | 170 | bitti | `BShuttleQrViewModel`, QR'ı `BoardingQrViewModel` |
 | `b_shuttle_scan_page.dart` | 156 | sırada | PageModel var |
-| `b_stop_editor_page.dart` | 96 | sırada | PageModel var |
+| `b_stop_editor_page.dart` | 96 | bitti | BStopEditorViewModel |
 | `b_transport_plan_page.dart` | 275 | sırada | PageModel var |
 | `auth_page.dart` | 78 | gerekmez | Yalnız giriş/kayıt arasında yönlendirir |
 | `company_informations_page.dart` | 241 | bitti | CompanyInformationsViewModel |
