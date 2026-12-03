@@ -65,8 +65,8 @@ class DownloadResult {
 /// - Yükleme bitince kanıtlar yeniden okunuyor ki eski bir okuma yeni dosyayı
 ///   silmesin.
 /// - Aynı anda tek yükleme ve tek indirme.
-class DisputeProvider extends ChangeNotifier {
-  DisputeProvider({
+class DisputeViewModel extends ChangeNotifier {
+  DisputeViewModel({
     required this.assignmentId,
     AssignmentService? assignmentService,
     DisputeEvidenceService? evidenceService,

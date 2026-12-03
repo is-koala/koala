@@ -6,7 +6,7 @@ import 'package:koala/employee/features/jobs/services/assignment_service.dart';
 import 'package:koala/product/features/dispute/models/dispute_case.dart';
 import 'package:koala/product/features/dispute/models/dispute_evidence.dart';
 import 'package:koala/product/features/dispute/models/evidence_file.dart';
-import 'package:koala/product/features/dispute/presentation/providers/dispute_provider.dart';
+import 'package:koala/product/features/dispute/presentation/viewmodels/dispute_viewmodel.dart';
 import 'package:koala/product/features/dispute/services/dispute_evidence_service.dart';
 import 'package:koala/product/network/api_exception.dart';
 
@@ -97,7 +97,7 @@ class _Fixture {
         return dataResponse(this.disputes);
       },
     );
-    provider = DisputeProvider(
+    provider = DisputeViewModel(
       assignmentId: 'assignment-1',
       assignmentService: AssignmentService.withClient(assignmentApi.client),
       evidenceService: evidence,
@@ -108,7 +108,7 @@ class _Fixture {
   final List<Map<String, dynamic>> disputes;
   final _FakeEvidenceService evidence = _FakeEvidenceService();
   late final FakeApi assignmentApi;
-  late final DisputeProvider provider;
+  late final DisputeViewModel provider;
   int disputeReads = 0;
   bool disputeFailure = false;
   Completer<FakeApiResponse>? disputeGate;
@@ -376,7 +376,7 @@ void main() {
     // silinmiş: servis ApiException verir, çubuk açık kalmaz.
     test('silinmiş geçici dosya yüklemeyi kilitlemez', () async {
       final api = FakeApi(handler: (_) => dataResponse(evidenceJson('e')));
-      final provider = DisputeProvider(
+      final provider = DisputeViewModel(
         assignmentId: 'assignment-1',
         assignmentService: AssignmentService.withClient(
           FakeApi(handler: (_) => dataResponse([disputeJson('dispute-1')]))
