@@ -1,3 +1,5 @@
+import 'package:koala/employee/features/settings/presentation/viewmodels/employee_settings_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_settings_viewmodel.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/core/b_shell_page.dart';
@@ -396,7 +398,13 @@ class RouterManager {
 
       GoRoute(
         path: '/settings',
-        pageBuilder: (context, state) => _page(state, const SettingsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: employeeSettingsViewModel,
+            builder: (context, viewModel) => SettingsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
@@ -578,7 +586,14 @@ class RouterManager {
 
       GoRoute(
         path: '/business/settings',
-        pageBuilder: (context, state) => _page(state, const BSettingsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: bSettingsViewModel,
+            builder: (context, viewModel) =>
+                BSettingsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(

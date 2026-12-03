@@ -15,6 +15,8 @@ import 'package:koala/employee/features/settings/presentation/providers/identity
 import 'package:koala/product/theme/theme.dart';
 import 'package:koala/product/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_settings_viewmodel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../../support/notification_test_support.dart';
@@ -55,15 +57,20 @@ void main() {
         routes: [
           GoRoute(
             path: '/business/settings',
-            builder: (context, state) => BSettingsPage(
-              onLogout: () async {
-                wasClearBeforeLogout = notifications.notifications.isEmpty;
-                try {
-                  throw StateError('uzak çıkış başarısız');
-                } on StateError {
-                  // AuthService uzak API hatasını yutup yerel çıkışı sürdürür.
-                }
-              },
+            builder: (context, state) => ViewModelHost(
+              create: (context) => bSettingsViewModel(
+                context,
+                signOut: () async {
+                  wasClearBeforeLogout = notifications.notifications.isEmpty;
+                  try {
+                    throw StateError('uzak çıkış başarısız');
+                  } on StateError {
+                    // AuthService uzak API hatasını yutup yerel çıkışı sürdürür.
+                  }
+                },
+              ),
+              builder: (context, viewModel) =>
+                  BSettingsPage(viewModel: viewModel),
             ),
           ),
           GoRoute(

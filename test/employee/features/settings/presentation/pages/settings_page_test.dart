@@ -12,6 +12,10 @@ import 'package:koala/employee/features/settings/presentation/pages/settings_pag
 import 'package:koala/product/theme/theme.dart';
 import 'package:koala/product/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/employee/features/settings/presentation/viewmodels/employee_settings_viewmodel.dart';
+import 'package:koala/product/providers/notification_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../../support/notification_test_support.dart';
@@ -26,7 +30,12 @@ void main() {
       routes: [
         GoRoute(
           path: '/settings',
-          builder: (context, state) => const SettingsPage(),
+          builder: (context, state) => ViewModelHost(
+            // Çıkışa basılmıyor; gerçek çıkış SQLite kuyruğunu açardı.
+            create: (context) =>
+                employeeSettingsViewModel(context, signOut: () async {}),
+            builder: (context, viewModel) => SettingsPage(viewModel: viewModel),
+          ),
         ),
         GoRoute(
           path: '/earnings',
@@ -36,8 +45,8 @@ void main() {
     );
 
     await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => ThemeProvider(),
+      MultiProvider(
+        providers: _sessionProviders(NotificationProvider()),
         child: MaterialApp.router(theme: lightTheme, routerConfig: router),
       ),
     );
@@ -63,15 +72,20 @@ void main() {
         routes: [
           GoRoute(
             path: '/settings',
-            builder: (context, state) => SettingsPage(
-              onLogout: () async {
-                wasClearBeforeLogout = notifications.notifications.isEmpty;
-                try {
-                  throw logoutError;
-                } on StateError {
-                  // AuthService uzak API hatasını yutup yerel çıkışı sürdürür.
-                }
-              },
+            builder: (context, state) => ViewModelHost(
+              create: (context) => employeeSettingsViewModel(
+                context,
+                signOut: () async {
+                  wasClearBeforeLogout = notifications.notifications.isEmpty;
+                  try {
+                    throw logoutError;
+                  } on StateError {
+                    // AuthService uzak API hatasını yutup yerel çıkışı sürdürür.
+                  }
+                },
+              ),
+              builder: (context, viewModel) =>
+                  SettingsPage(viewModel: viewModel),
             ),
           ),
           GoRoute(
@@ -83,17 +97,7 @@ void main() {
 
       await tester.pumpWidget(
         MultiProvider(
-          providers: [
-            ChangeNotifierProvider(create: (_) => ThemeProvider()),
-            ChangeNotifierProvider.value(value: notifications),
-            ChangeNotifierProvider(create: (_) => UserProvider()),
-            ChangeNotifierProvider(create: (_) => IdentityReviewProvider()),
-            ChangeNotifierProvider(create: (_) => AvailabilityProvider()),
-            ChangeNotifierProvider(create: (_) => ApplyProvider()),
-            ChangeNotifierProvider(create: (_) => SavedJobsProvider()),
-            ChangeNotifierProvider(create: (_) => JobAlertsProvider()),
-            ChangeNotifierProvider(create: (_) => ReviewProvider()),
-          ],
+          providers: _sessionProviders(notifications),
           child: MaterialApp.router(theme: lightTheme, routerConfig: router),
         ),
       );
@@ -109,4 +113,19 @@ void main() {
       expect(find.text('Giriş hedefi'), findsOneWidget);
     },
   );
+}
+
+/// Ayarlar modelinin okuduğu sağlayıcılar.
+List<SingleChildWidget> _sessionProviders(NotificationProvider notifications) {
+  return [
+    ChangeNotifierProvider(create: (_) => ThemeProvider()),
+    ChangeNotifierProvider.value(value: notifications),
+    ChangeNotifierProvider(create: (_) => UserProvider()),
+    ChangeNotifierProvider(create: (_) => IdentityReviewProvider()),
+    ChangeNotifierProvider(create: (_) => AvailabilityProvider()),
+    ChangeNotifierProvider(create: (_) => ApplyProvider()),
+    ChangeNotifierProvider(create: (_) => SavedJobsProvider()),
+    ChangeNotifierProvider(create: (_) => JobAlertsProvider()),
+    ChangeNotifierProvider(create: (_) => ReviewProvider()),
+  ];
 }

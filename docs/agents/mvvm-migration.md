@@ -26,7 +26,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_payment_result_page.dart` | 138 | sırada | PageModel var |
 | `b_posts_page.dart` | 723 | sırada |  |
 | `b_profile_page.dart` | 570 | sırada | PageModel var |
-| `b_settings_page.dart` | 146 | sırada |  |
+| `b_settings_page.dart` | 146 | bitti | SettingsViewModel (ortak) |
 | `b_talent_pool_page.dart` | 198 | sırada | PageModel var |
 | `b_user_profile_page.dart` | 450 | sırada | PageModel var |
 | `b_shuttle_boardings_page.dart` | 265 | sırada | PageModel var |
@@ -76,9 +76,9 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `identity_chip_page.dart` | 355 | sırada | PageModel var |
 | `identity_documents_page.dart` | 291 | sırada | PageModel var |
 | `identity_verification_page.dart` | 192 | sırada | PageModel var |
-| `settings_page.dart` | 133 | sırada |  |
+| `settings_page.dart` | 133 | bitti | SettingsViewModel (ortak) |
 | `account_deletion_page.dart` | 39 | bitti | `AccountDeletionViewModel` → `AccountDeletionView` |
-| `account_info_page.dart` | 305 | sırada | PageModel var |
+| `account_info_page.dart` | 305 | bitti | AccountInfoViewModel |
 | `address_page.dart` | 52 | sırada |  |
 | `blocked_users_page.dart` | 21 | bitti | `BlockedUsersViewModel` → `BlockedUsersView` |
 | `change_password_page.dart` | 92 | bitti | `ChangePasswordViewModel`; istemci doğrulaması `Failure(validation)` |

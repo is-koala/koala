@@ -9,6 +9,9 @@ import 'package:koala/product/features/account/account_routes.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:koala/product/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/product/viewmodels/settings_viewmodel.dart';
+import 'package:koala/product/providers/notification_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -66,6 +69,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          ChangeNotifierProvider(create: (_) => NotificationProvider()),
           ChangeNotifierProvider(
             create: (_) =>
                 UserProvider(userService: UserService.withClient(api.client)),
@@ -85,10 +89,10 @@ void main() {
   }
 
   for (final shell in [
-    (name: 'çalışan', menu: const SettingsPage(), location: '/settings'),
+    (name: 'çalışan', menu: _menu(SettingsPage.new), location: '/settings'),
     (
       name: 'işveren',
-      menu: const BSettingsPage(),
+      menu: _menu(BSettingsPage.new),
       location: '/business/settings',
     ),
   ]) {
@@ -156,7 +160,7 @@ void main() {
 
     await pumpMenu(
       tester,
-      menu: const BSettingsPage(),
+      menu: _menu(BSettingsPage.new),
       menuLocation: '/business/settings',
       api: api,
       opened: opened,
@@ -166,4 +170,19 @@ void main() {
     expect(opened, isEmpty);
     expect(find.text('Sunucu hatası'), findsOneWidget);
   });
+}
+
+/// Menüyü kendi modeliyle kurar; bu testte çıkışa basılmıyor, temizlenecek
+/// sağlayıcı yok.
+Widget _menu(
+  Widget Function({Key? key, required SettingsViewModel viewModel}) page,
+) {
+  return ViewModelHost(
+    create: (context) => SettingsViewModel(
+      theme: context.read<ThemeProvider>(),
+      notifications: context.read<NotificationProvider>(),
+      sessionResets: const [],
+    ),
+    builder: (context, viewModel) => page(viewModel: viewModel),
+  );
 }
