@@ -23,7 +23,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_job_detail_page.dart` | 1728 | sırada | PageModel var |
 | `b_job_templates_page.dart` | 193 | sırada | PageModel var |
 | `b_notifications_page.dart` | 22 | bitti | ortak `NotificationsViewModel` → `NotificationView` |
-| `b_payment_result_page.dart` | 138 | sırada | PageModel var |
+| `b_payment_result_page.dart` | 138 | bitti | BPaymentResultViewModel |
 | `b_posts_page.dart` | 723 | sırada |  |
 | `b_profile_page.dart` | 570 | sırada | PageModel var |
 | `b_settings_page.dart` | 146 | bitti | SettingsViewModel (ortak) |

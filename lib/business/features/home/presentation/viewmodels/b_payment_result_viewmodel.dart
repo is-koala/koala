@@ -1,14 +1,27 @@
-part of 'b_payment_result_page.dart';
+import 'dart:async';
 
-typedef _PaymentResultPresentation = ({
-  String title,
-  String message,
-  AppIconData icon,
-  Color color,
-});
+import 'package:material_ui/material_ui.dart';
+import 'package:koala/employee/features/jobs/models/assignment.dart';
+import 'package:koala/employee/features/jobs/services/assignment_service.dart';
+import 'package:koala/product/network/api_exception.dart';
 
-abstract class BPaymentResultPagemodel extends State<BPaymentResultPage>
+/// Iyzico dönüşünün sonucu. Sonuç her zaman atama ucundan yeniden okunur;
+/// yönlendirme URL'sindeki durum finansal kanıt değil. Tahsilat beklerken
+/// sonlu bir sırayla yeniden sorar; uygulama arka plandayken sormaz.
+class BPaymentResultViewModel extends ChangeNotifier
     with WidgetsBindingObserver {
+  BPaymentResultViewModel({
+    required this._assignmentId,
+    AssignmentService? service,
+    DateTime Function()? now,
+    Future<void> Function(Duration)? delay,
+  }) : _service = service ?? AssignmentService(),
+       _clock = now ?? DateTime.now,
+       _wait = delay ?? Future<void>.delayed {
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_loadInitially());
+  }
+
   /// Web'deki mutabakat penceresiyle aynı, sonlu sıra.
   static const _pollDelays = [
     Duration(seconds: 1),
@@ -27,92 +40,29 @@ abstract class BPaymentResultPagemodel extends State<BPaymentResultPage>
   int _nextPollIndex = 0;
   int _pollGeneration = 0;
 
-  AssignmentService get _service => widget.service ?? AssignmentService();
+  final String _assignmentId;
+  final AssignmentService _service;
+  final DateTime Function() _clock;
+  final Future<void> Function(Duration) _wait;
+  bool _disposed = false;
 
-  DateTime get _now => (widget.now ?? DateTime.now)();
+  DateTime get _now => _clock();
 
-  Future<void> _delay(Duration duration) =>
-      (widget.delay ?? Future<void>.delayed)(duration);
+  Future<void> _delay(Duration duration) => _wait(duration);
+
+  bool get isLoading => _isLoading;
+  bool get isRefreshing => _isRefreshing;
+  bool get isPolling => _isPolling;
+  bool get automaticPollingFinished => _automaticPollingFinished;
+  String? get error => _error;
+  Assignment? get assignment => _assignment;
 
   bool get _isPending =>
       _assignment?.paymentStatus == PaymentStatus.pendingCollection;
 
-  _PaymentResultPresentation get _presentation {
-    final PaymentStatus? status = _assignment?.paymentStatus;
-    late final _PaymentResultPresentation base;
-
-    switch (status) {
-      case PaymentStatus.heldInEscrow:
-      case PaymentStatus.releasedToWorker:
-        base = (
-          title: 'Ödeme Güvende',
-          message:
-              'Ücret Koala güvencesinde tutuluyor. Çalışan artık mesaiye '
-              'başlayabilir.',
-          icon: AppIcons.shield,
-          color: AppColors.success,
-        );
-      case PaymentStatus.failed:
-        base = (
-          title: 'Ödeme Başarısız',
-          message: 'Ödeme tamamlanamadı. İlan detayına dönüp yeniden deneyebilirsin.',
-          icon: AppIcons.cancelCircle,
-          color: AppColors.danger,
-        );
-      case PaymentStatus.refunded:
-        base = (
-          title: 'Ödeme İade Edildi',
-          message:
-              'Ücret iade edildi. Güncel ayrıntılar için ilan sayfasına '
-              'dönebilirsin.',
-          icon: AppIcons.info,
-          color: AppColors.warning,
-        );
-      case PaymentStatus.pendingCollection:
-        if (_isPolling && !_automaticPollingFinished) {
-          base = (
-            title: 'Ödeme Sonucu Kontrol Ediliyor',
-            message:
-                'Sağlayıcı sonucu işliyor. Otomatik olarak tekrar kontrol '
-                'ediyoruz; bu sırada yeni ödeme başlatma.',
-            icon: AppIcons.info,
-            color: AppColors.warning,
-          );
-        } else {
-          base = _unverifiedPresentation;
-        }
-      case null:
-        base = _unverifiedPresentation;
-    }
-
-    final error = _error;
-    if (error == null) return base;
-    return (
-      title: base.title,
-      message: error,
-      icon: base.icon,
-      color: base.color,
-    );
-  }
-
-  static const _PaymentResultPresentation _unverifiedPresentation = (
-    title: 'Ödeme Henüz Doğrulanmadı',
-    message:
-        'Sonuç henüz ulaşmadı. Yeni ödeme başlatmadan önce birkaç dakika '
-        'sonra tekrar kontrol et.',
-    icon: AppIcons.info,
-    color: AppColors.warning,
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    unawaited(_loadInitially());
-  }
-
   @override
   void dispose() {
+    _disposed = true;
     _isAppActive = false;
     _pollGeneration++;
     WidgetsBinding.instance.removeObserver(this);
@@ -140,21 +90,21 @@ abstract class BPaymentResultPagemodel extends State<BPaymentResultPage>
 
   Future<void> _loadInitially() async {
     final succeeded = await _refresh(initial: true);
-    if (!mounted || !_isAppActive || !succeeded || !_isPending) return;
+    if (_disposed || !_isAppActive || !succeeded || !_isPending) return;
     _startPolling(resetBudget: true);
   }
 
   Future<void> _refreshAfterResume() async {
     final succeeded = await _refresh();
-    if (!mounted || !_isAppActive || !succeeded || !_isPending) return;
+    if (_disposed || !_isAppActive || !succeeded || !_isPending) return;
     _startPolling();
   }
 
-  Future<void> _retry() async {
+  Future<void> retry() async {
     if (_requestInFlight != null) return;
     _cancelWaitingPoll();
     final succeeded = await _refresh();
-    if (!mounted || !_isAppActive || !succeeded || !_isPending) return;
+    if (_disposed || !_isAppActive || !succeeded || !_isPending) return;
     _startPolling();
   }
 
@@ -175,8 +125,8 @@ abstract class BPaymentResultPagemodel extends State<BPaymentResultPage>
   }
 
   Future<bool> _performRefresh({required bool initial}) async {
-    if (!mounted) return false;
-    setState(() {
+    if (_disposed) return false;
+    _set(() {
       if (initial && _assignment == null) {
         _isLoading = true;
       } else {
@@ -186,17 +136,17 @@ abstract class BPaymentResultPagemodel extends State<BPaymentResultPage>
     });
 
     try {
-      final assignment = await _service.fetchAssignment(widget.assignmentId);
-      if (!mounted) return false;
-      setState(() {
+      final assignment = await _service.fetchAssignment(_assignmentId);
+      if (_disposed) return false;
+      _set(() {
         _assignment = assignment;
         _isLoading = false;
         _isRefreshing = false;
       });
       return true;
     } on ApiException catch (error) {
-      if (!mounted) return false;
-      setState(() {
+      if (_disposed) return false;
+      _set(() {
         _error = error.message;
         _isLoading = false;
         _isRefreshing = false;
@@ -210,14 +160,14 @@ abstract class BPaymentResultPagemodel extends State<BPaymentResultPage>
       _nextPollIndex = 0;
       _automaticPollingFinished = false;
     }
-    if (!mounted || !_isAppActive || !_isPending || _isPolling) return;
+    if (_disposed || !_isAppActive || !_isPending || _isPolling) return;
     if (_nextPollIndex >= _pollDelays.length) {
       _finishPolling(exhausted: true);
       return;
     }
 
     final generation = ++_pollGeneration;
-    setState(() {
+    _set(() {
       _isPolling = true;
       _automaticPollingFinished = false;
     });
@@ -225,7 +175,7 @@ abstract class BPaymentResultPagemodel extends State<BPaymentResultPage>
   }
 
   Future<void> _runPolling(int generation) async {
-    while (mounted &&
+    while (!_disposed &&
         _isAppActive &&
         generation == _pollGeneration &&
         _isPending &&
@@ -233,7 +183,7 @@ abstract class BPaymentResultPagemodel extends State<BPaymentResultPage>
       final duration = _pollDelays[_nextPollIndex++];
       final dueAt = _now.add(duration);
       await _delay(duration);
-      if (!mounted ||
+      if (_disposed ||
           !_isAppActive ||
           generation != _pollGeneration ||
           !_isPending) {
@@ -247,18 +197,18 @@ abstract class BPaymentResultPagemodel extends State<BPaymentResultPage>
       }
 
       await _refresh();
-      if (!mounted ||
+      if (_disposed ||
           !_isAppActive ||
           generation != _pollGeneration ||
           !_isPending) {
-        if (mounted && generation == _pollGeneration) {
+        if (!_disposed && generation == _pollGeneration) {
           _finishPolling(generation: generation);
         }
         return;
       }
     }
 
-    if (mounted && generation == _pollGeneration) {
+    if (!_disposed && generation == _pollGeneration) {
       _finishPolling(
         exhausted: _isPending && _nextPollIndex >= _pollDelays.length,
         generation: generation,
@@ -268,17 +218,23 @@ abstract class BPaymentResultPagemodel extends State<BPaymentResultPage>
 
   void _cancelWaitingPoll() {
     _pollGeneration++;
-    if (!mounted || !_isPolling) return;
-    setState(() => _isPolling = false);
+    if (_disposed || !_isPolling) return;
+    _set(() => _isPolling = false);
   }
 
   void _finishPolling({bool exhausted = false, int? generation}) {
-    if (!mounted || (generation != null && generation != _pollGeneration)) {
+    if (_disposed || (generation != null && generation != _pollGeneration)) {
       return;
     }
-    setState(() {
+    _set(() {
       _isPolling = false;
       if (exhausted) _automaticPollingFinished = true;
     });
+  }
+
+  void _set(VoidCallback change) {
+    if (_disposed) return;
+    change();
+    notifyListeners();
   }
 }

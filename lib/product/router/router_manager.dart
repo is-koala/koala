@@ -1,3 +1,4 @@
+import 'package:koala/business/features/home/presentation/viewmodels/b_payment_result_viewmodel.dart';
 import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
 import 'package:koala/product/features/transport/presentation/viewmodels/boarding_link_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
@@ -678,8 +679,12 @@ class RouterManager {
         path: '/payment-result',
         pageBuilder: (context, state) => _page(
           state,
-          BPaymentResultPage(
-            assignmentId: state.uri.queryParameters['assignmentId'] ?? '',
+          ViewModelHost(
+            create: (context) => BPaymentResultViewModel(
+              assignmentId: state.uri.queryParameters['assignmentId'] ?? '',
+            ),
+            builder: (context, viewModel) =>
+                BPaymentResultPage(viewModel: viewModel),
           ),
         ),
       ),
