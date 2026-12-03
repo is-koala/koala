@@ -5,10 +5,7 @@ import 'package:koala/product/widgets/warning_notice.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/company_detail/models/company.dart';
 import 'package:koala/business/features/home/models/employer_stats.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icon_data.dart';
 import 'package:koala/product/constants/app_icons.dart';
@@ -21,25 +18,50 @@ import 'package:koala/product/features/account/account_navigation.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/identity_status_badge.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
-import 'package:provider/provider.dart';
-
-part 'b_profile_pagemodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_profile_viewmodel.dart';
 
 /// İşverenin profili: şirket üyeliği varsa **şirketi**, yoksa **kendisi**.
 /// Bireysel işveren eksiklik değil.
 class BProfilePage extends StatefulWidget {
-  const BProfilePage({super.key});
+  const BProfilePage({super.key, required this.viewModel});
+
+  final BProfileViewModel viewModel;
 
   @override
   State<BProfilePage> createState() => _BProfilePageState();
 }
 
-class _BProfilePageState extends BProfilePageModel {
+class _BProfilePageState extends State<BProfilePage> {
+  static const double _logoSize = 90;
+  static const double _logoBorder = 3;
+
+  static const double _onCoverMuted = 0.9;
+  static const double _onCoverSurface = 0.2;
+
+  /// Tek sütun olduğu için standart paydan geniş.
+  static const double _bottomClearance = 120;
+
+  BProfileViewModel get _viewModel => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_viewModel.load());
+    });
+  }
+
+  /// Firma bilgileri ayarlarda değişebildiği için dönüşte tazeler.
+  Future<void> _openSettings() async {
+    await context.push('/business/settings');
+    if (!mounted) return;
+    await _viewModel.load(force: true);
+  }
+
+  Future<void> _openAddress() => AccountNavigation.openAddress(context);
+
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<UserProvider>().user;
-    final companyProvider = context.watch<BCompanyProvider>();
-
     return Scaffold(
       backgroundColor: context.backgroundColor,
       appBar: MyAppbar(
@@ -54,37 +76,37 @@ class _BProfilePageState extends BProfilePageModel {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => _load(force: true),
+        onRefresh: () => _viewModel.load(force: true),
         color: context.accentColor,
-        child: _body(user, companyProvider),
+        child: ListenableBuilder(
+          listenable: _viewModel,
+          builder: (context, _) => _body(),
+        ),
       ),
     );
   }
 
-  Widget _body(CurrentUser? user, BCompanyProvider companyProvider) {
-    final isLoading =
-        context.watch<UserProvider>().isLoading || companyProvider.isLoading;
+  Widget _body() {
+    final user = _viewModel.user;
+    final isLoading = _viewModel.isLoading;
 
-    if (user == null || (isLoading && !companyProvider.hasLoaded)) {
+    if (user == null || (isLoading && !_viewModel.hasLoadedCompany)) {
       return isLoading
           ? const Center(child: CircularProgressIndicator())
-          : _errorState(
-              context.watch<UserProvider>().errorMessage ??
-                  'Profil yüklenemedi',
-            );
+          : _errorState(_viewModel.userErrorMessage ?? 'Profil yüklenemedi');
     }
 
-    final message = companyProvider.errorMessage;
+    final message = _viewModel.companyErrorMessage;
     if (message != null) return _errorState(message);
 
-    final company = companyProvider.company;
+    final company = _viewModel.company;
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _profileHeader(user, company, companyProvider.stats),
+          _profileHeader(user, company, _viewModel.stats),
           Padding(
             padding: AppPadding.primaryHorizontal,
             child: Column(
@@ -96,8 +118,8 @@ class _BProfilePageState extends BProfilePageModel {
                 _contactInfoSection(user, company),
                 const SizedBox(height: AppSizes.spaceLarge),
                 ..._addressSection(user, company),
-                _statsSection(companyProvider),
-                const SizedBox(height: BProfilePageModel._bottomClearance),
+                _statsSection(),
+                const SizedBox(height: _bottomClearance),
               ],
             ),
           ),
@@ -128,7 +150,7 @@ class _BProfilePageState extends BProfilePageModel {
         const SizedBox(height: AppSizes.spaceMedium),
         Center(
           child: OutlinedButton(
-            onPressed: () => _load(force: true),
+            onPressed: () => _viewModel.load(force: true),
             child: const Text('Tekrar Dene'),
           ),
         ),
@@ -179,9 +201,7 @@ class _BProfilePageState extends BProfilePageModel {
             Text(
               '${memberSince.asMonthYear} tarihinden beri üye',
               style: context.textTheme.labelMedium?.copyWith(
-                color: AppColors.onAccent.withValues(
-                  alpha: BProfilePageModel._onCoverMuted,
-                ),
+                color: AppColors.onAccent.withValues(alpha: _onCoverMuted),
               ),
             ),
           ],
@@ -192,15 +212,12 @@ class _BProfilePageState extends BProfilePageModel {
 
   Widget _logo(String? imageUrl) {
     return Container(
-      width: BProfilePageModel._logoSize,
-      height: BProfilePageModel._logoSize,
+      width: _logoSize,
+      height: _logoSize,
       decoration: BoxDecoration(
         color: AppColors.onAccent,
         shape: BoxShape.circle,
-        border: Border.all(
-          color: AppColors.onAccent,
-          width: BProfilePageModel._logoBorder,
-        ),
+        border: Border.all(color: AppColors.onAccent, width: _logoBorder),
         boxShadow: [
           BoxShadow(
             color: AppColors.mapShadow,
@@ -240,9 +257,7 @@ class _BProfilePageState extends BProfilePageModel {
     return Container(
       padding: AppPadding.badge,
       decoration: BoxDecoration(
-        color: AppColors.onAccent.withValues(
-          alpha: BProfilePageModel._onCoverSurface,
-        ),
+        color: AppColors.onAccent.withValues(alpha: _onCoverSurface),
         borderRadius: AppRadius.secondaryCircular,
       ),
       child: Text(
@@ -278,9 +293,7 @@ class _BProfilePageState extends BProfilePageModel {
         Text(
           label,
           style: context.textTheme.bodySmall?.copyWith(
-            color: AppColors.onAccent.withValues(
-              alpha: BProfilePageModel._onCoverMuted,
-            ),
+            color: AppColors.onAccent.withValues(alpha: _onCoverMuted),
           ),
         ),
       ],
@@ -404,8 +417,8 @@ class _BProfilePageState extends BProfilePageModel {
   }
 
   /// Sayılar **kişiye** bağlı; şirket ilanı da açana yazılıyor.
-  Widget _statsSection(BCompanyProvider provider) {
-    final stats = provider.stats;
+  Widget _statsSection() {
+    final stats = _viewModel.stats;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -413,7 +426,7 @@ class _BProfilePageState extends BProfilePageModel {
         _sectionTitle("İstatistikler"),
         const SizedBox(height: AppSizes.space),
         if (stats == null)
-          _statsNotice(provider.statsErrorMessage)
+          _statsNotice(_viewModel.statsErrorMessage)
         else
           Row(
             children: [
@@ -468,7 +481,7 @@ class _BProfilePageState extends BProfilePageModel {
           ),
           const SizedBox(height: AppSizes.spaceTiny),
           GestureDetector(
-            onTap: () => _load(force: true),
+            onTap: () => _viewModel.load(force: true),
             child: Text(
               'Tekrar dene',
               style: context.textTheme.bodySmall?.copyWith(

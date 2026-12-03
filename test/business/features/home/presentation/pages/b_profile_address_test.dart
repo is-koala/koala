@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_profile_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_profile_page.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
@@ -80,8 +82,17 @@ void main() {
       routes: [
         GoRoute(
           path: '/business/profile',
-          pageBuilder: (context, state) =>
-              const MaterialPage<void>(child: BProfilePage()),
+          pageBuilder: (context, state) => MaterialPage<void>(
+            child: ViewModelHost(
+              create: (context) => BProfileViewModel(
+                users: context.read<UserProvider>(),
+                companies: context.read<BCompanyProvider>(),
+                identityReview: context.read<IdentityReviewProvider>(),
+              ),
+              builder: (context, viewModel) =>
+                  BProfilePage(viewModel: viewModel),
+            ),
+          ),
         ),
         GoRoute(
           path: AccountRoutes.address,
