@@ -12,7 +12,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | --- | --- | --- | --- |
 | `b_shell_page.dart` | 106 | sırada |  |
 | `b_chat_list_page.dart` | 271 | bitti | ChatListViewModel (çalışanla ortak) |
-| `b_chat_page.dart` | 140 | sırada | PageModel var |
+| `b_chat_page.dart` | 140 | bitti | ortak `ChatViewModel` + `ChatThreadView` karışımı |
 | `b_applications_page.dart` | 283 | sırada | PageModel var |
 | `b_company_address_page.dart` | 63 | sırada |  |
 | `b_company_contacts_page.dart` | 164 | sırada | PageModel var |
@@ -49,7 +49,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `reset_password_page.dart` | 76 | sırada | PageModel var |
 | `splash_page.dart` | 88 | sırada |  |
 | `chat_list_page.dart` | 163 | bitti | ChatListViewModel |
-| `chat_page.dart` | 139 | sırada | PageModel var |
+| `chat_page.dart` | 139 | bitti | ortak `ChatViewModel` + `ChatThreadView` karışımı |
 | `company_detail_page.dart` | 529 | bitti | `CompanyDetailViewModel`; ilanlar Future değil durum |
 | `explore_page.dart` | 60 | gerekmez | Yalnız harita/liste arasında geçer; iki ViewModel'i kurar |
 | `list_explore_page.dart` | 503 | bitti | ListExploreViewModel |

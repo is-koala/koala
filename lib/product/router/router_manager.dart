@@ -89,6 +89,7 @@ import 'package:koala/business/features/transport/presentation/viewmodels/b_shut
 import 'package:koala/employee/features/jobs/presentation/viewmodels/worker_boarding_scan_viewmodel.dart';
 import 'package:koala/employee/features/jobs/services/worker_boarding_submitter.dart';
 import 'package:koala/employee/features/notifications/presentation/viewmodels/company_invitation_viewmodel.dart';
+import 'package:koala/employee/features/chat/presentation/viewmodels/chat_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
@@ -302,7 +303,17 @@ class RouterManager {
         path: '/chat-detail',
         pageBuilder: (context, state) {
           final chatData = state.extra as Conversation;
-          return _page(state, ChatPage(chat: chatData));
+          return _page(
+            state,
+            ViewModelHost(
+              create: (context) => ChatViewModel(
+                chat: chatData,
+                asEmployer: false,
+                users: context.read<UserProvider>(),
+              ),
+              builder: (context, viewModel) => ChatPage(viewModel: viewModel),
+            ),
+          );
         },
       ),
 
@@ -850,7 +861,17 @@ class RouterManager {
         path: '/business/chat-detail',
         pageBuilder: (context, state) {
           final chat = state.extra as Conversation;
-          return _page(state, BChatPage(chat: chat));
+          return _page(
+            state,
+            ViewModelHost(
+              create: (context) => ChatViewModel(
+                chat: chat,
+                asEmployer: true,
+                users: context.read<UserProvider>(),
+              ),
+              builder: (context, viewModel) => BChatPage(viewModel: viewModel),
+            ),
+          );
         },
       ),
 
