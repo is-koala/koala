@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/employee/features/settings/presentation/viewmodels/identity_chip_viewmodel.dart';
 import 'package:koala/employee/features/auth/models/chip_evidence.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/settings/models/chip_read_failure.dart';
@@ -86,7 +88,7 @@ void main() {
   Future<GoRouter> pumpPage(
     WidgetTester tester, {
     Brightness brightness = Brightness.light,
-    IdentityChipPage page = const IdentityChipPage(),
+    Widget? page,
   }) async {
     final router = GoRouter(
       initialLocation: '/identity-verification',
@@ -96,7 +98,10 @@ void main() {
           builder: (context, state) =>
               const Scaffold(body: Text('kimlik formu')),
         ),
-        GoRoute(path: '/identity-chip', builder: (context, state) => page),
+        GoRoute(
+          path: '/identity-chip',
+          builder: (context, state) => page ?? _chipPage(),
+        ),
       ],
     );
 
@@ -124,7 +129,7 @@ void main() {
 
     await pumpPage(
       tester,
-      page: IdentityChipPage(
+      page: _chipPage(
         userService: UserService.withClient(api.client),
         chipReader: _AvailableChipReader(),
       ),
@@ -148,7 +153,7 @@ void main() {
 
     await pumpPage(
       tester,
-      page: IdentityChipPage(
+      page: _chipPage(
         userService: UserService.withClient(api.client),
         chipReader: _AvailableChipReader(),
         mrzCamera: camera,
@@ -175,7 +180,7 @@ void main() {
     final camera = _LiveCameraSession();
     await pumpPage(
       tester,
-      page: IdentityChipPage(
+      page: _chipPage(
         userService: UserService.withClient(api.client),
         chipReader: _AvailableChipReader(),
         mrzCamera: camera,
@@ -205,7 +210,7 @@ void main() {
 
     await pumpPage(
       tester,
-      page: IdentityChipPage(
+      page: _chipPage(
         userService: UserService.withClient(api.client),
         chipReader: _AvailableChipReader(),
         mrzCamera: camera,
@@ -231,7 +236,7 @@ void main() {
     final camera = _LiveCameraSession(startCompleter: pending);
     final router = await pumpPage(
       tester,
-      page: IdentityChipPage(
+      page: _chipPage(
         userService: UserService.withClient(api.client),
         chipReader: _AvailableChipReader(),
         mrzCamera: camera,
@@ -289,7 +294,7 @@ void main() {
           ),
           GoRoute(
             path: '/identity-chip',
-            builder: (context, state) => const IdentityChipPage(),
+            builder: (context, state) => _chipPage(),
           ),
         ],
       );
@@ -322,7 +327,7 @@ void main() {
     final camera = _LiveCameraSession();
     await pumpPage(
       tester,
-      page: IdentityChipPage(
+      page: _chipPage(
         userService: UserService.withClient(api.client),
         chipReader: _AvailableChipReader(),
         mrzCamera: camera,
@@ -402,7 +407,7 @@ void main() {
           ),
           GoRoute(
             path: '/identity-chip',
-            builder: (context, state) => IdentityChipPage(
+            builder: (context, state) => _chipPage(
               userService: UserService.withClient(api.client),
               chipReader: _ReadingChipReader(evidence),
               mrzCamera: camera,
@@ -485,7 +490,7 @@ void main() {
           await pumpPage(
             tester,
             brightness: brightness,
-            page: IdentityChipPage(
+            page: _chipPage(
               userService: UserService.withClient(api.client),
               chipReader: _AvailableChipReader(),
               mrzCamera: _LiveCameraSession(),
@@ -504,4 +509,20 @@ void main() {
       );
     }
   });
+}
+
+/// Ekranı kendi modeliyle kurar.
+Widget _chipPage({
+  UserService? userService,
+  ChipReader? chipReader,
+  MrzCameraSession? mrzCamera,
+}) {
+  return ViewModelHost(
+    create: (context) => IdentityChipViewModel(
+      userService: userService,
+      chipReader: chipReader,
+      mrzCamera: mrzCamera,
+    ),
+    builder: (context, viewModel) => IdentityChipPage(viewModel: viewModel),
+  );
 }

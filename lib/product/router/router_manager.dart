@@ -94,6 +94,7 @@ import 'package:koala/employee/features/notifications/presentation/viewmodels/co
 import 'package:koala/employee/features/chat/presentation/viewmodels/chat_viewmodel.dart';
 import 'package:koala/product/viewmodels/notifications_viewmodel.dart';
 import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/employee/features/settings/presentation/viewmodels/identity_chip_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
@@ -465,7 +466,14 @@ class RouterManager {
       // Çip okuma: kanıt üretip kapanır; kanıtsız kapanması da meşru.
       GoRoute(
         path: '/identity-chip',
-        pageBuilder: (context, state) => _page(state, const IdentityChipPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => IdentityChipViewModel(),
+            builder: (context, viewModel) =>
+                IdentityChipPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       // Fotoğraflı inceleme: dört kare + beyan, sonra personel onayı. `true`

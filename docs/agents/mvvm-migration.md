@@ -73,7 +73,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `followed_companies_page.dart` | 217 | bitti | `FollowedCompaniesViewModel` |
 | `profile_page.dart` | 581 | bitti | ProfileViewModel |
 | `public_profile_page.dart` | 285 | bitti | `PublicProfileViewModel`; rota argümanı `PublicProfileArgs.fromRoute` |
-| `identity_chip_page.dart` | 355 | sırada | PageModel var |
+| `identity_chip_page.dart` | 355 | bitti | IdentityChipViewModel |
 | `identity_documents_page.dart` | 291 | sırada | PageModel var |
 | `identity_verification_page.dart` | 192 | sırada | PageModel var |
 | `settings_page.dart` | 133 | bitti | SettingsViewModel (ortak) |
