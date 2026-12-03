@@ -62,15 +62,15 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `job_alerts_page.dart` | 171 | bitti | `JobAlertsViewModel` |
 | `jobs_page.dart` | 55 | gerekmez | Yalnız İşlerim/kaydedilenler arasında geçer |
 | `my_jobs_page.dart` | 1141 | bitti | MyJobsViewModel + WorkActions |
-| `review_page.dart` | 431 | sırada |  |
-| `saved_jobs_page.dart` | 200 | sırada |  |
+| `review_page.dart` | 431 | bitti | `ReviewViewModel` |
+| `saved_jobs_page.dart` | 200 | bitti | `SavedJobsViewModel` |
 | `work_detail_page.dart` | 838 | bitti | WorkDetailViewModel + WorkActions |
 | `worker_boarding_qr_page.dart` | 167 | sırada | PageModel var |
 | `worker_boarding_scan_page.dart` | 155 | sırada | PageModel var |
 | `company_invitation_page.dart` | 136 | sırada | PageModel var |
 | `notifications_page.dart` | 21 | sırada |  |
 | `availability_page.dart` | 248 | sırada | PageModel var |
-| `followed_companies_page.dart` | 217 | sırada |  |
+| `followed_companies_page.dart` | 217 | bitti | `FollowedCompaniesViewModel` |
 | `profile_page.dart` | 581 | bitti | ProfileViewModel |
 | `public_profile_page.dart` | 285 | sırada | PageModel var |
 | `identity_chip_page.dart` | 355 | sırada | PageModel var |

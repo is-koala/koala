@@ -77,6 +77,8 @@ import 'package:koala/employee/features/jobs/presentation/viewmodels/apply_viewm
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alerts_viewmodel.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alert_form_viewmodel.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/followed_companies_viewmodel.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/review_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
@@ -313,7 +315,16 @@ class RouterManager {
         path: '/review',
         pageBuilder: (context, state) {
           final subject = state.extra as ReviewSubject;
-          return _page(state, ReviewPage(subject: subject));
+          return _page(
+            state,
+            ViewModelHost(
+              create: (context) => ReviewViewModel(
+                subject: subject,
+                reviews: context.read<ReviewProvider>(),
+              ),
+              builder: (context, viewModel) => ReviewPage(viewModel: viewModel),
+            ),
+          );
         },
       ),
 
@@ -631,8 +642,14 @@ class RouterManager {
 
       GoRoute(
         path: '/followed-companies',
-        pageBuilder: (context, state) =>
-            _page(state, const FollowedCompaniesPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => FollowedCompaniesViewModel(),
+            builder: (context, viewModel) =>
+                FollowedCompaniesPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(

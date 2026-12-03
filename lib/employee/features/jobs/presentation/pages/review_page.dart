@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/employee/features/jobs/models/review.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/review_viewmodel.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -13,27 +13,21 @@ import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/button_navbar.dart';
 import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
-import 'package:provider/provider.dart';
 
 /// Tamamlanmış işi değerlendirme; iki kabuk açıyor, fark [ReviewSubject]'te.
 /// Anonim yayın yalnız çalışana: işverenin "Değerlendirdiniz" satırı yazarı
 /// bilinen kayda dayanıyor.
 class ReviewPage extends StatefulWidget {
-  final ReviewSubject subject;
+  final ReviewViewModel viewModel;
 
-  const ReviewPage({super.key, required this.subject});
+  const ReviewPage({super.key, required this.viewModel});
 
   @override
   State<ReviewPage> createState() => _ReviewPageState();
 }
 
 class _ReviewPageState extends State<ReviewPage> {
-  int _rating = 0;
   final TextEditingController _commentController = TextEditingController();
-  bool _isAnonymous = false;
-  bool _isSubmitting = false;
-
-  static const int _maxRating = 5;
 
   static const double _starSize = 52;
 
@@ -43,6 +37,10 @@ class _ReviewPageState extends State<ReviewPage> {
 
   static const Duration _animation = Duration(milliseconds: 200);
 
+  ReviewViewModel get _viewModel => widget.viewModel;
+
+  ReviewSubject get _subject => _viewModel.subject;
+
   @override
   void dispose() {
     _commentController.dispose();
@@ -50,37 +48,10 @@ class _ReviewPageState extends State<ReviewPage> {
   }
 
   Future<void> _submitReview() async {
-    if (_rating == 0) {
-      AppToast.error(context, 'Lütfen bir puan verin');
-      return;
-    }
-
-    final assignmentId = widget.subject.assignmentId;
-    if (assignmentId == null) {
-      AppToast.error(context, 'Bu iş henüz değerlendirilemez');
-      return;
-    }
-
-    setState(() => _isSubmitting = true);
-
-    final provider = context.read<ReviewProvider>();
-    final comment = _commentController.text.trim();
-    final sent = await provider.submitReview(
-      assignmentId: assignmentId,
-      rating: _rating,
-      comment: comment.isEmpty ? null : comment,
-      anonymous: !widget.subject.isEmployer && _isAnonymous,
-    );
-
+    final error = await _viewModel.submit(_commentController.text);
     if (!mounted) return;
-    setState(() => _isSubmitting = false);
-
-    if (!sent) {
-      // `409` "zaten değerlendirilmiş" de buraya; sunucunun mesajı yeterli.
-      AppToast.error(
-        context,
-        provider.errorMessage ?? 'Değerlendirme gönderilemedi',
-      );
+    if (error != null) {
+      AppToast.error(context, error);
       return;
     }
 
@@ -91,6 +62,13 @@ class _ReviewPageState extends State<ReviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _scaffold(),
+    );
+  }
+
+  Widget _scaffold() {
     return Scaffold(
       appBar: MyAppbar(title: "Değerlendir"),
       body: FormPageBody(
@@ -103,7 +81,7 @@ class _ReviewPageState extends State<ReviewPage> {
             _ratingSection(),
             const SizedBox(height: AppSizes.spaceXLarge),
             _commentSection(),
-            if (!widget.subject.isEmployer) ...[
+            if (!_subject.isEmployer) ...[
               const SizedBox(height: AppSizes.spaceLarge),
               _anonymousToggle(),
             ],
@@ -114,7 +92,7 @@ class _ReviewPageState extends State<ReviewPage> {
       bottomNavigationBar: ButtonNavbar(
         onPressed: _submitReview,
         title: "Yorumu Yayınla",
-        isLoading: _isSubmitting,
+        isLoading: _viewModel.isSubmitting,
       ),
     );
   }
@@ -152,7 +130,7 @@ class _ReviewPageState extends State<ReviewPage> {
             ),
             child: Center(
               child: AppIcon(
-                widget.subject.isEmployer ? AppIcons.user : AppIcons.work,
+                _subject.isEmployer ? AppIcons.user : AppIcons.work,
                 color: context.accentColor,
               ),
             ),
@@ -162,18 +140,18 @@ class _ReviewPageState extends State<ReviewPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(widget.subject.title, style: context.textTheme.titleSmall),
+                Text(_subject.title, style: context.textTheme.titleSmall),
                 const SizedBox(height: AppSizes.smallGap),
                 Text(
-                  widget.subject.subtitle,
+                  _subject.subtitle,
                   style: context.textTheme.bodyMedium?.copyWith(
                     color: context.textSecondary,
                   ),
                 ),
-                if (widget.subject.date != null) ...[
+                if (_subject.date != null) ...[
                   const SizedBox(height: AppSizes.smallGap),
                   Text(
-                    widget.subject.date!.asShortDate,
+                    _subject.date!.asShortDate,
                     style: context.textTheme.labelMedium,
                   ),
                 ],
@@ -194,19 +172,19 @@ class _ReviewPageState extends State<ReviewPage> {
         _sectionTitle("Puanınız"),
         const SizedBox(height: AppSizes.spaceTiny),
         _sectionSubtitle(
-          widget.subject.isEmployer
+          _subject.isEmployer
               ? "Çalışanla deneyiminizi nasıl değerlendirirsiniz?"
               : "Bu iş deneyiminizi nasıl değerlendirirsiniz?",
         ),
         const SizedBox(height: AppSizes.spaceMedium),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(_maxRating, (index) {
+          children: List.generate(ReviewViewModel.maxRating, (index) {
             final starIndex = index + 1;
-            final isFilled = starIndex <= _rating;
+            final isFilled = starIndex <= _viewModel.rating;
 
             return GestureDetector(
-              onTap: () => setState(() => _rating = starIndex),
+              onTap: () => _viewModel.setRating(starIndex),
               child: AnimatedContainer(
                 duration: _animation,
                 padding: const EdgeInsets.symmetric(
@@ -227,10 +205,10 @@ class _ReviewPageState extends State<ReviewPage> {
             duration: _animation,
             child: Text(
               _ratingLabel(),
-              key: ValueKey(_rating),
+              key: ValueKey(_viewModel.rating),
               style: context.textTheme.bodyLarge?.copyWith(
                 fontWeight: FontWeight.w500,
-                color: _rating > 0
+                color: _viewModel.rating > 0
                     ? AppColors.ratingStrong
                     : context.textTertiary,
               ),
@@ -242,7 +220,7 @@ class _ReviewPageState extends State<ReviewPage> {
   }
 
   String _ratingLabel() {
-    switch (_rating) {
+    switch (_viewModel.rating) {
       case 1:
         return 'Çok Kötü';
       case 2:
@@ -274,7 +252,7 @@ class _ReviewPageState extends State<ReviewPage> {
           maxLength: Review.maxCommentLength,
           style: context.textTheme.bodyLarge,
           decoration: InputDecoration(
-            hintText: widget.subject.isEmployer
+            hintText: _subject.isEmployer
                 ? "Dakiklik, iletişim, işin kalitesi vb. hakkında..."
                 : "İş ortamı, iletişim, ödeme süreci vb. hakkında...",
             hintStyle: context.textTheme.bodyMedium?.copyWith(
@@ -315,18 +293,18 @@ class _ReviewPageState extends State<ReviewPage> {
             title: "İsmimle Yayınla",
             subtitle: "Değerlendirmen adınla birlikte görünür",
             icon: Icons.person_rounded,
-            isSelected: !_isAnonymous,
-            onTap: () => setState(() => _isAnonymous = false),
+            isSelected: !_viewModel.isAnonymous,
+            onTap: () => _viewModel.setAnonymous(false),
           ),
           const SizedBox(height: AppSizes.spaceSmall),
           _anonymousOption(
             title: "Anonim Yayınla",
             subtitle: "Adın gizlenir, puanın yine sayılır",
             icon: Icons.visibility_off_rounded,
-            isSelected: _isAnonymous,
-            onTap: () => setState(() => _isAnonymous = true),
+            isSelected: _viewModel.isAnonymous,
+            onTap: () => _viewModel.setAnonymous(true),
           ),
-          if (_isAnonymous) ...[
+          if (_viewModel.isAnonymous) ...[
             const SizedBox(height: AppSizes.spaceSmall),
             // İşin iki tarafı var; değerlendirilen kişi kimin yazdığını
             // çıkarabilir. Anonimlik üçüncü kişilere karşı; söz büyük

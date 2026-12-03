@@ -5,8 +5,10 @@ import 'package:koala/employee/features/jobs/presentation/pages/my_jobs_page.dar
 import 'package:koala/employee/features/jobs/presentation/pages/saved_jobs_page.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/saved_jobs_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/my_jobs_viewmodel.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/saved_jobs_viewmodel.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 
@@ -32,7 +34,11 @@ class _JobsPageState extends State<JobsPage>
       ),
       builder: (context, viewModel) => MyJobsPage(viewModel: viewModel),
     ),
-    const SavedJobsPage(),
+    ViewModelHost(
+      create: (context) =>
+          SavedJobsViewModel(savedJobs: context.read<SavedJobsProvider>()),
+      builder: (context, viewModel) => SavedJobsPage(viewModel: viewModel),
+    ),
   ];
 
   @override

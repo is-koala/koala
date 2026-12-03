@@ -7,6 +7,8 @@ import 'package:koala/employee/features/jobs/models/review.dart'
 import 'package:koala/employee/features/jobs/presentation/pages/review_page.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/review_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -45,7 +47,13 @@ Future<FakeApi> pumpReview(
     ChangeNotifierProvider(
       create: (_) =>
           ReviewProvider(service: ReviewService.withClient(api.client)),
-      child: ReviewPage(subject: subject),
+      child: ViewModelHost(
+        create: (context) => ReviewViewModel(
+          subject: subject,
+          reviews: context.read<ReviewProvider>(),
+        ),
+        builder: (context, viewModel) => ReviewPage(viewModel: viewModel),
+      ),
     ),
     brightness: brightness,
   );
