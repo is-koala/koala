@@ -4,11 +4,15 @@ import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/features/account/presentation/pages/blocked_users_page.dart';
 import 'package:koala/product/features/account/presentation/pages/reports_page.dart';
 import 'package:koala/product/features/account/presentation/pages/sessions_page.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/blocked_users_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/reports_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/sessions_viewmodel.dart';
 import 'package:koala/product/features/account/presentation/widgets/account_list_clearance.dart';
 import 'package:koala/product/network/session_manager.dart';
 import 'package:koala/product/widgets/blocked_users_view.dart';
 import 'package:koala/product/widgets/report_view.dart';
 import 'package:koala/product/widgets/session_view.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../../support/pump.dart';
@@ -51,14 +55,27 @@ void main() {
     ) async {
       await startSession(isEmployer: isEmployer);
 
-      await pumpInApp(tester, const SessionsPage());
+      await pumpInApp(
+        tester,
+        ViewModelHost(
+          create: (_) => SessionsViewModel(),
+          builder: (context, viewModel) => SessionsPage(viewModel: viewModel),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(
         tester.widget<SessionView>(find.byType(SessionView)).bottomPadding,
         expected,
       );
 
-      await pumpInApp(tester, const BlockedUsersPage());
+      await pumpInApp(
+        tester,
+        ViewModelHost(
+          create: (_) => BlockedUsersViewModel(),
+          builder: (context, viewModel) =>
+              BlockedUsersPage(viewModel: viewModel),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(
         tester
@@ -67,7 +84,13 @@ void main() {
         expected,
       );
 
-      await pumpInApp(tester, const ReportsPage());
+      await pumpInApp(
+        tester,
+        ViewModelHost(
+          create: (_) => ReportsViewModel(),
+          builder: (context, viewModel) => ReportsPage(viewModel: viewModel),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(
         tester.widget<ReportView>(find.byType(ReportView)).bottomPadding,

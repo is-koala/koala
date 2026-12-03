@@ -8,8 +8,8 @@ import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/extensions/date_extensions.dart';
 import 'package:koala/product/features/account/account_routes.dart';
 import 'package:koala/product/models/user_session.dart';
-import 'package:koala/product/network/api_exception.dart';
-import 'package:koala/product/services/session_service.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/sessions_viewmodel.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/confirm_dialog.dart';
 import 'package:koala/product/widgets/app_toast.dart';
@@ -21,109 +21,49 @@ import 'package:koala/product/widgets/status_badge.dart';
 class SessionView extends StatefulWidget {
   const SessionView({
     super.key,
+    required this.viewModel,
     this.bottomPadding = AppSizes.space,
-    this.service,
   });
+
+  final SessionsViewModel viewModel;
 
   /// İşveren tarafında navbar'ın altında kalmasın diye büyütülüyor.
   final double bottomPadding;
-
-  final SessionService? service;
 
   @override
   State<SessionView> createState() => _SessionViewState();
 }
 
 class _SessionViewState extends State<SessionView> {
-  late final SessionService _service = widget.service ?? SessionService();
-
-  List<UserSession> _sessions = const [];
-  bool _isLoading = true;
-  bool _isWorking = false;
-  String? _errorMessage;
-
-  /// Sunucu oturum ayrıntısını veriyor mu. Eski sunucu `404` döndürüyor; ilk
-  /// `404`'ten sonra satırlar dokunulmaz olur, yoksa her dokunuş bozuk düğme
-  /// gibi görünürdü.
-  bool _detailAvailable = true;
-
-  /// Aynı satıra ikinci dokunuş beklemiyor.
-  String? _openingId;
+  SessionsViewModel get _viewModel => widget.viewModel;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _viewModel.load();
   }
 
-  Iterable<UserSession> get _others =>
-      _sessions.where((session) => !session.isCurrent);
-
-  Future<void> _load({bool silent = false}) async {
-    if (!silent) setState(() => _isLoading = true);
-
-    try {
-      final sessions = await _service.fetchSessions();
-      if (!mounted) return;
-      setState(() {
-        _sessions = sessions;
-        _errorMessage = null;
-      });
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      setState(() => _errorMessage = error.message);
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  /// Kapatma çağrılarının ortak gövdesi. Liste yeniden çekiliyor: kapatılan
-  /// oturum başkasını da düşürmüş olabilir.
   Future<void> _run(
-    Future<void> Function() call, {
+    Future<Result<void>?> Function() call, {
     required String successMessage,
   }) async {
-    if (_isWorking) return;
-    setState(() => _isWorking = true);
-
-    try {
-      await call();
-      await _load(silent: true);
-      if (mounted) AppToast.success(context, successMessage);
-    } on ApiException catch (error) {
-      if (mounted) AppToast.error(context, error.message);
-    } finally {
-      if (mounted) setState(() => _isWorking = false);
+    final result = await call();
+    if (result == null || !mounted) return;
+    switch (result) {
+      case Ok():
+        AppToast.success(context, successMessage);
+      case Failure(:final error):
+        AppToast.error(context, error.message);
     }
   }
 
-  /// Ayrıntıyı çekip sayfayı açar. Eski sunucunun `404`'ü burada sessizce
-  /// yutuluyor; liste yenilenip oturum hâlâ duruyorsa uç yok sayılıyor.
   Future<void> _openDetail(UserSession session) async {
-    if (_openingId != null || !_detailAvailable) return;
-    setState(() => _openingId = session.id);
-
-    try {
-      final detail = await _service.fetchDetail(session.id);
-      if (!mounted) return;
-      final revoked = await context.push<bool>(
-        AccountRoutes.sessionDetail,
-        extra: detail,
-      );
-      if (revoked == true && mounted) await _load(silent: true);
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      if (error.type == ApiErrorType.notFound) {
-        await _load(silent: true);
-        if (!mounted) return;
-        final stillListed = _sessions.any((row) => row.id == session.id);
-        if (stillListed) setState(() => _detailAvailable = false);
-        return;
-      }
-      AppToast.error(context, error.message);
-    } finally {
-      if (mounted) setState(() => _openingId = null);
-    }
+    final error = await _viewModel.openDetail(
+      session,
+      (detail) =>
+          context.push<bool>(AccountRoutes.sessionDetail, extra: detail),
+    );
+    if (error != null && mounted) AppToast.error(context, error);
   }
 
   Future<void> _revoke(UserSession session) async {
@@ -139,7 +79,7 @@ class _SessionViewState extends State<SessionView> {
     if (confirmed != true) return;
 
     await _run(
-      () => _service.revoke(session.id),
+      () => _viewModel.revoke(session),
       successMessage: 'Oturum kapatıldı',
     );
   }
@@ -157,30 +97,33 @@ class _SessionViewState extends State<SessionView> {
     if (confirmed != true) return;
 
     await _run(
-      _service.revokeOthers,
+      _viewModel.revokeOthers,
       successMessage: 'Diğer oturumlar kapatıldı',
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        ?_revokeOthersBar(),
-        Expanded(child: _body()),
-      ],
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => Column(
+        children: [
+          ?_revokeOthersBar(),
+          Expanded(child: _body()),
+        ],
+      ),
     );
   }
 
   Widget? _revokeOthersBar() {
-    if (_others.isEmpty) return null;
+    if (_viewModel.others.isEmpty) return null;
 
     return Align(
       alignment: Alignment.centerRight,
       child: Padding(
         padding: AppPadding.horizontalSmall,
         child: TextButton(
-          onPressed: _isWorking ? null : _revokeOthers,
+          onPressed: _viewModel.isWorking ? null : _revokeOthers,
           child: Text(
             'Diğer Cihazlardan Çık',
             style: context.textTheme.bodySmall?.copyWith(
@@ -194,22 +137,25 @@ class _SessionViewState extends State<SessionView> {
   }
 
   Widget _body() {
-    if (_isLoading && _sessions.isEmpty) {
+    if (_viewModel.isLoading && _viewModel.sessions.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (_sessions.isEmpty && _errorMessage != null) {
+    if (_viewModel.sessions.isEmpty && _viewModel.errorMessage != null) {
       return EmptyState(
         icon: AppIcons.alert,
         title: 'Oturumlar açılamadı',
-        description: _errorMessage!,
-        action: TextButton(onPressed: _load, child: const Text('Tekrar Dene')),
+        description: _viewModel.errorMessage!,
+        action: TextButton(
+          onPressed: _viewModel.load,
+          child: const Text('Tekrar Dene'),
+        ),
       );
     }
 
     return RefreshIndicator(
-      onRefresh: () => _load(silent: true),
-      child: _sessions.isEmpty
+      onRefresh: () => _viewModel.load(silent: true),
+      child: _viewModel.sessions.isEmpty
           ? const EmptyState(
               icon: AppIcons.mobile,
               title: 'Açık oturum yok',
@@ -220,14 +166,15 @@ class _SessionViewState extends State<SessionView> {
                 top: AppSizes.spaceSmall,
                 bottom: widget.bottomPadding,
               ),
-              itemCount: _sessions.length,
-              itemBuilder: (context, index) => _tile(_sessions[index]),
+              itemCount: _viewModel.sessions.length,
+              itemBuilder: (context, index) =>
+                  _tile(_viewModel.sessions[index]),
             ),
     );
   }
 
   Widget _tile(UserSession session) {
-    final canOpen = _detailAvailable && _openingId == null;
+    final canOpen = _viewModel.canOpenDetail;
 
     return Container(
       key: ValueKey('session-${session.id}'),
@@ -252,7 +199,9 @@ class _SessionViewState extends State<SessionView> {
               // Kendi oturumunu kapatmak çıkış demek; o iş "Çıkış Yap"ın.
               if (!session.isCurrent)
                 IconButton(
-                  onPressed: _isWorking ? null : () => _revoke(session),
+                  onPressed: _viewModel.isWorking
+                      ? null
+                      : () => _revoke(session),
                   icon: const AppIcon(
                     AppIcons.logout,
                     color: AppColors.danger,
@@ -260,7 +209,7 @@ class _SessionViewState extends State<SessionView> {
                   ),
                 ),
               // Ok yalnız ayrıntı açılabiliyorsa.
-              if (_detailAvailable)
+              if (_viewModel.detailAvailable)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSizes.space),
                   child: AppIcon(

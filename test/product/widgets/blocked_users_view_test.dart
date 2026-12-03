@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/blocked_users_viewmodel.dart';
 import 'package:koala/product/services/user_block_service.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/product/widgets/blocked_users_view.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 
@@ -32,7 +34,12 @@ Future<FakeApi> pumpBlocks(
 
   await pumpInApp(
     tester,
-    BlockedUsersView(service: UserBlockService.withClient(api.client)),
+    ViewModelHost(
+      create: (_) => BlockedUsersViewModel(
+        service: UserBlockService.withClient(api.client),
+      ),
+      builder: (context, viewModel) => BlockedUsersView(viewModel: viewModel),
+    ),
     brightness: brightness,
   );
   await tester.pumpAndSettle();
@@ -101,7 +108,13 @@ void main() {
 
       await pumpInApp(
         tester,
-        BlockedUsersView(service: UserBlockService.withClient(api.client)),
+        ViewModelHost(
+          create: (_) => BlockedUsersViewModel(
+            service: UserBlockService.withClient(api.client),
+          ),
+          builder: (context, viewModel) =>
+              BlockedUsersView(viewModel: viewModel),
+        ),
       );
       await tester.pumpAndSettle();
 

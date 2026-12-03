@@ -80,12 +80,12 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `account_deletion_page.dart` | 39 | sırada |  |
 | `account_info_page.dart` | 305 | sırada | PageModel var |
 | `address_page.dart` | 52 | sırada |  |
-| `blocked_users_page.dart` | 21 | sırada |  |
+| `blocked_users_page.dart` | 21 | bitti | `BlockedUsersViewModel` → `BlockedUsersView` |
 | `change_password_page.dart` | 92 | sırada | PageModel var |
 | `notification_preferences_page.dart` | 153 | sırada | PageModel var |
-| `reports_page.dart` | 19 | sırada |  |
+| `reports_page.dart` | 19 | bitti | `ReportsViewModel` → `ReportView` |
 | `session_detail_page.dart` | 289 | sırada | PageModel var |
-| `sessions_page.dart` | 25 | sırada |  |
+| `sessions_page.dart` | 25 | bitti | `SessionsViewModel` → `SessionView` |
 | `verification_code_page.dart` | 137 | sırada | PageModel var |
 | `dispute_page.dart` | 149 | sırada | PageModel var |
 | `boarding_link_page.dart` | 125 | sırada |  |

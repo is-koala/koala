@@ -13,6 +13,10 @@ import 'package:koala/product/features/account/presentation/pages/reports_page.d
 import 'package:koala/product/features/account/presentation/pages/session_detail_page.dart';
 import 'package:koala/product/features/account/presentation/pages/sessions_page.dart';
 import 'package:koala/product/features/account/presentation/pages/verification_code_page.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/blocked_users_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/reports_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/sessions_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 
 /// Hesap modülünün rotaları. Hesap kullanıcıya ait, tarafına değil; yollar
 /// `/business/` öneki taşımıyor ki iki tarafa da açık olsun.
@@ -72,7 +76,13 @@ class AccountRoutes {
       ),
       GoRoute(
         path: sessions,
-        pageBuilder: (context, state) => page(state, const SessionsPage()),
+        pageBuilder: (context, state) => page(
+          state,
+          ViewModelHost(
+            create: (context) => SessionsViewModel(),
+            builder: (context, viewModel) => SessionsPage(viewModel: viewModel),
+          ),
+        ),
       ),
       GoRoute(
         path: sessionDetail,
@@ -88,11 +98,24 @@ class AccountRoutes {
       ),
       GoRoute(
         path: reports,
-        pageBuilder: (context, state) => page(state, const ReportsPage()),
+        pageBuilder: (context, state) => page(
+          state,
+          ViewModelHost(
+            create: (context) => ReportsViewModel(),
+            builder: (context, viewModel) => ReportsPage(viewModel: viewModel),
+          ),
+        ),
       ),
       GoRoute(
         path: blockedUsers,
-        pageBuilder: (context, state) => page(state, const BlockedUsersPage()),
+        pageBuilder: (context, state) => page(
+          state,
+          ViewModelHost(
+            create: (context) => BlockedUsersViewModel(),
+            builder: (context, viewModel) =>
+                BlockedUsersPage(viewModel: viewModel),
+          ),
+        ),
       ),
       GoRoute(
         path: accountDeletion,
