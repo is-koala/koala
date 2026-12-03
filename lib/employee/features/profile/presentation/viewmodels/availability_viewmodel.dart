@@ -1,0 +1,141 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
+import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/presentation/widgets/availability_exception_sheet.dart';
+import 'package:koala/product/models/availability_day.dart';
+import 'package:koala/product/models/availability_exception.dart';
+import 'package:koala/product/models/availability_slot.dart';
+
+/// Müsaitliğim: haftalık şablon ve tarih istisnaları. Taslak [AvailabilityProvider]'da;
+/// profil sekmesi aynı kaydı okuyor.
+///
+/// Düzenleme yalnız kayıt bu kullanıcı için yüklüyse açık. Seçiciler açıkken
+/// oturum değişebilir; ekran düzenlemeye başlarken [editableUserId]'yi alır,
+/// sonuçta aynı kullanıcıyla geri verir.
+class AvailabilityViewModel extends ChangeNotifier {
+  AvailabilityViewModel({required this._users, required this._availability}) {
+    _users.addListener(notifyListeners);
+    _availability.addListener(notifyListeners);
+  }
+
+  final UserProvider _users;
+  final AvailabilityProvider _availability;
+
+  String? get _userId => _users.user?.id;
+
+  /// Kayıt bu kullanıcı için yüklüyse kullanıcı kimliği, değilse `null`.
+  String? get editableUserId {
+    final userId = _userId;
+    if (userId == null) return null;
+    return _availability.isLoadedFor(userId) ? userId : null;
+  }
+
+  bool get isInitialized => editableUserId != null;
+
+  /// Yükleme durduysa nedeni.
+  String? get initializationError =>
+      _users.user == null ? _users.errorMessage : _availability.errorMessage;
+
+  bool get isSaving => _availability.isSaving;
+
+  /// Son kaydın hatası.
+  String? get errorMessage => _availability.errorMessage;
+
+  List<AvailabilitySlot> slotsForDay(AvailabilityDay day) =>
+      _availability.slotsForDay(day);
+
+  List<AvailabilityException> get exceptions =>
+      _availability.availability?.exceptions ?? const [];
+
+  /// Profil gelmezse ekrana gösterilecek hata.
+  Future<String?> ensureLoaded() async {
+    if (_users.user == null) await _users.load();
+    final userId = _userId;
+    if (userId == null) {
+      return _users.errorMessage ?? 'Profil bilgisi alınamadı.';
+    }
+    if (!_availability.isLoadedFor(userId)) await _availability.load(userId);
+    return null;
+  }
+
+  Future<void> reload() async {
+    final userId = _userId;
+    if (userId == null) {
+      await ensureLoaded();
+      return;
+    }
+    await _availability.load(userId, silent: true);
+  }
+
+  /// Aralık geçersizse hata metni; oturum değiştiyse sessizce `null`.
+  String? addSlot(
+    String userId,
+    AvailabilityDay day, {
+    required TimeOfDay start,
+    required TimeOfDay end,
+  }) {
+    if (editableUserId != userId) return null;
+    final slot = AvailabilitySlot(
+      day: day,
+      startTime: _asApiTime(start),
+      endTime: _asApiTime(end),
+    );
+    if (slot.startMinutes >= slot.endMinutes) {
+      return 'Bitiş saati başlangıç saatinden sonra olmalı.';
+    }
+    _availability.replaceDaySlots(userId, day, [...slotsForDay(day), slot]);
+    return null;
+  }
+
+  void removeSlot(AvailabilityDay day, int index) {
+    final userId = editableUserId;
+    if (userId == null) return;
+    final slots = slotsForDay(day);
+    if (index < 0 || index >= slots.length) return;
+    _availability.replaceDaySlots(userId, day, [...slots]..removeAt(index));
+  }
+
+  /// `null`: düzenlenemiyor, istek gitmedi.
+  Future<bool?> saveWeekly() async {
+    final userId = editableUserId;
+    if (userId == null) return null;
+    return _availability.saveWeekly(userId);
+  }
+
+  /// `null`: oturum değişti, istek gitmedi.
+  Future<bool?> saveException(
+    String userId,
+    AvailabilityExceptionInput input,
+  ) async {
+    if (editableUserId != userId) return null;
+    return _availability.saveException(
+      userId: userId,
+      date: input.date,
+      available: input.available,
+      note: input.note,
+    );
+  }
+
+  /// `null`: oturum değişti ya da kayıt sunucuda değil, istek gitmedi.
+  Future<bool?> deleteException(
+    String userId,
+    AvailabilityException exception,
+  ) async {
+    final exceptionId = exception.id;
+    if (editableUserId != userId || exceptionId == null) return null;
+    return _availability.deleteException(userId, exceptionId);
+  }
+
+  static String _asApiTime(TimeOfDay time) {
+    final hour = time.hour.toString().padLeft(2, '0');
+    final minute = time.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+
+  @override
+  void dispose() {
+    _users.removeListener(notifyListeners);
+    _availability.removeListener(notifyListeners);
+    super.dispose();
+  }
+}

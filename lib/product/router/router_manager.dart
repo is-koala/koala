@@ -74,11 +74,15 @@ import 'package:koala/employee/features/jobs/presentation/providers/timesheet_qu
 import 'package:koala/employee/features/jobs/presentation/viewmodels/work_detail_viewmodel.dart';
 import 'package:koala/employee/features/chat/presentation/viewmodels/chat_list_viewmodel.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/apply_viewmodel.dart';
+import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alerts_viewmodel.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alert_form_viewmodel.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/followed_companies_viewmodel.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/review_viewmodel.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/availability_viewmodel.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/public_profile_viewmodel.dart';
+import 'package:koala/employee/features/profile/models/public_profile_args.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
@@ -407,7 +411,17 @@ class RouterManager {
 
       GoRoute(
         path: '/availability',
-        pageBuilder: (context, state) => _page(state, const AvailabilityPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => AvailabilityViewModel(
+              users: context.read<UserProvider>(),
+              availability: context.read<AvailabilityProvider>(),
+            ),
+            builder: (context, viewModel) =>
+                AvailabilityPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
@@ -633,9 +647,16 @@ class RouterManager {
         path: EmployeeRoutes.publicProfilePattern,
         pageBuilder: (context, state) => _page(
           state,
-          PublicProfilePage.fromRoute(
-            userId: state.pathParameters['userId']!,
-            extra: state.extra,
+          ViewModelHost(
+            create: (context) => PublicProfileViewModel(
+              args: PublicProfileArgs.fromRoute(
+                userId: state.pathParameters['userId']!,
+                extra: state.extra,
+              ),
+              currentUserId: context.read<UserProvider>().user?.id,
+            ),
+            builder: (context, viewModel) =>
+                PublicProfilePage(viewModel: viewModel),
           ),
         ),
       ),

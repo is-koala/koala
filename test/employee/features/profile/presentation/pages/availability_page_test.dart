@@ -4,7 +4,9 @@ import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/pages/availability_page.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/availability_viewmodel.dart';
 import 'package:koala/product/services/availability_service.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:provider/provider.dart';
 
@@ -35,7 +37,17 @@ Future<void> pumpPage(
         ChangeNotifierProvider.value(value: userProvider),
         ChangeNotifierProvider.value(value: availabilityProvider),
       ],
-      child: MaterialApp(theme: lightTheme, home: const AvailabilityPage()),
+      child: MaterialApp(
+        theme: lightTheme,
+        home: ViewModelHost(
+          create: (context) => AvailabilityViewModel(
+            users: context.read<UserProvider>(),
+            availability: context.read<AvailabilityProvider>(),
+          ),
+          builder: (context, viewModel) =>
+              AvailabilityPage(viewModel: viewModel),
+        ),
+      ),
     ),
   );
   await tester.pump();

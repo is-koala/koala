@@ -69,10 +69,10 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `worker_boarding_scan_page.dart` | 155 | sırada | PageModel var |
 | `company_invitation_page.dart` | 136 | sırada | PageModel var |
 | `notifications_page.dart` | 21 | sırada |  |
-| `availability_page.dart` | 248 | sırada | PageModel var |
+| `availability_page.dart` | 248 | bitti | `AvailabilityViewModel` |
 | `followed_companies_page.dart` | 217 | bitti | `FollowedCompaniesViewModel` |
 | `profile_page.dart` | 581 | bitti | ProfileViewModel |
-| `public_profile_page.dart` | 285 | sırada | PageModel var |
+| `public_profile_page.dart` | 285 | bitti | `PublicProfileViewModel`; rota argümanı `PublicProfileArgs.fromRoute` |
 | `identity_chip_page.dart` | 355 | sırada | PageModel var |
 | `identity_documents_page.dart` | 291 | sırada | PageModel var |
 | `identity_verification_page.dart` | 192 | sırada | PageModel var |

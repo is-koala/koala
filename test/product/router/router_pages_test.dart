@@ -2,12 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/profile/models/public_profile_args.dart';
-import 'package:koala/employee/features/profile/presentation/pages/public_profile_page.dart';
+import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/public_profile_viewmodel.dart';
 import 'package:koala/product/features/account/account_routes.dart';
 import 'package:koala/product/features/dispute/dispute_routes.dart';
 import 'package:koala/product/router/business_routes.dart';
 import 'package:koala/product/router/employee_routes.dart';
 import 'package:koala/product/router/router_manager.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:provider/provider.dart';
 
 /// `builder:` bu sürümde sessizce `NoTransitionPage` üretiyor; her rota
 /// sayfasını açıkça vermeli.
@@ -214,12 +217,17 @@ void main() {
     tester,
   ) async {
     late BuildContext context;
+    final users = UserProvider();
+    addTearDown(users.dispose);
     await tester.pumpWidget(
-      Builder(
-        builder: (built) {
-          context = built;
-          return const SizedBox.shrink();
-        },
+      ChangeNotifierProvider.value(
+        value: users,
+        child: Builder(
+          builder: (built) {
+            context = built;
+            return const SizedBox.shrink();
+          },
+        ),
       ),
     );
 
@@ -227,7 +235,7 @@ void main() {
       RouterManager.router.configuration.routes,
     ).singleWhere((route) => route.path == EmployeeRoutes.publicProfilePattern);
 
-    PublicProfilePage pageFor(Object? extra) {
+    PublicProfileArgs argsFor(Object? extra) {
       final state = GoRouterState(
         RouterManager.router.configuration,
         uri: Uri.parse(EmployeeRoutes.publicProfile('user-9')),
@@ -238,7 +246,10 @@ void main() {
         extra: extra,
       );
       final page = route.pageBuilder!(context, state) as MaterialPage<void>;
-      return page.child as PublicProfilePage;
+      final host = page.child as ViewModelHost<PublicProfileViewModel>;
+      final viewModel = host.create(context);
+      addTearDown(viewModel.dispose);
+      return viewModel.args;
     }
 
     for (final extra in <Object?>[
@@ -247,13 +258,13 @@ void main() {
       'user-9',
       const PublicProfileArgs(userId: 'user-1', name: 'Başkası'),
     ]) {
-      final page = pageFor(extra);
-      expect(page.args.userId, 'user-9', reason: '$extra');
-      expect(page.args.name, isNull, reason: '$extra');
+      final args = argsFor(extra);
+      expect(args.userId, 'user-9', reason: '$extra');
+      expect(args.name, isNull, reason: '$extra');
     }
 
     const matching = PublicProfileArgs(userId: 'user-9', name: 'Ayşe Yılmaz');
-    expect(pageFor(matching).args, same(matching));
+    expect(argsFor(matching), same(matching));
   });
 
   test('hesap modülünün rotaları tek, /business/ kopyaları yok', () {
