@@ -81,8 +81,8 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `account_info_page.dart` | 305 | sırada | PageModel var |
 | `address_page.dart` | 52 | sırada |  |
 | `blocked_users_page.dart` | 21 | bitti | `BlockedUsersViewModel` → `BlockedUsersView` |
-| `change_password_page.dart` | 92 | sırada | PageModel var |
-| `notification_preferences_page.dart` | 153 | sırada | PageModel var |
+| `change_password_page.dart` | 92 | bitti | `ChangePasswordViewModel`; istemci doğrulaması `Failure(validation)` |
+| `notification_preferences_page.dart` | 153 | bitti | `NotificationPreferencesViewModel` |
 | `reports_page.dart` | 19 | bitti | `ReportsViewModel` → `ReportView` |
 | `session_detail_page.dart` | 289 | sırada | PageModel var |
 | `sessions_page.dart` | 25 | bitti | `SessionsViewModel` → `SessionView` |

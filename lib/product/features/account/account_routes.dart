@@ -19,6 +19,8 @@ import 'package:koala/product/features/account/presentation/viewmodels/blocked_u
 import 'package:koala/product/features/account/presentation/viewmodels/reports_viewmodel.dart';
 import 'package:koala/product/features/account/presentation/viewmodels/sessions_viewmodel.dart';
 import 'package:koala/product/features/account/presentation/viewmodels/account_deletion_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/change_password_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/notification_preferences_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 
 /// Hesap modülünün rotaları. Hesap kullanıcıya ait, tarafına değil; yollar
@@ -74,8 +76,14 @@ class AccountRoutes {
       ),
       GoRoute(
         path: changePassword,
-        pageBuilder: (context, state) =>
-            page(state, const ChangePasswordPage()),
+        pageBuilder: (context, state) => page(
+          state,
+          ViewModelHost(
+            create: (context) => ChangePasswordViewModel(),
+            builder: (context, viewModel) =>
+                ChangePasswordPage(viewModel: viewModel),
+          ),
+        ),
       ),
       GoRoute(
         path: sessions,
@@ -96,8 +104,14 @@ class AccountRoutes {
       ),
       GoRoute(
         path: notificationPreferences,
-        pageBuilder: (context, state) =>
-            page(state, const NotificationPreferencesPage()),
+        pageBuilder: (context, state) => page(
+          state,
+          ViewModelHost(
+            create: (context) => NotificationPreferencesViewModel(),
+            builder: (context, viewModel) =>
+                NotificationPreferencesPage(viewModel: viewModel),
+          ),
+        ),
       ),
       GoRoute(
         path: reports,

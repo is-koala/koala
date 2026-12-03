@@ -5,22 +5,20 @@ import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/features/account/models/notification_preference.dart';
-import 'package:koala/product/features/account/services/notification_preference_service.dart';
-import 'package:koala/product/network/api_exception.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/notification_preferences_viewmodel.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/settings_hint.dart';
 
-part 'notification_preferences_pagemodel.dart';
-
 /// Bildirim tercihleri: kategori × kanal tablosu. Her anahtar kendi başına
 /// kaydediliyor; ayrı "Kaydet" yedi kategoride neyin değiştiğini akılda tutmayı
 /// isterdi.
 class NotificationPreferencesPage extends StatefulWidget {
-  const NotificationPreferencesPage({super.key, this.service});
+  const NotificationPreferencesPage({super.key, required this.viewModel});
 
-  final NotificationPreferenceService? service;
+  final NotificationPreferencesViewModel viewModel;
 
   @override
   State<NotificationPreferencesPage> createState() =>
@@ -28,33 +26,55 @@ class NotificationPreferencesPage extends StatefulWidget {
 }
 
 class _NotificationPreferencesPageState
-    extends NotificationPreferencesPagemodel {
+    extends State<NotificationPreferencesPage> {
+  NotificationPreferencesViewModel get _viewModel => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel.load();
+  }
+
+  Future<void> toggle(NotificationPreference row) async {
+    final result = await _viewModel.toggle(row);
+    if (result case Failure(:final error) when mounted) {
+      AppToast.error(context, error.message);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.backgroundColor,
       appBar: const MyAppbar(title: 'Bildirim Tercihleri'),
-      body: _body(),
+      body: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) => _body(),
+      ),
     );
   }
 
   Widget _body() {
-    if (isLoading && groups.isEmpty) {
+    final groups = _viewModel.groups;
+    if (_viewModel.isLoading && groups.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final error = errorMessage;
+    final error = _viewModel.errorMessage;
     if (groups.isEmpty && error != null) {
       return EmptyState(
         icon: AppIcons.alert,
         title: 'Tercihler açılamadı',
         description: error,
-        action: TextButton(onPressed: load, child: const Text('Tekrar Dene')),
+        action: TextButton(
+          onPressed: _viewModel.load,
+          child: const Text('Tekrar Dene'),
+        ),
       );
     }
 
     return RefreshIndicator(
-      onRefresh: () => load(silent: true),
+      onRefresh: () => _viewModel.load(silent: true),
       child: groups.isEmpty
           ? const EmptyState(
               icon: AppIcons.notification,
@@ -117,7 +137,7 @@ class _NotificationPreferencesPageState
 
   /// Kilitli satırın anahtarı kapalı: sunucu kapatmayı reddediyor.
   Widget _channelRow(NotificationPreference row) {
-    final isBusy = isSaving(row);
+    final isBusy = _viewModel.isSaving(row);
     final canToggle = row.editable && !isBusy;
 
     return Material(
