@@ -1,3 +1,4 @@
+import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/creating_password_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/register_viewmodel.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
@@ -108,6 +109,7 @@ import 'package:koala/employee/features/auth/presentation/viewmodels/splash_view
 import 'package:koala/employee/features/auth/presentation/viewmodels/forgot_password_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/reset_password_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/login_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/company_informations_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
@@ -337,8 +339,17 @@ class RouterManager {
 
       GoRoute(
         path: RegistrationRoutes.companyInformations,
-        pageBuilder: (context, state) =>
-            _page(state, const CompanyInformationsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => CompanyInformationsViewModel(
+              users: context.read<UserProvider>(),
+              companies: context.read<BCompanyProvider>(),
+            ),
+            builder: (context, viewModel) =>
+                CompanyInformationsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(

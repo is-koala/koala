@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
-import 'package:koala/employee/features/auth/presentation/pages/company_informations_page.dart';
 import 'package:koala/employee/features/auth/presentation/pages/employer_type_page.dart';
 import 'package:koala/employee/features/auth/presentation/registration_routes.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
@@ -23,6 +22,7 @@ import '../../../../../support/fake_api.dart';
 import '../../../../../support/finders.dart';
 import '../../../../../support/identity_gate_test_support.dart';
 import '../../../../../support/keyboard.dart';
+import '../../../../../support/company_informations_host.dart';
 
 const _companyResponse = {
   'success': true,
@@ -155,8 +155,8 @@ void main() {
 
   /// Harita ekranını atlayıp doğrudan kaydedilebilir bir şirket formu:
   /// adres haritada onaylanmış gibi hazır veriliyor.
-  CompanyInformationsPage companyPage({VoidCallback? onSaved}) {
-    return CompanyInformationsPage(
+  Widget companyPage({VoidCallback? onSaved}) {
+    return companyInformationsHost(
       service: BCompanyService.withClient(server.api.client),
       initialAddress: const ConfirmedAddress(
         country: ReferenceLocation(id: 'country-1', name: 'TÜRKİYE'),
@@ -181,7 +181,7 @@ void main() {
   Future<GoRouter> pumpRegistrationFlow(
     WidgetTester tester, {
     String initialLocation = RegistrationRoutes.employerType,
-    CompanyInformationsPage Function()? companyPageBuilder,
+    Widget Function()? companyPageBuilder,
   }) async {
     userProvider = UserProvider(
       userService: UserService.withClient(server.api.client),
@@ -208,7 +208,7 @@ void main() {
             key: state.pageKey,
             child:
                 companyPageBuilder?.call() ??
-                CompanyInformationsPage(
+                companyInformationsHost(
                   service: BCompanyService.withClient(server.api.client),
                 ),
           ),

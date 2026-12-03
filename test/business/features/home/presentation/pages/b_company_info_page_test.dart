@@ -7,7 +7,6 @@ import 'package:koala/business/features/home/presentation/pages/b_company_addres
 import 'package:koala/business/features/home/presentation/pages/b_company_info_page.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
-import 'package:koala/employee/features/auth/presentation/pages/company_informations_page.dart';
 import 'package:koala/employee/features/auth/presentation/registration_routes.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
@@ -28,6 +27,7 @@ import '../../../../../support/fake_maps_availability.dart';
 import '../../../../../support/identity_gate_test_support.dart';
 import '../../../../../support/keyboard.dart';
 import '../../../../../support/finders.dart';
+import '../../../../../support/company_informations_host.dart';
 
 const _companyJson = {
   'id': 'company_1',
@@ -218,7 +218,7 @@ Future<_Server> _pumpCompanyInfo(
           key: state.pageKey,
           // Gerçek form; adres haritada onaylanmış gibi hazır ki kayıt tek
           // ekranda bitsin.
-          child: CompanyInformationsPage(
+          child: companyInformationsHost(
             service: BCompanyService.withClient(server.api.client),
             initialAddress: const ConfirmedAddress(
               country: ReferenceLocation(id: 'country-1', name: 'TÜRKİYE'),
