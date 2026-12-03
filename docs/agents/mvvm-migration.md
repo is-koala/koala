@@ -20,7 +20,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_company_info_page.dart` | 662 | bitti | BCompanyInfoViewModel |
 | `b_create_page.dart` | 773 | bitti | BCreateViewModel |
 | `b_home_page.dart` | 934 | bitti | BHomeViewModel |
-| `b_job_detail_page.dart` | 1728 | sırada | PageModel var |
+| `b_job_detail_page.dart` | 1728 | bitti | BJobDetailViewModel |
 | `b_job_templates_page.dart` | 193 | bitti | BJobTemplatesViewModel |
 | `b_notifications_page.dart` | 22 | bitti | ortak `NotificationsViewModel` → `NotificationView` |
 | `b_payment_result_page.dart` | 138 | bitti | BPaymentResultViewModel |

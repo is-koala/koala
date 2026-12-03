@@ -125,6 +125,7 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_company_c
 import 'package:koala/business/features/home/presentation/viewmodels/b_company_gallery_viewmodel.dart';
 import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_editor_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_job_detail_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_create_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_home_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_posts_viewmodel.dart';
@@ -848,7 +849,14 @@ class RouterManager {
         path: '/business/job-detail',
         pageBuilder: (context, state) {
           final jobId = state.extra as String;
-          return _page(state, BJobDetailPage(jobId: jobId));
+          return _page(
+            state,
+            ViewModelHost(
+              create: (context) => bJobDetailViewModel(context, jobId: jobId),
+              builder: (context, viewModel) =>
+                  BJobDetailPage(viewModel: viewModel),
+            ),
+          );
         },
       ),
 

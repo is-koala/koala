@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_job_detail_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_job_detail_page.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
@@ -312,19 +315,33 @@ pumpPage(
         ),
       ),
     ],
-    child: BJobDetailPage(
-      jobId: 'job-1',
-      jobService: JobService.withClient(detailApi.client),
-      employerJobService: EmployerJobService.withClient(employerApi.client),
-      assignmentService: AssignmentService.withClient(assignmentApi.client),
-      paymentService: BPaymentService.withClient(paymentApi.client),
-      paymentBrowser: browser,
-      galleryProvider: JobGalleryProvider(
-        service: JobGalleryService.withClient(galleryApi.client),
+    child: ViewModelHost(
+      create: (context) => BJobDetailViewModel(
+        jobId: 'job-1',
+        jobs: context.read<BJobsProvider>(),
+        companies: context.read<BCompanyProvider>(),
+        users: context.read<UserProvider>(),
+        templates:
+            Provider.of<BJobTemplatesProvider?>(context, listen: false) ??
+            BJobTemplatesProvider(),
+        reviews:
+            Provider.of<ReviewProvider?>(context, listen: false) ??
+            ReviewProvider(),
+        jobService: JobService.withClient(detailApi.client),
+        employerJobService: EmployerJobService.withClient(employerApi.client),
+        assignmentService: AssignmentService.withClient(assignmentApi.client),
+        paymentService: BPaymentService.withClient(paymentApi.client),
+        paymentBrowser: browser,
+        chatService: ChatService.withClient(chatApi.client),
+        transportService: TransportService.withClient(transportApi.client),
       ),
-      chatService: ChatService.withClient(chatApi.client),
-      transportService: TransportService.withClient(transportApi.client),
-      openExternalUrl: openExternalUrl,
+      builder: (context, viewModel) => BJobDetailPage(
+        viewModel: viewModel,
+        galleryProvider: JobGalleryProvider(
+          service: JobGalleryService.withClient(galleryApi.client),
+        ),
+        openExternalUrl: openExternalUrl,
+      ),
     ),
   );
   if (extraRoutes.isEmpty) {

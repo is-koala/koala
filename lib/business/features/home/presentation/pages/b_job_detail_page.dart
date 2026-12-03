@@ -3,45 +3,31 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/employee/features/chat/models/messaging_availability.dart';
 import 'package:koala/product/router/business_routes.dart';
 import 'package:koala/product/widgets/messaging_gate_note.dart';
-import 'package:koala/employee/features/chat/services/chat_service.dart';
-import 'package:koala/business/core/load_result.dart';
 import 'package:koala/business/features/home/models/b_job_post.dart';
-import 'package:koala/business/features/home/models/b_payment_attempt.dart';
 import 'package:koala/business/features/home/models/b_pricing_breakdown.dart';
 import 'package:koala/business/features/home/models/job_applicant.dart';
 import 'package:koala/business/features/home/models/worker_identity.dart';
-import 'package:koala/business/features/home/models/worker_identity_error_codes.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_job_gallery_section.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_talent_pool_button.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_payment_attempts_section.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_pricing_breakdown_card.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_worker_identity_card.dart';
-import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/business/features/transport/models/transport_plan_draft.dart';
 import 'package:koala/business/features/transport/presentation/pages/b_transport_plan_page.dart';
 import 'package:koala/business/features/transport/presentation/widgets/b_transport_add_button.dart';
 import 'package:koala/business/features/transport/presentation/widgets/b_transport_plan_summary.dart';
-import 'package:koala/business/features/home/services/b_payment_browser.dart';
-import 'package:koala/business/features/home/services/b_payment_service.dart';
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/home/models/job_detail.dart';
-import 'package:koala/employee/features/home/services/job_service.dart';
 import 'package:koala/employee/features/jobs/models/assignment.dart';
 import 'package:koala/employee/features/jobs/models/cancellation.dart';
 import 'package:koala/employee/features/jobs/models/dispute.dart';
 import 'package:koala/employee/features/jobs/models/job_application.dart';
 import 'package:koala/employee/features/jobs/models/review.dart';
 import 'package:koala/employee/features/jobs/models/work_session.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/widgets/review_state_row.dart';
-import 'package:koala/employee/features/jobs/services/assignment_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icon_data.dart';
@@ -57,9 +43,7 @@ import 'package:koala/product/formatters/turkish_money_formatter.dart';
 import 'package:koala/product/models/gallery_image.dart';
 import 'package:koala/product/features/dispute/dispute_routes.dart';
 import 'package:koala/product/features/dispute/presentation/widgets/dispute_summary_card.dart';
-import 'package:koala/product/features/transport/models/transport_error_codes.dart';
 import 'package:koala/product/features/transport/models/transport_plan.dart';
-import 'package:koala/product/features/transport/services/transport_service.dart';
 import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/providers/job_gallery_provider.dart';
 import 'package:koala/product/widgets/app_icon.dart';
@@ -68,38 +52,22 @@ import 'package:koala/product/widgets/confirm_dialog.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
 import 'package:koala/product/widgets/reason_dialog.dart';
-import 'package:provider/provider.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_job_detail_viewmodel.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-part 'b_job_detail_pagemodel.dart';
 
 /// İşverenin ilan detayı ve başvurular: ilan `GET /jobs/{id}`'den, başvurular
 /// [BJobsProvider]'dan.
 class BJobDetailPage extends StatefulWidget {
   const BJobDetailPage({
     super.key,
-    required this.jobId,
-    this.jobService,
-    this.employerJobService,
-    this.assignmentService,
-    this.paymentService,
-    this.paymentBrowser,
+    required this.viewModel,
     this.galleryProvider,
-    this.chatService,
-    this.transportService,
     this.openExternalUrl,
   });
 
-  final String jobId;
-  final JobService? jobService;
-  final EmployerJobService? employerJobService;
-  final AssignmentService? assignmentService;
-  final BPaymentService? paymentService;
-  final BPaymentBrowser? paymentBrowser;
-  final JobGalleryProvider? galleryProvider;
+  final BJobDetailViewModel viewModel;
 
-  final ChatService? chatService;
-  final TransportService? transportService;
+  final JobGalleryProvider? galleryProvider;
 
   /// Testler sahte açıcı geçiyor; verilmezse `url_launcher`.
   final Future<bool> Function(Uri url)? openExternalUrl;
@@ -108,12 +76,429 @@ class BJobDetailPage extends StatefulWidget {
   State<BJobDetailPage> createState() => _BJobDetailPageState();
 }
 
-class _BJobDetailPageState extends BJobDetailPageModel {
+class _BJobDetailPageState extends State<BJobDetailPage> {
+  static const double _tintAlpha = 0.12;
+
+  static const double _detailLabelWidth = 80;
+
+  static const double _applicantAvatar = 48;
+
+  static const double _workerAvatar = 56;
+
+  /// Varsayılan 4 bu boyutta dolu daire gibi görünüyor.
+  static const double _spinnerStroke = 2;
+
+  static const double _multilineHeight = 1.4;
+
+  BJobDetailViewModel get _viewModel => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_viewModel.start());
+    });
+  }
+
+  void _showOutcome(JobDetailOutcome outcome) {
+    if (!mounted) return;
+    if (outcome.succeeded) {
+      AppToast.success(context, outcome.message);
+    } else {
+      AppToast.error(context, outcome.message);
+    }
+  }
+
+  // ------------------------------------------------------------- Ulaşım
+
+  Future<void> _editTransportPlan() async {
+    final current = _viewModel.transportPlan;
+    final saved = await context.push<TransportPlan>(
+      BusinessRoutes.transportPlan,
+      extra: BTransportPlanArgs(
+        jobId: _viewModel.jobId,
+        initial: current == null ? null : TransportPlanDraft.fromPlan(current),
+        original: current,
+        jobStart: _viewModel.detail?.startDateTime,
+      ),
+    );
+    if (saved == null || !mounted) return;
+    _viewModel.setTransportPlan(saved);
+  }
+
+  void _openShuttleBoardings(ShuttleDraft shuttle) {
+    final shuttleId = shuttle.id;
+    if (shuttleId == null) return;
+    unawaited(
+      context.push(
+        BusinessRoutes.shuttleBoardingsLocation(shuttleId, name: shuttle.name),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ Atama
+
+  /// Ekran toast'ları kendisi gösterir; sonraki yüklemede sunucunun
+  /// `myReview`'u esas.
+  Future<void> _reviewWorker(Assignment assignment) async {
+    if (!_viewModel.canReviewWorker(assignment)) return;
+    await context.push('/review', extra: ReviewSubject.forWorker(assignment));
+  }
+
+  Future<void> _requestPayment() async {
+    final assignment = _viewModel.assignment;
+    if (assignment == null ||
+        !assignment.needsEmployerPayment ||
+        _viewModel.isStartingPayment ||
+        !_viewModel.canStartPayment) {
+      return;
+    }
+    final generation = _viewModel.assignmentGeneration;
+
+    final breakdown = assignment.pricing;
+    if (breakdown == null) {
+      AppToast.error(context, 'Atamanın fiyat dökümü alınamadı.');
+      return;
+    }
+
+    await _viewModel.whileStartingPayment(() async {
+      try {
+        final confirmed = await _confirmPayment(breakdown);
+        if (confirmed != true ||
+            !mounted ||
+            !_viewModel.isStillCurrent(
+              assignment.id,
+              generation,
+              (current) =>
+                  current.needsEmployerPayment && _viewModel.canStartPayment,
+            )) {
+          return;
+        }
+
+        await _viewModel.openPaymentPage(_viewModel.assignment!);
+        if (!mounted) return;
+        context.go(
+          Uri(
+            path: '/payment-result',
+            queryParameters: {'assignmentId': assignment.id},
+          ).toString(),
+        );
+      } on ApiException catch (error) {
+        if (!mounted) return;
+        AppToast.error(context, error.message);
+        // İşverenin adresi yoksa ödeme başlamıyor ve sunucunun mesajı ne
+        // yapılacağını söylemiyor; kullanıcı adres ekranına götürülür.
+        if (AddressRequiredErrorCodes.matches(error)) {
+          await AccountNavigation.openAddress(context);
+        }
+      }
+    });
+  }
+
+  /// Atamayı iptal eder. Önce kesinti önizlemesi çekilir: para kaybettiren
+  /// karar bilmeden verilmemeli. Önizleme alınamazsa kutu kuralı kelimeyle
+  /// anlatır.
+  Future<void> _cancelAssignment() async {
+    final assignment = _viewModel.assignment;
+    if (assignment == null ||
+        _viewModel.isRunningAssignmentAction ||
+        !_viewModel.canCompleteAssignment(assignment)) {
+      return;
+    }
+    final generation = _viewModel.assignmentGeneration;
+
+    final preview = await _viewModel.fetchCancellationPreview(assignment);
+    if (!mounted ||
+        !_viewModel.isStillCurrent(
+          assignment.id,
+          generation,
+          _viewModel.canCompleteAssignment,
+        )) {
+      return;
+    }
+
+    if (preview != null && !preview.cancellableNow) {
+      AppToast.error(context, 'Bu iş artık iptal edilemez');
+      await _viewModel.loadAssignment();
+      return;
+    }
+
+    final reason = await ReasonDialog.show(
+      context,
+      title: 'İşi iptal et',
+      description: _cancellationDescription(preview),
+      fieldLabel: 'İptal gerekçen',
+      confirmLabel: 'İptal Et',
+    );
+    if (reason == null || !mounted) return;
+
+    await _viewModel.cancelAssignment(
+      assignmentId: assignment.id,
+      generation: generation,
+      reason: reason,
+      onOutcome: _showOutcome,
+    );
+  }
+
+  /// Tutar bağlayıcı değil: kutu açıkken cezasız pencere kapanabilir, sunucu
+  /// yeniden hesaplar.
+  String _cancellationDescription(CancellationPreview? preview) {
+    const opening = 'İş iptal edilecek ve geri alınamayacak.';
+    if (preview == null) {
+      return '$opening\n\nİşin başlamasına yeterli süre varsa kesinti '
+          'uygulanmaz; süre daraldıysa geç iptal ücreti kesilir, iş '
+          'başladıysa iade yapılmaz. Uygulanan tutarı iptalden sonra '
+          'göreceksin.';
+    }
+
+    if (!preview.hasFee) {
+      return '$opening\n\nŞu an iptal edersen kesinti uygulanmaz, ücretin '
+          'tamamı (${TurkishMoneyFormatter.format(preview.refundAmount, 'TRY')}) iade edilir. '
+          'Tutar iptal anında yeniden hesaplanır.';
+    }
+
+    final started = preview.hasStarted
+        ? ' İş başladığı için iade yapılmıyor.'
+        : '';
+
+    return '$opening\n\nŞu an iptal edersen %${preview.feePercent} kesinti '
+        'uygulanır: ${TurkishMoneyFormatter.format(preview.feeAmount, 'TRY')} kesilir, '
+        '${TurkishMoneyFormatter.format(preview.refundAmount, 'TRY')} iade edilir.$started '
+        'Tutar iptal anında yeniden hesaplanır.';
+  }
+
+  /// Dönünce durum tazelenir; karar bu arada verilmiş olabilir.
+  Future<void> _openDisputeScreen(Dispute dispute) =>
+      _openDisputeScreenFor(dispute.assignmentId);
+
+  Future<void> _openDisputeScreenFor(String assignmentId) async {
+    await context.push(DisputeRoutes.location(assignmentId));
+    if (!mounted) return;
+    unawaited(_viewModel.loadDisputes(assignmentId));
+  }
+
+  /// Uyuşmazlık açar; yalnız para emanetteyken, parayı dondurur.
+  Future<void> _openDispute() async {
+    final assignment = _viewModel.assignment;
+    if (assignment == null || !_viewModel.canOpenDisputeFor(assignment)) {
+      return;
+    }
+    final generation = _viewModel.assignmentGeneration;
+
+    final reason = await ReasonDialog.show(
+      context,
+      title: 'Sorun bildir',
+      description:
+          'Bu işle ilgili bir sorun bildireceksin. Emanetteki ücret, Koala '
+          'konuyu inceleyip sonuçlandırana kadar dondurulur; çalışana ödeme '
+          'yapılmaz ve iş kendiliğinden tamamlanmaz.',
+      fieldLabel: 'Yaşadığın sorun',
+      confirmLabel: 'Bildir',
+      isDestructive: false,
+    );
+    if (reason == null || !mounted) return;
+
+    final opened = await _viewModel.openDispute(
+      assignmentId: assignment.id,
+      generation: generation,
+      reason: reason,
+      onOutcome: _showOutcome,
+    );
+
+    // Açılınca doğrudan kanıt ekleme ekranı; dosya çoğu zaman elde.
+    if (opened && mounted) await _openDisputeScreenFor(assignment.id);
+  }
+
+  // ------------------------------------------------------ Kimlik bilgileri
+
+  /// Sigorta için kimliği açar. Önce onay: sunucu her okumayı çalışana
+  /// bildiriyor.
+  Future<void> _revealWorkerIdentity(Assignment assignment) async {
+    if (_viewModel.isRevealingIdentity ||
+        !_viewModel.canRevealWorkerIdentity(assignment)) {
+      return;
+    }
+    final generation = _viewModel.assignmentGeneration;
+
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: 'Kimlik bilgilerini göster',
+      message:
+          'Görüntülemeniz kayda geçer ve çalışana bildirilir. Bilgiler '
+          'yalnızca sigorta bildirimi için gösterilir ve bir dakika sonra '
+          'gizlenir.',
+      actionLabel: 'Göster',
+      isDestructive: false,
+    );
+
+    if (confirmed != true ||
+        !mounted ||
+        !_viewModel.isStillCurrent(
+          assignment.id,
+          generation,
+          _viewModel.canRevealWorkerIdentity,
+        )) {
+      return;
+    }
+
+    final notice = await _viewModel.revealWorkerIdentity(assignment);
+    if (notice == null || !mounted) return;
+    if (notice.isError) {
+      AppToast.error(context, notice.message);
+    } else {
+      AppToast.info(context, notice.message);
+    }
+  }
+
+  Future<void> _copyIdentityNumber(WorkerIdentity identity) async {
+    await Clipboard.setData(ClipboardData(text: identity.tcIdentityNumber));
+    if (!mounted) return;
+    AppToast.success(context, 'TCKN kopyalandı');
+  }
+
+  // ------------------------------------------------------------ Şablonlar
+
+  /// İlan gelmeden çizilmez: şablon var olan ilandan çıkarılıyor.
+  Widget? _saveAsTemplateAction() {
+    if (_viewModel.detail == null) return null;
+
+    return IconButton(
+      tooltip: 'Şablon olarak kaydet',
+      icon: AppIcon(AppIcons.fileText, color: context.textPrimary),
+      onPressed: _viewModel.isSavingTemplate ? null : _saveAsTemplate,
+    );
+  }
+
+  /// Ad zorunlu olduğu için boşken onayı kapalı tutan [ReasonDialog].
+  Future<void> _saveAsTemplate() async {
+    if (_viewModel.isSavingTemplate) return;
+
+    final name = await ReasonDialog.show(
+      context,
+      title: 'Şablon olarak kaydet',
+      description:
+          'İlanın başlığı, kategorisi, ücreti ve gereksinimleri şablona '
+          'kopyalanır. Adres ve tarih kopyalanmaz; sonraki ilanda yeniden '
+          'girilir.',
+      fieldLabel: 'Şablon adı',
+      confirmLabel: 'Kaydet',
+      isDestructive: false,
+    );
+    if (name == null || !mounted) return;
+
+    final outcome = await _viewModel.saveAsTemplate(name);
+    if (outcome == null || !mounted) return;
+
+    if (outcome.succeeded) {
+      AppToast.success(
+        context,
+        outcome.message,
+        actionLabel: 'Şablonlarım',
+        // Toast sayfadan uzun yaşayabilir; ayrılmış sayfanın context'i hata
+        // verirdi.
+        onAction: () {
+          if (mounted) context.push('/business/job-templates');
+        },
+      );
+    } else {
+      AppToast.error(context, outcome.message);
+    }
+  }
+
+  /// Geri alınamaz: para çıkışa hazırlanır. Önce onay, özellikle mesai
+  /// sürerken.
+  Future<void> _completeAssignment() async {
+    final assignment = _viewModel.assignment;
+    if (assignment == null ||
+        _viewModel.isCompleting ||
+        !_viewModel.canCompleteAssignment(assignment)) {
+      return;
+    }
+    final generation = _viewModel.assignmentGeneration;
+
+    final confirmed = await _confirmCompletion(assignment);
+    if (confirmed != true || !mounted) return;
+
+    await _viewModel.completeAssignment(
+      assignmentId: assignment.id,
+      generation: generation,
+      onOutcome: _showOutcome,
+    );
+  }
+
+  /// "Ödemeye Git": kart başka çalışanınsa önce o atama seçilir. Snapshot
+  /// doğrulanmadan ödeme başlamaz; o zaman kullanıcıya söylenir.
+  Future<void> _openPaymentFor(Assignment assignment) async {
+    if (_viewModel.assignment?.id != assignment.id) {
+      await _viewModel.selectAssignment(assignment.id);
+      if (!mounted || _viewModel.assignment?.id != assignment.id) return;
+    }
+
+    if (!_viewModel.canStartPayment) {
+      AppToast.info(
+        context,
+        'Ödeme durumu doğrulanıyor; birazdan tekrar dene.',
+      );
+      return;
+    }
+
+    await _requestPayment();
+  }
+
+  Future<void> _openChat(JobApplicant applicant) {
+    return _viewModel.openChat(
+      applicant,
+      present: (conversation) async {
+        if (!mounted) return;
+        await context.push('/business/chat-detail', extra: conversation);
+      },
+      onError: (message) {
+        if (mounted) AppToast.error(context, message);
+      },
+    );
+  }
+
+  Future<void> _openCv(JobApplicant applicant) async {
+    final url = applicant.cvUrl;
+    if (url == null || url.isEmpty) return;
+
+    final open =
+        widget.openExternalUrl ??
+        (uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
+    final opened = await open(Uri.parse(url));
+    if (!mounted || opened) return;
+    AppToast.error(context, 'Özgeçmiş açılamadı');
+  }
+
+  Future<void> _approve(JobApplicant applicant) async {
+    final outcome = await _viewModel.respond(applicant, approve: true);
+    if (outcome != null) _showOutcome(outcome);
+  }
+
+  Future<void> _reject(JobApplicant applicant) async {
+    final reason = await _askRejectionReason(applicant);
+    if (reason == null || !mounted) return;
+
+    final outcome = await _viewModel.respond(
+      applicant,
+      approve: false,
+      reason: reason,
+    );
+    if (outcome == null || !mounted) return;
+    // Ret başarılı da olsa kırmızı: geri alınamayan bir karar.
+    AppToast.error(context, outcome.message);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final jobsProvider = context.watch<BJobsProvider>();
-    final post = jobsProvider.getPostByJobId(widget.jobId);
-    final company = context.watch<BCompanyProvider>().company;
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
+    final post = _viewModel.post;
 
     return Scaffold(
       backgroundColor: context.backgroundColor,
@@ -123,10 +508,10 @@ class _BJobDetailPageState extends BJobDetailPageModel {
       ),
       body: _body(
         post,
-        companyImages: company?.images ?? const [],
-        jobsError: jobsProvider.errorMessage,
-        jobsLoading: jobsProvider.isLoading,
-        jobsHaveLoaded: jobsProvider.hasLoaded,
+        companyImages: _viewModel.companyImages,
+        jobsError: _viewModel.jobsError,
+        jobsLoading: _viewModel.jobsLoading,
+        jobsHaveLoaded: _viewModel.jobsHaveLoaded,
       ),
     );
   }
@@ -138,14 +523,14 @@ class _BJobDetailPageState extends BJobDetailPageModel {
     required bool jobsLoading,
     required bool jobsHaveLoaded,
   }) {
-    if (_isLoading) {
+    if (_viewModel.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final message = _errorMessage;
+    final message = _viewModel.errorMessage;
     if (message != null) return _errorState(message);
 
-    final job = _detail;
+    final job = _viewModel.detail;
     if (job == null) {
       return Center(
         child: Text('İlan bulunamadı', style: context.textTheme.titleSmall),
@@ -176,7 +561,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
                   const SizedBox(height: AppSizes.spaceLarge),
                 ],
                 BJobGallerySection(
-                  jobId: widget.jobId,
+                  jobId: _viewModel.jobId,
                   canManage: post != null,
                   companyImages: job.company == null ? const [] : companyImages,
                   provider: widget.galleryProvider,
@@ -206,15 +591,15 @@ class _BJobDetailPageState extends BJobDetailPageModel {
 
   /// Ulaşım planı özeti (#197); yokken "plan ekle".
   List<Widget> _transportSection() {
-    if (_transportUnavailable) return const [];
-    final plan = _transportPlan;
+    if (_viewModel.transportUnavailable) return const [];
+    final plan = _viewModel.transportPlan;
     final Widget body;
-    if (_isTransportLoading) {
+    if (_viewModel.isTransportLoading) {
       body = const LinearProgressIndicator(
         key: ValueKey('b-transport-loading'),
       );
-    } else if (_transportError != null) {
-      body = _transportErrorPanel(_transportError!);
+    } else if (_viewModel.transportError != null) {
+      body = _transportErrorPanel(_viewModel.transportError!);
     } else if (plan == null) {
       body = BTransportAddButton(
         key: const ValueKey('b-transport-add'),
@@ -254,7 +639,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
           ),
           const SizedBox(width: AppSizes.spaceSmall),
           TextButton(
-            onPressed: _loadTransportPlan,
+            onPressed: _viewModel.loadTransportPlan,
             child: const Text('Tekrar dene'),
           ),
         ],
@@ -264,11 +649,11 @@ class _BJobDetailPageState extends BJobDetailPageModel {
 
   /// İş takibi: durum, mesai ve tamamlama; yalnız ataması olan ilanda.
   List<Widget> _timesheetSection() {
-    final assignment = _assignment;
+    final assignment = _viewModel.assignment;
     if (assignment == null) {
-      if (_hasLoadedAssignments &&
-          !_isAssignmentLoading &&
-          _assignmentLoadError == null) {
+      if (_viewModel.hasLoadedAssignments &&
+          !_viewModel.isAssignmentLoading &&
+          _viewModel.assignmentLoadError == null) {
         return const [];
       }
       return [
@@ -289,11 +674,11 @@ class _BJobDetailPageState extends BJobDetailPageModel {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!_isAssignmentStateVerified) ...[
+            if (!_viewModel.isAssignmentStateVerified) ...[
               _assignmentLoadStatePanel(),
               const SizedBox(height: AppSizes.spaceMedium),
             ],
-            if (_assignments.length > 1) ...[
+            if (_viewModel.assignments.length > 1) ...[
               Text('Çalışan seç', style: context.textTheme.labelMedium),
               const SizedBox(height: AppSizes.spaceTiny),
               DropdownButton<String>(
@@ -301,21 +686,33 @@ class _BJobDetailPageState extends BJobDetailPageModel {
                 value: assignment.id,
                 isExpanded: true,
                 items: [
-                  for (var index = 0; index < _assignments.length; index++)
+                  for (
+                    var index = 0;
+                    index < _viewModel.assignments.length;
+                    index++
+                  )
                     DropdownMenuItem(
-                      value: _assignments[index].id,
+                      value: _viewModel.assignments[index].id,
                       child: Text(
-                        _assignments[index].worker?.fullName.isNotEmpty == true
-                            ? _assignments[index].worker!.fullName
+                        _viewModel
+                                    .assignments[index]
+                                    .worker
+                                    ?.fullName
+                                    .isNotEmpty ==
+                                true
+                            ? _viewModel.assignments[index].worker!.fullName
                             : 'Çalışan ${index + 1}',
                       ),
                     ),
                 ],
                 onChanged:
-                    _isRunningAssignmentAction || !_isAssignmentListVerified
+                    _viewModel.isRunningAssignmentAction ||
+                        !_viewModel.isAssignmentListVerified
                     ? null
                     : (id) {
-                        if (id != null) unawaited(_selectAssignment(id));
+                        if (id != null) {
+                          unawaited(_viewModel.selectAssignment(id));
+                        }
                       },
               ),
               const SizedBox(height: AppSizes.space),
@@ -323,12 +720,12 @@ class _BJobDetailPageState extends BJobDetailPageModel {
             _assignmentStatusRow(assignment),
             const SizedBox(height: AppSizes.spaceSmall),
             _assignmentTimelineRow(assignment),
-            if (_workSessions.isNotEmpty) ...[
+            if (_viewModel.workSessions.isNotEmpty) ...[
               const SizedBox(height: AppSizes.space),
-              ..._workSessions.map(_workSessionRow),
+              ..._viewModel.workSessions.map(_workSessionRow),
               const SizedBox(height: AppSizes.spaceSmall),
               _totalWorkedRow(),
-            ] else if (_workSessionsError == null) ...[
+            ] else if (_viewModel.workSessionsError == null) ...[
               const SizedBox(height: AppSizes.spaceSmall),
               Text(
                 'Çalışan henüz mesai başlatmadı.',
@@ -338,22 +735,22 @@ class _BJobDetailPageState extends BJobDetailPageModel {
               ),
             ],
             ?_disputeEntry(),
-            if (!_isDisputeStateVerified) ...[
+            if (!_viewModel.isDisputeStateVerified) ...[
               const SizedBox(height: AppSizes.spaceMedium),
               _disputeStatePanel(assignment),
             ],
             if (assignment.needsEmployerPayment) ...[
               const SizedBox(height: AppSizes.spaceMedium),
-              if (_canStartPayment)
+              if (_viewModel.canStartPayment)
                 _paymentButton()
               else
                 _paymentPendingPanel(),
             ],
-            if (_canCompleteAssignment(assignment)) ...[
+            if (_viewModel.canCompleteAssignment(assignment)) ...[
               const SizedBox(height: AppSizes.spaceMedium),
               _completeButton(),
             ],
-            if (_canReviewWorker(assignment)) ...[
+            if (_viewModel.canReviewWorker(assignment)) ...[
               const SizedBox(height: AppSizes.spaceMedium),
               _reviewRow(assignment),
             ],
@@ -366,17 +763,19 @@ class _BJobDetailPageState extends BJobDetailPageModel {
       _sectionTitle(context, 'Ödeme Denemeleri'),
       const SizedBox(height: AppSizes.space),
       BPaymentAttemptsSection(
-        attempts: _paymentAttempts,
-        isLoading: _arePaymentAttemptsLoading,
-        errorMessage: _paymentAttemptsError,
-        onRetry: () => _loadPaymentAttempts(),
+        attempts: _viewModel.paymentAttempts,
+        isLoading: _viewModel.arePaymentAttemptsLoading,
+        errorMessage: _viewModel.paymentAttemptsError,
+        onRetry: () => _viewModel.loadPaymentAttempts(),
       ),
       const SizedBox(height: AppSizes.spaceLarge),
     ];
   }
 
   Widget _assignmentLoadStatePanel() {
-    final error = _isAssignmentLoading ? null : _assignmentSnapshotError;
+    final error = _viewModel.isAssignmentLoading
+        ? null
+        : _viewModel.assignmentSnapshotError;
     return Container(
       key: error == null
           ? const ValueKey('assignment-loading')
@@ -397,7 +796,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
           if (error != null)
             TextButton(
               key: const ValueKey('retry-assignment-load'),
-              onPressed: _loadAssignment,
+              onPressed: _viewModel.loadAssignment,
               child: const Text('Tekrar Dene'),
             ),
         ],
@@ -414,14 +813,14 @@ class _BJobDetailPageState extends BJobDetailPageModel {
         children: [
           Expanded(
             child: Text(
-              _areDisputesLoading
+              _viewModel.areDisputesLoading
                   ? 'Uyuşmazlık durumu kontrol ediliyor.'
                   : 'Uyuşmazlık durumu doğrulanamadı.',
             ),
           ),
-          if (!_areDisputesLoading)
+          if (!_viewModel.areDisputesLoading)
             TextButton(
-              onPressed: () => _loadDisputes(assignment.id),
+              onPressed: () => _viewModel.loadDisputes(assignment.id),
               child: const Text('Yenile'),
             ),
         ],
@@ -430,9 +829,9 @@ class _BJobDetailPageState extends BJobDetailPageModel {
   }
 
   Widget _paymentPendingPanel() {
-    final message = _arePaymentAttemptsLoading
+    final message = _viewModel.arePaymentAttemptsLoading
         ? 'Ödeme denemeleri kontrol ediliyor.'
-        : _paymentAttemptsError != null
+        : _viewModel.paymentAttemptsError != null
         ? 'Ödeme durumu doğrulanamadı. Yeni ödeme başlatmadan önce yenile.'
         : 'Ödeme sonucu doğrulanıyor.';
 
@@ -443,9 +842,9 @@ class _BJobDetailPageState extends BJobDetailPageModel {
       child: Row(
         children: [
           Expanded(child: Text(message)),
-          if (!_arePaymentAttemptsLoading)
+          if (!_viewModel.arePaymentAttemptsLoading)
             TextButton(
-              onPressed: () => _loadPaymentAttempts(),
+              onPressed: () => _viewModel.loadPaymentAttempts(),
               child: const Text('Yenile'),
             ),
         ],
@@ -458,13 +857,11 @@ class _BJobDetailPageState extends BJobDetailPageModel {
       width: double.infinity,
       child: ElevatedButton.icon(
         key: const ValueKey('start-payment'),
-        onPressed: _isStartingPayment ? null : _requestPayment,
-        icon: _isStartingPayment
+        onPressed: _viewModel.isStartingPayment ? null : _requestPayment,
+        icon: _viewModel.isStartingPayment
             ? const SizedBox.square(
                 dimension: AppSizes.iconSmall,
-                child: CircularProgressIndicator(
-                  strokeWidth: BJobDetailPageModel._spinnerStroke,
-                ),
+                child: CircularProgressIndicator(strokeWidth: _spinnerStroke),
               )
             : const AppIcon(AppIcons.shield, size: AppSizes.iconSmall),
         label: const Text('Güvenli Ödemeyi Tamamla'),
@@ -472,7 +869,6 @@ class _BJobDetailPageState extends BJobDetailPageModel {
     );
   }
 
-  @override
   Future<bool?> _confirmPayment(BPricingBreakdown breakdown) {
     return showDialog<bool>(
       context: context,
@@ -545,7 +941,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
       key: const ValueKey('assignment-timeline'),
       style: context.textTheme.bodySmall?.copyWith(
         color: context.textSecondary,
-        height: BJobDetailPageModel._multilineHeight,
+        height: _multilineHeight,
       ),
     );
   }
@@ -593,7 +989,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
   /// Toplam süre; açık oturum da sayılıyor, sunucunun `workHours`'ı yalnız
   /// kapanmışlardan, mesai sürerken farklı olabilir.
   Widget _totalWorkedRow() {
-    final total = _workSessions.fold<Duration>(
+    final total = _viewModel.workSessions.fold<Duration>(
       Duration.zero,
       (sum, session) => sum + session.elapsed,
     );
@@ -621,12 +1017,14 @@ class _BJobDetailPageState extends BJobDetailPageModel {
   /// Uyuşmazlık girişi: açıksa uyarı bandı, sonuçlanmışsa özet (#215).
   /// Kararlardan sonra da sonuç ve kanıtlar görülebilmeli.
   Widget? _disputeEntry() {
-    if (_disputes.isEmpty) return null;
+    if (_viewModel.disputes.isEmpty) return null;
 
-    final open = _disputes.where((dispute) => dispute.isOpen).firstOrNull;
+    final open = _viewModel.disputes
+        .where((dispute) => dispute.isOpen)
+        .firstOrNull;
     if (open != null) return _openDisputeBanner(open);
 
-    final newest = Dispute.newestFirst(_disputes).first;
+    final newest = Dispute.newestFirst(_viewModel.disputes).first;
     return Padding(
       padding: const EdgeInsets.only(top: AppSizes.spaceMedium),
       child: DisputeSummaryCard(
@@ -642,9 +1040,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
     return Padding(
       padding: const EdgeInsets.only(top: AppSizes.spaceMedium),
       child: Material(
-        color: AppColors.warning.withValues(
-          alpha: BJobDetailPageModel._tintAlpha,
-        ),
+        color: AppColors.warning.withValues(alpha: _tintAlpha),
         borderRadius: AppRadius.innerCircular,
         child: InkWell(
           key: const ValueKey('open-dispute-banner'),
@@ -700,19 +1096,19 @@ class _BJobDetailPageState extends BJobDetailPageModel {
   /// çizilmez; kart açıkken düğme yok, ikinci istek ikinci kayıt ve bildirim
   /// demek.
   List<Widget> _workerIdentitySection(Assignment assignment) {
-    final identity = _revealedIdentityFor(assignment);
+    final identity = _viewModel.revealedIdentityFor(assignment);
     if (identity != null) {
       return [
         const SizedBox(height: AppSizes.spaceMedium),
         BWorkerIdentityCard(
           identity: identity,
           onCopyIdentityNumber: () => _copyIdentityNumber(identity),
-          onHide: () => setState(_clearWorkerIdentity),
+          onHide: _viewModel.clearWorkerIdentity,
         ),
       ];
     }
 
-    if (!_canRevealWorkerIdentity(assignment)) return const [];
+    if (!_viewModel.canRevealWorkerIdentity(assignment)) return const [];
 
     return [
       const SizedBox(height: AppSizes.spaceMedium),
@@ -720,15 +1116,15 @@ class _BJobDetailPageState extends BJobDetailPageModel {
         width: double.infinity,
         child: OutlinedButton.icon(
           key: const ValueKey('reveal-worker-identity'),
-          onPressed: _isRevealingIdentity || _isRunningAssignmentAction
+          onPressed:
+              _viewModel.isRevealingIdentity ||
+                  _viewModel.isRunningAssignmentAction
               ? null
               : () => _revealWorkerIdentity(assignment),
-          icon: _isRevealingIdentity
+          icon: _viewModel.isRevealingIdentity
               ? const SizedBox.square(
                   dimension: AppSizes.iconSmall,
-                  child: CircularProgressIndicator(
-                    strokeWidth: BJobDetailPageModel._spinnerStroke,
-                  ),
+                  child: CircularProgressIndicator(strokeWidth: _spinnerStroke),
                 )
               : const AppIcon(AppIcons.eyeOpen, size: AppSizes.iconSmall),
           label: const Text('Kimlik bilgilerini göster (sigorta için)'),
@@ -740,8 +1136,8 @@ class _BJobDetailPageState extends BJobDetailPageModel {
   /// İptal iş kapanmadan; sorun bildirme para emanetteyken ve açık bildirim
   /// yokken. İkisi de sunucunun kapısı.
   List<Widget> _assignmentActions(Assignment assignment) {
-    final canCancel = _canCompleteAssignment(assignment);
-    final canDispute = _canOpenDisputeFor(assignment);
+    final canCancel = _viewModel.canCompleteAssignment(assignment);
+    final canDispute = _viewModel.canOpenDisputeFor(assignment);
 
     if (!canCancel && !canDispute) return const [];
 
@@ -752,14 +1148,16 @@ class _BJobDetailPageState extends BJobDetailPageModel {
           if (canDispute)
             Expanded(
               child: TextButton(
-                onPressed: _isRunningAssignmentAction ? null : _openDispute,
+                onPressed: _viewModel.isRunningAssignmentAction
+                    ? null
+                    : _openDispute,
                 child: const Text('Sorun Bildir'),
               ),
             ),
           if (canCancel)
             Expanded(
               child: TextButton(
-                onPressed: _isRunningAssignmentAction
+                onPressed: _viewModel.isRunningAssignmentAction
                     ? null
                     : _cancelAssignment,
                 style: TextButton.styleFrom(foregroundColor: AppColors.danger),
@@ -773,18 +1171,16 @@ class _BJobDetailPageState extends BJobDetailPageModel {
 
   /// Değerlendirme durumu ve düğmesi; çalışan tarafıyla aynı [ReviewStateRow].
   Widget _reviewRow(Assignment assignment) {
-    final reviews = context.watch<ReviewProvider>();
-
     return KeyedSubtree(
       key: const ValueKey('assignment-review'),
       child: ReviewStateRow(
-        ownReview: reviews.ownReviewFor(assignment),
-        hasReviewed: reviews.hasReviewed(assignment),
+        ownReview: _viewModel.ownReviewFor(assignment),
+        hasReviewed: _viewModel.hasReviewed(assignment),
         counterpartyReviewed: assignment.counterpartyReviewed,
         pendingText: 'Çalışanı henüz değerlendirmediniz.',
         buttonLabel: 'Çalışanı Değerlendirin',
         buttonKey: const ValueKey('assignment-review-button'),
-        onReview: _isRunningAssignmentAction
+        onReview: _viewModel.isRunningAssignmentAction
             ? null
             : () => _reviewWorker(assignment),
       ),
@@ -795,7 +1191,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: _isCompleting ? null : _completeAssignment,
+        onPressed: _viewModel.isCompleting ? null : _completeAssignment,
         style: ElevatedButton.styleFrom(
           backgroundColor: context.accentColor,
           foregroundColor: context.onAccentColor,
@@ -808,12 +1204,12 @@ class _BJobDetailPageState extends BJobDetailPageModel {
             fontWeight: FontWeight.w600,
           ),
         ),
-        child: _isCompleting
+        child: _viewModel.isCompleting
             ? SizedBox(
                 width: AppSizes.icon,
                 height: AppSizes.icon,
                 child: CircularProgressIndicator(
-                  strokeWidth: BJobDetailPageModel._spinnerStroke,
+                  strokeWidth: _spinnerStroke,
                   color: context.onAccentColor,
                 ),
               )
@@ -822,9 +1218,10 @@ class _BJobDetailPageState extends BJobDetailPageModel {
     );
   }
 
-  @override
   Future<bool?> _confirmCompletion(Assignment assignment) {
-    final hasOpenSession = _workSessions.any((session) => session.isOpen);
+    final hasOpenSession = _viewModel.workSessions.any(
+      (session) => session.isOpen,
+    );
 
     return showDialog<bool>(
       context: context,
@@ -841,7 +1238,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
                     'İşin bittiğinden emin misin?',
           style: dialogContext.textTheme.bodyMedium?.copyWith(
             color: dialogContext.textSecondary,
-            height: BJobDetailPageModel._multilineHeight,
+            height: _multilineHeight,
           ),
         ),
         actions: [
@@ -955,7 +1352,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
           const SizedBox(height: AppSizes.spaceSmall),
           OutlinedButton(
             key: const ValueKey('applicants-retry'),
-            onPressed: _retryApplicants,
+            onPressed: _viewModel.retryApplicants,
             child: const Text('Tekrar Dene'),
           ),
         ],
@@ -985,7 +1382,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
             ),
             const SizedBox(height: AppSizes.spaceMedium),
             OutlinedButton(
-              onPressed: _loadDetail,
+              onPressed: _viewModel.loadDetail,
               child: const Text('Tekrar Dene'),
             ),
           ],
@@ -1046,7 +1443,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
     return Container(
       padding: AppPadding.badge,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: BJobDetailPageModel._tintAlpha),
+        color: color.withValues(alpha: _tintAlpha),
         borderRadius: AppRadius.smallCircular,
       ),
       child: child,
@@ -1237,7 +1634,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
           AppIcon(icon, size: AppSizes.iconSmall, color: context.accentColor),
           const SizedBox(width: AppSizes.space),
           SizedBox(
-            width: BJobDetailPageModel._detailLabelWidth,
+            width: _detailLabelWidth,
             child: Text(
               label,
               style: context.textTheme.bodySmall?.copyWith(
@@ -1321,7 +1718,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
               children: [
                 ProfileAvatar(
                   imageUrl: applicant.profilePictureUrl,
-                  size: BJobDetailPageModel._applicantAvatar,
+                  size: _applicantAvatar,
                 ),
                 const SizedBox(width: AppSizes.space),
                 Expanded(
@@ -1453,9 +1850,11 @@ class _BJobDetailPageState extends BJobDetailPageModel {
     BuildContext context,
     JobApplicant applicant,
   ) {
-    if (_isAssignmentLoading && !_hasLoadedAssignments) return const [];
+    if (_viewModel.isAssignmentLoading && !_viewModel.hasLoadedAssignments) {
+      return const [];
+    }
 
-    final assignment = _assignmentOf(applicant);
+    final assignment = _viewModel.assignmentOf(applicant);
     if (assignment == null) return const [];
 
     final messaging = assignment.messaging;
@@ -1468,14 +1867,14 @@ class _BJobDetailPageState extends BJobDetailPageModel {
           width: double.infinity,
           child: OutlinedButton.icon(
             key: ValueKey('applicant-chat-${applicant.user.id}'),
-            onPressed: _openingChatUserId != null
+            onPressed: _viewModel.openingChatUserId != null
                 ? null
                 : () => _openChat(applicant),
-            icon: _openingChatUserId == applicant.user.id
+            icon: _viewModel.openingChatUserId == applicant.user.id
                 ? const SizedBox.square(
                     dimension: AppSizes.iconSmall,
                     child: CircularProgressIndicator(
-                      strokeWidth: BJobDetailPageModel._spinnerStroke,
+                      strokeWidth: _spinnerStroke,
                     ),
                   )
                 : const AppIcon(AppIcons.chat, size: AppSizes.iconSmall),
@@ -1496,7 +1895,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
         action: canPay
             ? TextButton(
                 key: ValueKey('applicant-pay-${applicant.user.id}'),
-                onPressed: _isStartingPayment
+                onPressed: _viewModel.isStartingPayment
                     ? null
                     : () => _openPaymentFor(assignment),
                 child: const Text('Ödemeye Git'),
@@ -1529,7 +1928,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
     const shape = RoundedRectangleBorder(borderRadius: AppRadius.smallCircular);
 
     // Aynı başvuru iki kez yanıtlanırsa `400`.
-    final isBusy = !enabled || _respondingApplicationId != null;
+    final isBusy = !enabled || _viewModel.respondingApplicationId != null;
 
     return Row(
       children: [
@@ -1570,7 +1969,6 @@ class _BJobDetailPageState extends BJobDetailPageModel {
   }
 
   /// Gerekçe isteğe bağlı; backend zorunlu tutmuyor.
-  @override
   Future<String?> _askRejectionReason(JobApplicant applicant) {
     final controller = TextEditingController();
 
@@ -1643,7 +2041,7 @@ class _BJobDetailPageState extends BJobDetailPageModel {
           children: [
             ProfileAvatar(
               imageUrl: worker.profilePictureUrl,
-              size: BJobDetailPageModel._workerAvatar,
+              size: _workerAvatar,
             ),
             const SizedBox(width: AppSizes.spaceMedium),
             Expanded(

@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_job_detail_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/presentation/pages/b_job_detail_page.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
@@ -127,15 +131,29 @@ Future<void> _pumpPage(
         ChangeNotifierProvider.value(value: userProvider),
         ChangeNotifierProvider(create: (_) => BTalentPoolProvider()),
       ],
-      child: BJobDetailPage(
-        jobId: 'job-1',
-        jobService: JobService.withClient(detailApi.client),
-        employerJobService: EmployerJobService.withClient(emptyApi.client),
-        assignmentService: AssignmentService.withClient(emptyListApi.client),
-        galleryProvider: JobGalleryProvider(
-          service: JobGalleryService.withClient(emptyListApi.client),
+      child: ViewModelHost(
+        create: (context) => BJobDetailViewModel(
+          jobId: 'job-1',
+          jobs: context.read<BJobsProvider>(),
+          companies: context.read<BCompanyProvider>(),
+          users: context.read<UserProvider>(),
+          templates:
+              Provider.of<BJobTemplatesProvider?>(context, listen: false) ??
+              BJobTemplatesProvider(),
+          reviews:
+              Provider.of<ReviewProvider?>(context, listen: false) ??
+              ReviewProvider(),
+          jobService: JobService.withClient(detailApi.client),
+          employerJobService: EmployerJobService.withClient(emptyApi.client),
+          assignmentService: AssignmentService.withClient(emptyListApi.client),
+          transportService: TransportService.withClient(noPlanApi.client),
         ),
-        transportService: TransportService.withClient(noPlanApi.client),
+        builder: (context, viewModel) => BJobDetailPage(
+          viewModel: viewModel,
+          galleryProvider: JobGalleryProvider(
+            service: JobGalleryService.withClient(emptyListApi.client),
+          ),
+        ),
       ),
     ),
     brightness: brightness,

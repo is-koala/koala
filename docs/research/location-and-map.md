@@ -41,7 +41,7 @@ Google'ın Flutter kurulum dokümanı, her hedef platform için anahtar verilmes
 
 **İlan adresi**
 
-[`b_create_pagemodel.dart`](../../lib/business/features/home/presentation/pages/b_create_pagemodel.dart) yine gerçek referans uçlarını kullanıyor ve koordinat seçtiriyor. [`CreateJobAddress`](../../lib/business/features/home/models/create_job_request.dart) backend'e `countryCode`, `cityName`, `districtName`, serbest adres ve koordinat gönderiyor. Adres metni ile seçilen pinin aynı yeri gösterdiğini doğrulayan bir çözümleme yok.
+[`b_create_viewmodel.dart`](../../lib/business/features/home/presentation/viewmodels/b_create_viewmodel.dart) yine gerçek referans uçlarını kullanıyor ve koordinat seçtiriyor. [`CreateJobAddress`](../../lib/business/features/home/models/create_job_request.dart) backend'e `countryCode`, `cityName`, `districtName`, serbest adres ve koordinat gönderiyor. Adres metni ile seçilen pinin aynı yeri gösterdiğini doğrulayan bir çözümleme yok.
 
 **Şirket adresi**
 
