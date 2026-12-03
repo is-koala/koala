@@ -13,6 +13,7 @@ import 'package:koala/product/models/reference_location.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../../support/b_create_host.dart';
 import '../../../../../support/fake_api.dart';
 
 /// İlan formu adresi `push<ConfirmedAddress>` ile seçtirir; dönen adres özet
@@ -102,7 +103,7 @@ Future<List<Object?>> _pumpCreate(
         path: _createLocation,
         pageBuilder: (context, state) => MaterialPage<void>(
           key: state.pageKey,
-          child: BCreatePage(
+          child: bCreateHost(
             paymentService: BPaymentService.withClient(emptyApi.client),
             initialAddress: initialAddress,
           ),

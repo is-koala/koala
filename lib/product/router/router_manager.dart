@@ -125,6 +125,7 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_company_c
 import 'package:koala/business/features/home/presentation/viewmodels/b_company_gallery_viewmodel.dart';
 import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_editor_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_create_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_home_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_posts_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_company_info_viewmodel.dart';
@@ -729,7 +730,13 @@ class RouterManager {
 
       GoRoute(
         path: '/business/create',
-        pageBuilder: (context, state) => _page(state, const BCreatePage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => bCreateViewModel(context),
+            builder: (context, viewModel) => BCreatePage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
