@@ -151,7 +151,7 @@ A shared *feature* — one with its own models, services and pages that both app
 
 > **The app is moving to Flutter's recommended MVVM** ([ADR-0008](docs/adr/0008-adopt-flutter-recommended-mvvm.md); the rules live in CONTRIBUTING.md → *Mimari*). A screen is a View plus its own `ChangeNotifier` ViewModel (`presentation/viewmodels/`), created and disposed by `ViewModelHost` (`product/widgets/`) in the route and passed to the page's constructor. Shared data lives in repositories that carry no screen flags; actions are `Command`s and results are `Result`s (`product/utils/`). A ViewModel listens to its sources but notifies the screen only when what it shows changes — that is what keeps a silent refresh from rebuilding a page mid-transition. Pilot: the apply screen (`ApplyViewModel`). The global providers below are the sources being turned into repositories, one PR at a time; until a screen is migrated, read a global provider with `context.select`, not a page-wide `context.watch`.
 
-`provider`. Twenty `ChangeNotifierProvider`s are registered in `main.dart`, in this order (plus `BTalentPoolProvider` at the end):
+`provider`. Nineteen `ChangeNotifierProvider`s are registered in `main.dart`, in this order (plus `BTalentPoolProvider` at the end):
 
 | Provider | Responsibility |
 |---|---|

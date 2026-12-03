@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/chat/presentation/pages/chat_list_page.dart';
+import 'package:koala/employee/features/chat/presentation/viewmodels/chat_list_viewmodel.dart';
 import 'package:koala/employee/features/home/presentation/pages/explore_pages/explore_page.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/jobs_page.dart';
@@ -40,7 +41,11 @@ class _ShellPageState extends State<ShellPage> {
   final List<Widget> _pages = [
     const ExplorePage(),
     const JobsPage(),
-    const ChatListPage(),
+    ViewModelHost(
+      create: (context) =>
+          ChatListViewModel(users: context.read<UserProvider>()),
+      builder: (context, viewModel) => ChatListPage(viewModel: viewModel),
+    ),
     ViewModelHost(
       create: (context) => ProfileViewModel(
         users: context.read<UserProvider>(),

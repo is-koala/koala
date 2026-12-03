@@ -5,6 +5,8 @@ import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/chat/presentation/providers/chat_list_controller.dart';
 import 'package:koala/employee/features/chat/services/chat_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/chat/presentation/viewmodels/chat_list_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -104,7 +106,14 @@ void main() {
         tester,
         ChangeNotifierProvider.value(
           value: userProvider,
-          child: BChatListPage(controller: controller),
+          child: ViewModelHost(
+            create: (context) => ChatListViewModel(
+              users: context.read<UserProvider>(),
+              controller: controller,
+            ),
+            builder: (context, viewModel) =>
+                BChatListPage(viewModel: viewModel),
+          ),
         ),
         brightness: brightness,
       );

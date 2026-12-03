@@ -69,6 +69,7 @@ import 'package:koala/employee/features/jobs/presentation/providers/boarding_que
 import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/work_detail_viewmodel.dart';
+import 'package:koala/employee/features/chat/presentation/viewmodels/chat_list_viewmodel.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/apply_viewmodel.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
@@ -456,7 +457,12 @@ class RouterManager {
             path: '/business/chat',
             pageBuilder: (context, state) => CustomTransitionPage(
               key: state.pageKey,
-              child: const BChatListPage(),
+              child: ViewModelHost(
+                create: (context) =>
+                    ChatListViewModel(users: context.read<UserProvider>()),
+                builder: (context, viewModel) =>
+                    BChatListPage(viewModel: viewModel),
+              ),
               transitionsBuilder: (
                 context,
                 animation,

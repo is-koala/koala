@@ -49,7 +49,6 @@ class UserProvider extends ChangeNotifier {
 
   bool get hasError => _errorMessage != null;
 
-
   /// Süren istek; ikinci çağıran bunu bekler.
   Future<void>? _loading;
 

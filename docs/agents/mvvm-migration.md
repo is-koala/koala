@@ -11,7 +11,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | Ekran | Satır | Durum | Not |
 | --- | --- | --- | --- |
 | `b_shell_page.dart` | 106 | sırada |  |
-| `b_chat_list_page.dart` | 271 | sırada |  |
+| `b_chat_list_page.dart` | 271 | bitti | ChatListViewModel (çalışanla ortak) |
 | `b_chat_page.dart` | 140 | sırada | PageModel var |
 | `b_applications_page.dart` | 283 | sırada | PageModel var |
 | `b_company_address_page.dart` | 63 | sırada |  |
@@ -48,7 +48,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `register_type_page.dart` | 140 | sırada |  |
 | `reset_password_page.dart` | 76 | sırada | PageModel var |
 | `splash_page.dart` | 88 | sırada |  |
-| `chat_list_page.dart` | 163 | sırada |  |
+| `chat_list_page.dart` | 163 | bitti | ChatListViewModel |
 | `chat_page.dart` | 139 | sırada | PageModel var |
 | `company_detail_page.dart` | 529 | sırada | PageModel var |
 | `explore_page.dart` | 60 | gerekmez | Yalnız harita/liste arasında geçer; iki ViewModel'i kurar |
