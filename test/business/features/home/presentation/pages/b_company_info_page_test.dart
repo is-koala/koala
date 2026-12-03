@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_company_info_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:koala/business/features/home/presentation/pages/b_company_address_page.dart';
@@ -209,7 +211,14 @@ Future<_Server> _pumpCompanyInfo(
         path: '/business/company-info',
         pageBuilder: (context, state) => MaterialPage<void>(
           key: state.pageKey,
-          child: const BCompanyInfoPage(),
+          child: ViewModelHost(
+            create: (context) => BCompanyInfoViewModel(
+              users: context.read<UserProvider>(),
+              companies: context.read<BCompanyProvider>(),
+            ),
+            builder: (context, viewModel) =>
+                BCompanyInfoPage(viewModel: viewModel),
+          ),
         ),
       ),
       GoRoute(

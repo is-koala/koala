@@ -17,7 +17,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_company_address_page.dart` | 63 | gerekmez | MapFirstAddressViewModel'i şirket adresi kaydıyla kurar |
 | `b_company_contacts_page.dart` | 164 | bitti | BCompanyContactsViewModel |
 | `b_company_gallery_page.dart` | 197 | bitti | BCompanyGalleryViewModel |
-| `b_company_info_page.dart` | 662 | sırada |  |
+| `b_company_info_page.dart` | 662 | bitti | BCompanyInfoViewModel |
 | `b_create_page.dart` | 773 | sırada | PageModel var |
 | `b_home_page.dart` | 934 | sırada |  |
 | `b_job_detail_page.dart` | 1728 | sırada | PageModel var |

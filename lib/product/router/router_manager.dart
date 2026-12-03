@@ -125,6 +125,7 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_company_c
 import 'package:koala/business/features/home/presentation/viewmodels/b_company_gallery_viewmodel.dart';
 import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_editor_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_company_info_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_user_profile_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_profile_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_applications_viewmodel.dart';
@@ -729,7 +730,17 @@ class RouterManager {
 
       GoRoute(
         path: '/business/company-info',
-        pageBuilder: (context, state) => _page(state, const BCompanyInfoPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => BCompanyInfoViewModel(
+              users: context.read<UserProvider>(),
+              companies: context.read<BCompanyProvider>(),
+            ),
+            builder: (context, viewModel) =>
+                BCompanyInfoPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       // Şirket adresi: harita ekranının `PATCH /companies/{id}`'e bağlı hâli.
