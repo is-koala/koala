@@ -35,19 +35,19 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_shuttle_scan_page.dart` | 156 | sırada | PageModel var |
 | `b_stop_editor_page.dart` | 96 | sırada | PageModel var |
 | `b_transport_plan_page.dart` | 275 | sırada | PageModel var |
-| `auth_page.dart` | 78 | sırada |  |
+| `auth_page.dart` | 78 | gerekmez | Yalnız giriş/kayıt arasında yönlendirir |
 | `company_informations_page.dart` | 241 | sırada | PageModel var |
 | `creating_password_page.dart` | 251 | sırada | PageModel var |
-| `email_verification_link_page.dart` | 54 | sırada |  |
-| `email_verification_pending_page.dart` | 63 | sırada |  |
-| `employer_type_page.dart` | 76 | sırada |  |
+| `email_verification_link_page.dart` | 54 | gerekmez | Statik bilgi ekranı |
+| `email_verification_pending_page.dart` | 63 | gerekmez | Statik bilgi ekranı |
+| `employer_type_page.dart` | 76 | gerekmez | Yalnız yönlendirir |
 | `forgot_password_page.dart` | 62 | sırada | PageModel var |
 | `login_page.dart` | 121 | sırada | PageModel var |
-| `onboarding_page.dart` | 264 | sırada |  |
+| `onboarding_page.dart` | 264 | bitti | OnboardingViewModel |
 | `register_page.dart` | 116 | sırada | PageModel var |
-| `register_type_page.dart` | 140 | sırada |  |
+| `register_type_page.dart` | 140 | bitti | RegisterTypeViewModel |
 | `reset_password_page.dart` | 76 | sırada | PageModel var |
-| `splash_page.dart` | 88 | sırada |  |
+| `splash_page.dart` | 88 | bitti | SplashViewModel |
 | `chat_list_page.dart` | 163 | bitti | ChatListViewModel |
 | `chat_page.dart` | 139 | bitti | ortak `ChatViewModel` + `ChatThreadView` karışımı |
 | `company_detail_page.dart` | 529 | bitti | `CompanyDetailViewModel`; ilanlar Future değil durum |

@@ -1,3 +1,5 @@
+import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
+import 'package:koala/product/services/maps_availability.dart';
 import 'package:koala/employee/features/settings/presentation/viewmodels/identity_documents_viewmodel.dart';
 import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
 import 'package:koala/employee/features/settings/presentation/viewmodels/identity_verification_viewmodel.dart';
@@ -98,6 +100,9 @@ import 'package:koala/employee/features/chat/presentation/viewmodels/chat_viewmo
 import 'package:koala/product/viewmodels/notifications_viewmodel.dart';
 import 'package:koala/product/providers/notification_provider.dart';
 import 'package:koala/employee/features/settings/presentation/viewmodels/identity_chip_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/register_type_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/onboarding_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/splash_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
@@ -227,8 +232,14 @@ class RouterManager {
           ),
           GoRoute(
             path: 'register-type',
-            pageBuilder: (context, state) =>
-                _page(state, const RegisterTypePage()),
+            pageBuilder: (context, state) => _page(
+              state,
+              ViewModelHost(
+                create: (context) => RegisterTypeViewModel(),
+                builder: (context, viewModel) =>
+                    RegisterTypePage(viewModel: viewModel),
+              ),
+            ),
             routes: [
               GoRoute(
                 path: 'register',
@@ -300,11 +311,30 @@ class RouterManager {
 
       GoRoute(
         path: splashLocation,
-        pageBuilder: (context, state) => _page(state, const SplashPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => SplashViewModel(
+              maps: context.read<MapsAvailability>(),
+              pages: context.read<PageProvider>(),
+              identityReview: context.read<IdentityReviewProvider>(),
+              notifications: context.read<NotificationProvider>(),
+              users: context.read<UserProvider>(),
+            ),
+            builder: (context, viewModel) => SplashPage(viewModel: viewModel),
+          ),
+        ),
       ),
       GoRoute(
         path: '/onboarding',
-        pageBuilder: (context, state) => _page(state, const OnboardingPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => OnboardingViewModel(),
+            builder: (context, viewModel) =>
+                OnboardingPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
