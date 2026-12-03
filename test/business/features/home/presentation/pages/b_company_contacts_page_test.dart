@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_company_contacts_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/presentation/pages/b_company_contacts_page.dart';
 import 'package:koala/business/features/home/services/company_contact_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
@@ -81,8 +83,13 @@ Future<void> _pumpContacts(WidgetTester tester, {required String role}) async {
       value: userProvider,
       child: MaterialApp(
         theme: lightTheme,
-        home: BCompanyContactsPage(
-          service: CompanyContactService.withClient(api.client),
+        home: ViewModelHost(
+          create: (context) => BCompanyContactsViewModel(
+            users: context.read<UserProvider>(),
+            service: CompanyContactService.withClient(api.client),
+          ),
+          builder: (context, viewModel) =>
+              BCompanyContactsPage(viewModel: viewModel),
         ),
       ),
     ),

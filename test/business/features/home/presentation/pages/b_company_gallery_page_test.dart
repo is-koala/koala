@@ -11,6 +11,9 @@ import 'package:provider/provider.dart';
 
 import '../../../../../support/fake_api.dart';
 
+import 'package:koala/business/features/home/presentation/viewmodels/b_company_gallery_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+
 Map<String, dynamic> _imageJson(
   String id, {
   bool cover = false,
@@ -110,7 +113,14 @@ Future<void> _pumpGallery(
       ],
       child: MaterialApp(
         theme: brightness == Brightness.dark ? darkTheme : lightTheme,
-        home: const BCompanyGalleryPage(),
+        home: ViewModelHost(
+          create: (context) => BCompanyGalleryViewModel(
+            users: context.read<UserProvider>(),
+            company: context.read<BCompanyProvider>(),
+          ),
+          builder: (context, viewModel) =>
+              BCompanyGalleryPage(viewModel: viewModel),
+        ),
       ),
     ),
   );

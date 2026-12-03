@@ -15,8 +15,8 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_chat_page.dart` | 140 | bitti | ortak `ChatViewModel` + `ChatThreadView` karışımı |
 | `b_applications_page.dart` | 283 | sırada | PageModel var |
 | `b_company_address_page.dart` | 63 | gerekmez | MapFirstAddressViewModel'i şirket adresi kaydıyla kurar |
-| `b_company_contacts_page.dart` | 164 | sırada | PageModel var |
-| `b_company_gallery_page.dart` | 197 | sırada | PageModel var |
+| `b_company_contacts_page.dart` | 164 | bitti | BCompanyContactsViewModel |
+| `b_company_gallery_page.dart` | 197 | bitti | BCompanyGalleryViewModel |
 | `b_company_info_page.dart` | 662 | sırada |  |
 | `b_create_page.dart` | 773 | sırada | PageModel var |
 | `b_home_page.dart` | 934 | sırada |  |

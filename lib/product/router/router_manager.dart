@@ -118,6 +118,8 @@ import 'package:koala/employee/features/auth/presentation/viewmodels/company_inf
 import 'package:koala/business/features/transport/presentation/viewmodels/b_stop_editor_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_job_templates_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_talent_pool_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_company_contacts_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_company_gallery_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
@@ -724,14 +726,30 @@ class RouterManager {
 
       GoRoute(
         path: '/business/company-contacts',
-        pageBuilder: (context, state) =>
-            _page(state, const BCompanyContactsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) =>
+                BCompanyContactsViewModel(users: context.read<UserProvider>()),
+            builder: (context, viewModel) =>
+                BCompanyContactsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/business/company-gallery',
-        pageBuilder: (context, state) =>
-            _page(state, const BCompanyGalleryPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => BCompanyGalleryViewModel(
+              users: context.read<UserProvider>(),
+              company: context.read<BCompanyProvider>(),
+            ),
+            builder: (context, viewModel) =>
+                BCompanyGalleryPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
