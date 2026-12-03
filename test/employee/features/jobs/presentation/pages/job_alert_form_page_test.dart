@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/home/models/job.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:koala/employee/features/home/services/job_category_service.dart';
 import 'package:koala/employee/features/jobs/models/job_alert.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/job_alert_form_page.dart';
@@ -87,7 +87,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => JobCategoryProvider(
+            create: (_) => JobCategoryRepository(
               service: JobCategoryService.withClient(api.client),
             ),
           ),
@@ -100,7 +100,7 @@ void main() {
         child: ViewModelHost(
           create: (context) => JobAlertFormViewModel(
             alerts: context.read<JobAlertsProvider>(),
-            categories: context.read<JobCategoryProvider>(),
+            categories: context.read<JobCategoryRepository>(),
             alert: const JobAlert(
               id: 'alert-1',
               name: 'Hafta içi alarmı',
@@ -156,7 +156,7 @@ void main() {
         MultiProvider(
           providers: [
             ChangeNotifierProvider(
-              create: (_) => JobCategoryProvider(
+              create: (_) => JobCategoryRepository(
                 service: JobCategoryService.withClient(api.client),
               ),
             ),
@@ -170,7 +170,7 @@ void main() {
             create: (context) => JobAlertFormViewModel(
               alert: null,
               alerts: context.read<JobAlertsProvider>(),
-              categories: context.read<JobCategoryProvider>(),
+              categories: context.read<JobCategoryRepository>(),
               locationService: ReferenceLocationService.withClient(api.client),
             ),
             builder: (context, viewModel) =>

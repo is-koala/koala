@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/product/network/api_config.dart';
 import 'package:koala/business/features/home/presentation/providers/b_page_provider.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_search_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
@@ -38,7 +38,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => UserRepository()),
         ChangeNotifierProvider(create: (_) => IdentityReviewProvider()),
         ChangeNotifierProvider(create: (_) => AvailabilityProvider()),
-        ChangeNotifierProvider(create: (_) => JobCategoryProvider()),
+        ChangeNotifierProvider(create: (_) => JobCategoryRepository()),
         ChangeNotifierProvider(create: (_) => JobSearchProvider()),
         ChangeNotifierProvider(create: (_) => PageProvider()),
         ChangeNotifierProvider(create: (_) => SavedJobsProvider()),

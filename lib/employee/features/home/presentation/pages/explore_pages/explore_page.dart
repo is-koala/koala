@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/employee/features/home/presentation/pages/explore_pages/map_explore_page.dart';
 import 'package:koala/employee/features/home/presentation/pages/explore_pages/list_explore_page.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_search_provider.dart';
 import 'package:koala/employee/features/home/presentation/viewmodels/list_explore_viewmodel.dart';
 import 'package:koala/employee/features/home/presentation/viewmodels/map_explore_viewmodel.dart';
@@ -29,7 +29,7 @@ class _ExplorePageState extends State<ExplorePage>
     ViewModelHost(
       create: (context) => ListExploreViewModel(
         search: context.read<JobSearchProvider>(),
-        categories: context.read<JobCategoryProvider>(),
+        categories: context.read<JobCategoryRepository>(),
       ),
       builder: (context, viewModel) => ListExplorePage(viewModel: viewModel),
     ),

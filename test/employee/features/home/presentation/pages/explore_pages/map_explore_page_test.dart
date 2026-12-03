@@ -8,7 +8,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:koala/employee/features/home/models/job_cluster.dart';
 import 'package:koala/employee/features/home/models/job_map_bounds.dart';
 import 'package:koala/employee/features/home/presentation/pages/explore_pages/map_explore_page.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:koala/employee/features/home/presentation/viewmodels/map_explore_viewmodel.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/employee/features/home/presentation/widgets/job_marker_generator.dart';
@@ -144,7 +144,7 @@ Future<void> _pumpMap(
         providers: [
           ChangeNotifierProvider.value(value: pageProvider ?? PageProvider()),
           ChangeNotifierProvider(
-            create: (_) => JobCategoryProvider(
+            create: (_) => JobCategoryRepository(
               service: JobCategoryService.withClient(
                 FakeApi(handler: (_) => _emptyCategories()).client,
               ),

@@ -7,7 +7,7 @@ import 'package:koala/employee/core/widgets/job_detail_bottom_sheet.dart';
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/home/models/job_map_bounds.dart';
 import 'package:koala/employee/features/home/models/job_cluster.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:koala/employee/features/home/presentation/viewmodels/map_explore_viewmodel.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/employee/features/home/presentation/widgets/explore_brand_title.dart';
@@ -229,7 +229,7 @@ class _MapExplorePageState extends State<MapExplorePage>
     final picked = await JobFilterSheet.show(
       context,
       selection: _jobs.selection,
-      categories: context.read<JobCategoryProvider>().categories,
+      categories: context.read<JobCategoryRepository>().categories,
       hasLocation: _currentLatLng != null,
       showSort: true,
     );

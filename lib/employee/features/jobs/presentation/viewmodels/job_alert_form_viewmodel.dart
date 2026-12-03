@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/employee/features/home/models/job.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:koala/employee/features/jobs/models/job_alert.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/product/models/reference_location.dart';
@@ -24,7 +24,7 @@ class JobAlertFormViewModel extends ChangeNotifier {
   /// Düzenlenen alarm; yeni alarmda `null`.
   final JobAlert? alert;
   final JobAlertsProvider _alerts;
-  final JobCategoryProvider _categories;
+  final JobCategoryRepository _categories;
   final ReferenceLocationService _locationService;
 
   JobCategory? _selectedCategory;

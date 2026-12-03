@@ -9,7 +9,7 @@ import 'package:koala/business/features/home/services/employer_job_service.dart'
 import 'package:koala/business/features/transport/models/transport_plan_draft.dart';
 import 'package:koala/business/features/transport/presentation/pages/b_transport_plan_page.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:koala/employee/features/home/services/job_category_service.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/transport/models/transport_plan.dart';
@@ -255,7 +255,7 @@ Future<Harness> _pumpCreate(
       providers: [
         ChangeNotifierProvider.value(value: userProvider),
         ChangeNotifierProvider(
-          create: (_) => JobCategoryProvider(
+          create: (_) => JobCategoryRepository(
             service: JobCategoryService.withClient(categoryApi.client),
           ),
         ),

@@ -6,7 +6,7 @@ import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/home/models/job_filter_selection.dart';
 import 'package:koala/employee/features/home/models/job_search_query.dart';
 import 'package:koala/employee/features/home/models/job_start_on.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_search_provider.dart';
 
 /// Cihaz konumunu okur; izin yoksa ya da alınamazsa `null`.
@@ -29,7 +29,7 @@ class ListExploreViewModel extends ChangeNotifier {
   }
 
   final JobSearchProvider _search;
-  final JobCategoryProvider _categories;
+  final JobCategoryRepository _categories;
   final ExplorePositionReader _readPosition;
   final ExplorePermissionRequester _requestPermission;
 

@@ -160,7 +160,7 @@ A shared *feature* — one with its own models, services and pages that both app
 | `UserRepository` | The session owner off `/users/me` — read by both apps. A repository (`employee/features/profile/repositories/`): no loading/error flags, `load()` / `ensure()` / the mutations return a `Result`, and listeners hear only a changed user |
 | `IdentityReviewProvider` | The session owner's last photo identity review (`GET /users/me/identity-documents`) — the profile badge, the account-info row and the identity screens read it; started on splash, cleared on logout |
 | `AvailabilityProvider` | The worker's weekly availability draft (`PUT` replaces all slots) |
-| `JobCategoryProvider` | The server's job categories, fetched once and cached app-wide |
+| `JobCategoryRepository` | The server's job categories, fetched once and cached app-wide (`employee/features/home/repositories/`); `load()` returns a `Result`, the screen keeps its own spinner/error |
 | `JobSearchProvider` | Explore's server-side search: the `JobSearchQuery`, the pages and the infinite scroll |
 | `PageProvider` | Employee shell: which tab, and the explore map/list toggle. Starts on the map; the splash switches it to the list when `MapsAvailability` is off |
 | `SavedJobsProvider` | Saved jobs |
@@ -261,7 +261,7 @@ Authentication and legal flows use `auth_service.dart` (registration in three st
 
 **Registration needs consents.** `/auth/complete-registration` rejects the request unless every mandatory agreement is granted, so the password screen first calls `GET /legal/agreements` (public) and sends `consents: [{agreementVersionId, granted}]` along with the password. Today the server seeds three mandatory agreements (terms, privacy, explicit consent) and one optional (commercial messages).
 
-**Job categories come from the server.** `JobCategory` is no longer an enum — it is a plain class carrying `id`, `name`, `code` and `requiresInsurance`, fetched from `GET /reference/job-categories` by `employee/features/home/services/job_category_service.dart` and cached app-wide in `JobCategoryProvider` (registered in `main.dart`, read by both the employee explore filter and the business create-job picker).
+**Job categories come from the server.** `JobCategory` is no longer an enum — it is a plain class carrying `id`, `name`, `code` and `requiresInsurance`, fetched from `GET /reference/job-categories` by `employee/features/home/services/job_category_service.dart` and cached app-wide in `JobCategoryRepository` (registered in `main.dart`, read by both the employee explore filter and the business create-job picker).
 
 The icon, colour and map pin are *presentation*, resolved from `code` by the `JobCategoryStyle` extension, with a fallback for codes the app has no artwork for. **A code mismatch does not throw** — the category silently renders with the default icon, brand green and the waiter pin. That has already happened once, when the server migrated the codes from Turkish slugs to English, so `JobCategoryCodes` is guarded by a test in `test/employee/features/home/models/job_test.dart` that fails if any known code falls through to the fallback. The five seeded codes are `PHOTOGRAPHY`, `WAITER`, `PET_CARE`, `DESIGN`, `BARISTA` (`27-10-job-category-seed.xml`).
 

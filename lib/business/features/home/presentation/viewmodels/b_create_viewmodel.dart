@@ -10,7 +10,7 @@ import 'package:koala/business/features/home/services/b_payment_service.dart';
 import 'package:koala/business/features/transport/models/transport_plan_draft.dart';
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/home/models/job_detail.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/transport/services/transport_service.dart';
 import 'package:koala/product/models/confirmed_address.dart';
@@ -55,7 +55,7 @@ BCreateViewModel bCreateViewModel(
 }) {
   return BCreateViewModel(
     users: context.read<UserRepository>(),
-    categories: context.read<JobCategoryProvider>(),
+    categories: context.read<JobCategoryRepository>(),
     jobs: context.read<BJobsProvider>(),
     templates: context.read<BJobTemplatesProvider>(),
     paymentService: paymentService,
@@ -95,7 +95,7 @@ class BCreateViewModel extends ChangeNotifier {
   static const Duration pricingDebounce = Duration(milliseconds: 350);
 
   final UserRepository _users;
-  final JobCategoryProvider _categories;
+  final JobCategoryRepository _categories;
   final BJobsProvider _jobs;
   final BJobTemplatesProvider _templates;
   final BPaymentService _paymentService;
@@ -163,7 +163,7 @@ class BCreateViewModel extends ChangeNotifier {
   /// Kategoriler ve `/users/me`; ilanın kurumsal mı bireysel mi olduğunu
   /// kullanıcı belirliyor.
   void start() {
-    unawaited(_categories.load());
+    unawaited(_loadCategories());
     unawaited(_users.ensure());
   }
 
@@ -171,15 +171,33 @@ class BCreateViewModel extends ChangeNotifier {
   /// görmeli.
   String? get companyName => _users.user?.activeCompany?.companyName;
 
-  String? get categoriesError => _categories.errorMessage;
+  String? get categoriesError => _categoriesError;
+  String? _categoriesError;
 
-  bool get categoriesEmpty => _categories.isEmpty;
+  /// Sunucuda kategori tanımlı değil; hata değil ama seçici yerine açıklama
+  /// gerekir.
+  bool get categoriesEmpty =>
+      _categories.hasLoaded && _categories.categories.isEmpty;
 
   bool get hasCategories => _categories.categories.isNotEmpty;
 
-  bool get categoriesLoading => _categories.isLoading;
+  bool get categoriesLoading => _categoriesLoading;
+  bool _categoriesLoading = false;
 
-  Future<void> reloadCategories() => _categories.load(force: true);
+  Future<void> reloadCategories() => _loadCategories(force: true);
+
+  Future<void> _loadCategories({bool force = false}) async {
+    if (_categoriesLoading) return;
+    _set(() {
+      _categoriesLoading = true;
+      _categoriesError = null;
+    });
+    final result = await _categories.load(force: force);
+    _set(() {
+      _categoriesLoading = false;
+      _categoriesError = result.errorOrNull?.message;
+    });
+  }
 
   /// Bireysel ilanda sunucu sigortayı `false` yazıyor ve sigortalı kategoriyi
   /// kabul etmiyor.
