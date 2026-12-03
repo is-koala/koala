@@ -5,7 +5,7 @@ import 'package:koala/employee/features/profile/presentation/providers/availabil
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/profile_viewmodel.dart';
 import 'package:koala/employee/features/profile/services/experience_service.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/product/services/availability_service.dart';
 
@@ -30,7 +30,7 @@ Map<String, dynamic> _userJson({String about = 'Merhaba'}) => {
     availability: AvailabilityProvider(
       service: AvailabilityService.withClient(api.client),
     ),
-    identityReview: IdentityReviewProvider(
+    identityReview: IdentityReviewRepository(
       service: IdentityDocumentService.withClient(api.client),
     ),
     experienceService: ExperienceService.withClient(api.client),

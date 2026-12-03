@@ -10,7 +10,7 @@ import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/product/features/account/account_routes.dart';
 import 'package:koala/product/network/api_paths.dart';
@@ -87,7 +87,7 @@ void main() {
               create: (context) => BProfileViewModel(
                 users: context.read<UserRepository>(),
                 companies: context.read<BCompanyProvider>(),
-                identityReview: context.read<IdentityReviewProvider>(),
+                identityReview: context.read<IdentityReviewRepository>(),
               ),
               builder: (context, viewModel) =>
                   BProfilePage(viewModel: viewModel),
@@ -123,7 +123,7 @@ void main() {
           // Profil kimlik rozetini inceleme kaydından okuyor; sahte sunucu
           // bu uca "yok" diyor.
           ChangeNotifierProvider(
-            create: (_) => IdentityReviewProvider(
+            create: (_) => IdentityReviewRepository(
               service: IdentityDocumentService.withClient(api.client),
             ),
           ),

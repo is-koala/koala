@@ -8,7 +8,7 @@ import 'package:koala/employee/features/profile/presentation/providers/availabil
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/profile_viewmodel.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/product/services/availability_service.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -85,14 +85,14 @@ void main() {
     );
   }
 
-  Future<IdentityReviewProvider> pumpProfile(
+  Future<IdentityReviewRepository> pumpProfile(
     WidgetTester tester,
     FakeApi api, {
-    IdentityReviewProvider? reviews,
+    IdentityReviewRepository? reviews,
   }) async {
     final reviewProvider =
         reviews ??
-        IdentityReviewProvider(
+        IdentityReviewRepository(
           service: IdentityDocumentService.withClient(api.client),
         );
     final router = GoRouter(
@@ -104,7 +104,7 @@ void main() {
             create: (context) => ProfileViewModel(
               users: context.read<UserRepository>(),
               availability: context.read<AvailabilityProvider>(),
-              identityReview: context.read<IdentityReviewProvider>(),
+              identityReview: context.read<IdentityReviewRepository>(),
             ),
             builder: (context, viewModel) => ProfilePage(
               viewModel: viewModel,
@@ -132,7 +132,7 @@ void main() {
               service: AvailabilityService.withClient(api.client),
             ),
           ),
-          ChangeNotifierProvider<IdentityReviewProvider>.value(
+          ChangeNotifierProvider<IdentityReviewRepository>.value(
             value: reviewProvider,
           ),
         ],
@@ -149,10 +149,10 @@ void main() {
     // her açılışta provider'ı tazelediği için rozet REJECTED gösteriyor.
     var status = 'PENDING';
     final api = serverWith(() => identityReviewResponse(status: status));
-    final stale = IdentityReviewProvider(
+    final stale = IdentityReviewRepository(
       service: IdentityDocumentService.withClient(api.client),
     );
-    await tester.runAsync(() => stale.load(silent: true));
+    await tester.runAsync(() => stale.load());
     expect(stale.review?.isPending, isTrue);
 
     status = 'REJECTED';

@@ -97,4 +97,5 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | --- | --- | --- |
 | `UserProvider` | bitti | `UserRepository` (`profile/repositories/`); bayrak yok, her çağrı `Result`, `ensure()` eldekini verir |
 | `JobCategoryProvider` | bitti | `JobCategoryRepository` (`home/repositories/`); `load` `Result` döndürür, `hasLoaded` yalnız başarıda |
+| `IdentityReviewProvider` | bitti | `IdentityReviewRepository` (`settings/repositories/`); `load` `Result` döndürür |
 | `ApplyProvider` | kısmen | `applyToJob` ve `withdraw` `Result` döndürür |

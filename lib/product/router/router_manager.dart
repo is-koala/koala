@@ -12,7 +12,7 @@ import 'package:koala/employee/features/auth/presentation/viewmodels/register_vi
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/product/services/maps_availability.dart';
 import 'package:koala/employee/features/settings/presentation/viewmodels/identity_documents_viewmodel.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/presentation/viewmodels/identity_verification_viewmodel.dart';
 import 'package:koala/employee/features/settings/presentation/viewmodels/employee_settings_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_settings_viewmodel.dart';
@@ -382,7 +382,7 @@ class RouterManager {
             create: (context) => SplashViewModel(
               maps: context.read<MapsAvailability>(),
               pages: context.read<PageProvider>(),
-              identityReview: context.read<IdentityReviewProvider>(),
+              identityReview: context.read<IdentityReviewRepository>(),
               notifications: context.read<NotificationProvider>(),
               users: context.read<UserRepository>(),
             ),
@@ -559,7 +559,7 @@ class RouterManager {
             child: ViewModelHost(
               create: (context) => IdentityVerificationViewModel(
                 users: context.read<UserRepository>(),
-                identityReview: context.read<IdentityReviewProvider>(),
+                identityReview: context.read<IdentityReviewRepository>(),
               ),
               builder: (context, viewModel) =>
                   IdentityVerificationPage(viewModel: viewModel),
@@ -592,7 +592,7 @@ class RouterManager {
             child: ViewModelHost(
               create: (context) => IdentityDocumentsViewModel(
                 users: context.read<UserRepository>(),
-                identityReview: context.read<IdentityReviewProvider>(),
+                identityReview: context.read<IdentityReviewRepository>(),
               ),
               builder: (context, viewModel) =>
                   IdentityDocumentsPage(viewModel: viewModel),
@@ -698,7 +698,7 @@ class RouterManager {
                 create: (context) => BProfileViewModel(
                   users: context.read<UserRepository>(),
                   companies: context.read<BCompanyProvider>(),
-                  identityReview: context.read<IdentityReviewProvider>(),
+                  identityReview: context.read<IdentityReviewRepository>(),
                 ),
                 builder: (context, viewModel) =>
                     BProfilePage(viewModel: viewModel),

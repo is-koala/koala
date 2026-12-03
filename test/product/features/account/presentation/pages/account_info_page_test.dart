@@ -5,7 +5,7 @@ import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/models/pending_verification.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/product/features/account/presentation/pages/account_info_page.dart';
 import 'package:koala/product/features/account/presentation/viewmodels/account_info_viewmodel.dart';
@@ -143,7 +143,7 @@ void main() {
           builder: (context, state) => ViewModelHost(
             create: (context) => AccountInfoViewModel(
               users: context.read<UserRepository>(),
-              identityReview: context.read<IdentityReviewProvider>(),
+              identityReview: context.read<IdentityReviewRepository>(),
             ),
             builder: (context, viewModel) =>
                 AccountInfoPage(viewModel: viewModel),
@@ -177,8 +177,8 @@ void main() {
           ),
           // Kimlik satırı inceleme durumunu buradan okuyor; sahte sunucu
           // bu uca "yok" diyor, satır bayrağa göre çiziliyor.
-          ChangeNotifierProvider<IdentityReviewProvider>(
-            create: (_) => IdentityReviewProvider(
+          ChangeNotifierProvider<IdentityReviewRepository>(
+            create: (_) => IdentityReviewRepository(
               service: IdentityDocumentService.withClient(api.client),
             ),
           ),

@@ -3,7 +3,7 @@ import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/models/pending_verification.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/product/utils/result.dart';
 
 /// Hesap formundaki metinler; ekranın kontrolcülerinden okunur.
@@ -29,7 +29,7 @@ class AccountInfoViewModel extends ChangeNotifier {
   }
 
   final UserRepository _users;
-  final IdentityReviewProvider _identityReview;
+  final IdentityReviewRepository _identityReview;
 
   CurrentUser get user => _users.requireUser;
 

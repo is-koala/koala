@@ -6,7 +6,7 @@ import 'package:koala/employee/features/settings/models/identity_chip_result.dar
 import 'package:koala/employee/features/settings/models/identity_declaration.dart';
 import 'package:koala/employee/features/settings/models/identity_error.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/services/chip_reader.dart';
 import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/utils/result.dart';
@@ -25,7 +25,7 @@ class IdentityVerificationViewModel extends ChangeNotifier {
        _chipReader = chipReader ?? ChipReader();
 
   final UserRepository _users;
-  final IdentityReviewProvider _identityReview;
+  final IdentityReviewRepository _identityReview;
   final UserService _userService;
   final ChipReader _chipReader;
   bool _disposed = false;
@@ -68,7 +68,7 @@ class IdentityVerificationViewModel extends ChangeNotifier {
   /// kullanıcı, iOS ya da NFC yok bu yola gider. **Reddedilen** inceleme çip
   /// yolunu kapatmaz. Durum okunamazsa "yok" sayılır, form açılır.
   Future<bool> enter() async {
-    await _identityReview.load(silent: true);
+    await _identityReview.load();
     if (_disposed) return false;
 
     final review = _identityReview.review;

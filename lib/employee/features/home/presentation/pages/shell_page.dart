@@ -9,7 +9,7 @@ import 'package:koala/employee/features/profile/repositories/user_repository.dar
 import 'package:koala/employee/features/profile/presentation/pages/profile_page.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/profile_viewmodel.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/product/constants/app_shadows.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -50,7 +50,7 @@ class _ShellPageState extends State<ShellPage> {
       create: (context) => ProfileViewModel(
         users: context.read<UserRepository>(),
         availability: context.read<AvailabilityProvider>(),
-        identityReview: context.read<IdentityReviewProvider>(),
+        identityReview: context.read<IdentityReviewRepository>(),
       ),
       builder: (context, viewModel) => ProfilePage(viewModel: viewModel),
     ),

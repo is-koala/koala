@@ -12,7 +12,7 @@ import 'package:koala/employee/features/settings/models/identity_chip_result.dar
 import 'package:koala/employee/features/settings/models/identity_error.dart';
 import 'package:koala/employee/features/settings/presentation/pages/identity_chip_page.dart';
 import 'package:koala/employee/features/settings/presentation/pages/identity_verification_page.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/services/chip_reader.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -193,7 +193,7 @@ void main() {
           builder: (context, state) => ViewModelHost(
             create: (context) => IdentityVerificationViewModel(
               users: context.read<UserRepository>(),
-              identityReview: context.read<IdentityReviewProvider>(),
+              identityReview: context.read<IdentityReviewRepository>(),
               userService: UserService.withClient(api.client),
               chipReader: chipReader ?? _AvailableChipReader(),
             ),
@@ -226,8 +226,8 @@ void main() {
               userService: UserService.withClient(api.client),
             ),
           ),
-          ChangeNotifierProvider<IdentityReviewProvider>(
-            create: (_) => IdentityReviewProvider(
+          ChangeNotifierProvider<IdentityReviewRepository>(
+            create: (_) => IdentityReviewRepository(
               service: IdentityDocumentService.withClient(api.client),
             ),
           ),
@@ -759,7 +759,7 @@ void main() {
       submitted = true;
       // Sahte akış provider'ı gerçek ekran gibi tazeliyor.
       final context = tester.element(find.text('fotoğraf akışı'));
-      unawaited(context.read<IdentityReviewProvider>().load(silent: true));
+      unawaited(context.read<IdentityReviewRepository>().load());
       await tester.pumpAndSettle();
       router.pop(false);
       await tester.pumpAndSettle();

@@ -10,7 +10,7 @@ import 'package:koala/employee/features/profile/presentation/widgets/education_s
 import 'package:koala/employee/features/profile/presentation/widgets/experience_sheet.dart';
 import 'package:koala/employee/features/profile/services/education_service.dart';
 import 'package:koala/employee/features/profile/services/experience_service.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/product/models/availability.dart';
 import 'package:koala/product/utils/command.dart';
 import 'package:koala/product/utils/result.dart';
@@ -118,7 +118,7 @@ class ProfileViewModel extends ChangeNotifier {
 
   final UserRepository _users;
   final AvailabilityProvider _availability;
-  final IdentityReviewProvider _identityReview;
+  final IdentityReviewRepository _identityReview;
   final ExperienceService _experiences;
   final EducationService _educations;
 
@@ -166,7 +166,7 @@ class ProfileViewModel extends ChangeNotifier {
   /// Kullanıcıyı, müsaitliği ve kimlik incelemesini çeker. İnceleme her
   /// açılışta tazelenir ki personelin kararı rozette görünsün.
   Future<void> load({bool silent = false}) async {
-    unawaited(_identityReview.load(silent: true));
+    unawaited(_identityReview.load());
     await _loadUser();
     final user = _users.user;
     if (user != null && !_disposed) {

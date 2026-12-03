@@ -6,7 +6,7 @@ import 'package:koala/employee/features/settings/models/identity_document_error.
 import 'package:koala/employee/features/settings/models/identity_photo.dart';
 import 'package:koala/employee/features/settings/models/identity_photo_slot.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/employee/features/settings/services/identity_photo_picker.dart';
 import 'package:koala/product/models/upload_progress.dart';
@@ -51,7 +51,7 @@ class IdentityDocumentsViewModel extends ChangeNotifier {
        _picker = picker ?? const IdentityPhotoPicker();
 
   final UserRepository _users;
-  final IdentityReviewProvider _identityReview;
+  final IdentityReviewRepository _identityReview;
   final IdentityDocumentService _service;
   final IdentityPhotoPicker _picker;
   bool _disposed = false;
@@ -95,12 +95,12 @@ class IdentityDocumentsViewModel extends ChangeNotifier {
       _loadError = null;
     });
 
-    await _identityReview.load(silent: true);
+    final result = await _identityReview.load();
     if (_disposed) return;
 
     if (!_identityReview.hasLoaded) {
       _set(() {
-        _loadError = _identityReview.errorMessage;
+        _loadError = result.errorOrNull?.message;
         _stage = IdentityDocumentsStage.loadFailed;
       });
       return;
@@ -200,7 +200,7 @@ class IdentityDocumentsViewModel extends ChangeNotifier {
     switch (known?.action) {
       case IdentityDocumentAction.showStatus:
         // Okuma da düşerse form ve mesaj kalır.
-        await _identityReview.load(silent: true);
+        await _identityReview.load();
         if (_disposed) return null;
         if (_identityReview.hasLoaded && _identityReview.review != null) {
           _applyReview(_identityReview.review);
@@ -238,11 +238,11 @@ class IdentityDocumentsViewModel extends ChangeNotifier {
   /// Okuma düşerse sebep döner, görünüm değişmez.
   Future<String?> refreshStatus() async {
     _set(() => _isRefreshing = true);
-    await _identityReview.load(silent: true);
+    final result = await _identityReview.load();
     if (_disposed) return null;
     _set(() => _isRefreshing = false);
 
-    final message = _identityReview.errorMessage;
+    final message = result.errorOrNull?.message;
     if (message != null && !_identityReview.hasLoaded) return message;
 
     _applyReview(_identityReview.review);

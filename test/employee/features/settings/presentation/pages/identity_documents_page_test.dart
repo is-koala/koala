@@ -15,7 +15,7 @@ import 'package:koala/employee/features/settings/models/identity_photo.dart';
 import 'package:koala/employee/features/settings/models/identity_photo_slot.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
 import 'package:koala/employee/features/settings/presentation/pages/identity_documents_page.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/presentation/widgets/identity_photo_tile.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/employee/features/settings/services/identity_photo_picker.dart';
@@ -65,7 +65,7 @@ class _Harness {
   final FakeApi api;
   final GoRouter router;
   final _FakePicker picker;
-  final IdentityReviewProvider reviews;
+  final IdentityReviewRepository reviews;
   final UserRepository users;
 
   /// Sayfanın `pop` sonucu; kapanmadıysa `null` kalır.
@@ -109,7 +109,7 @@ void main() {
     CurrentUser? user,
   }) async {
     final picker = _FakePicker(photos ?? writeIdentityPhotoCandidates());
-    final reviews = IdentityReviewProvider(
+    final reviews = IdentityReviewRepository(
       service: IdentityDocumentService.withClient(api.client),
     );
     final users = UserRepository.withUser(
@@ -131,7 +131,7 @@ void main() {
           builder: (context, state) => ViewModelHost(
             create: (context) => IdentityDocumentsViewModel(
               users: context.read<UserRepository>(),
-              identityReview: context.read<IdentityReviewProvider>(),
+              identityReview: context.read<IdentityReviewRepository>(),
               service: IdentityDocumentService.withClient(api.client),
               picker: picker,
             ),
@@ -152,7 +152,9 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider<IdentityReviewProvider>.value(value: reviews),
+          ChangeNotifierProvider<IdentityReviewRepository>.value(
+            value: reviews,
+          ),
           ChangeNotifierProvider<UserRepository>.value(value: users),
         ],
         child: MaterialApp.router(

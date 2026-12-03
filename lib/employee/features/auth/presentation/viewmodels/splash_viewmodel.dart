@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/product/network/session_manager.dart';
 import 'package:koala/product/providers/notification_provider.dart';
 import 'package:koala/product/services/firebase_messaging_push_token_source.dart';
@@ -24,7 +24,7 @@ class SplashViewModel extends ChangeNotifier {
 
   final MapsAvailability _maps;
   final PageProvider _pages;
-  final IdentityReviewProvider _identityReview;
+  final IdentityReviewRepository _identityReview;
   final NotificationProvider _notifications;
   final UserRepository _users;
   bool _disposed = false;
@@ -42,7 +42,7 @@ class SplashViewModel extends ChangeNotifier {
     if (session.isLoggedIn) {
       // Profil rozeti ve kimlik ekranı bekletmesin diye arkada; açılışı
       // geciktirmemek için beklenmiyor.
-      unawaited(_identityReview.load(silent: true));
+      unawaited(_identityReview.load());
     }
     await PushMessaging.ensureInitialized();
     final pushTokens = PushTokenLifecycle();

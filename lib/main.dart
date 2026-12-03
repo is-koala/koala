@@ -12,7 +12,7 @@ import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_p
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
@@ -36,7 +36,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => MapsAvailability()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => UserRepository()),
-        ChangeNotifierProvider(create: (_) => IdentityReviewProvider()),
+        ChangeNotifierProvider(create: (_) => IdentityReviewRepository()),
         ChangeNotifierProvider(create: (_) => AvailabilityProvider()),
         ChangeNotifierProvider(create: (_) => JobCategoryRepository()),
         ChangeNotifierProvider(create: (_) => JobSearchProvider()),

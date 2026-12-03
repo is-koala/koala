@@ -6,7 +6,7 @@ import 'package:koala/business/features/home/presentation/providers/b_company_pr
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/company_detail/models/company.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 
 /// İşverenin profil sekmesi: şirket üyeliği varsa **şirketi**, yoksa
 /// **kendisi**. Kullanıcı ve şirket paylaşılan sağlayıcılarda; model onları
@@ -23,7 +23,7 @@ class BProfileViewModel extends ChangeNotifier {
 
   final UserRepository _users;
   final BCompanyProvider _companies;
-  final IdentityReviewProvider _identityReview;
+  final IdentityReviewRepository _identityReview;
 
   CurrentUser? get user => _users.user;
 
@@ -48,7 +48,7 @@ class BProfileViewModel extends ChangeNotifier {
   /// Önce kullanıcı, sonra şirket ve istatistikler; şirket üyelikten çıkıyor.
   Future<void> load({bool force = false}) async {
     // Kimlik rozeti için; kullanıcı yüklemesini bekletmez.
-    unawaited(_identityReview.load(silent: true));
+    unawaited(_identityReview.load());
     if (_users.user == null || force) {
       _set(() {
         _isLoadingUser = true;
