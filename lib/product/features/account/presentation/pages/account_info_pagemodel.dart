@@ -66,15 +66,13 @@ abstract class AccountInfoPagemodel extends State<AccountInfoPage> {
     if (image == null || !mounted) return;
 
     final provider = context.read<UserProvider>();
-    final uploaded = await provider.uploadProfilePicture(image.path);
+    final result = await provider.uploadProfilePicture(image.path);
     if (!mounted) return;
-    if (uploaded) {
-      AppToast.success(context, 'Profil fotoğrafınız güncellendi.');
-    } else {
-      AppToast.error(
-        context,
-        provider.errorMessage ?? 'Profil fotoğrafı yüklenemedi.',
-      );
+    switch (result) {
+      case Ok():
+        AppToast.success(context, 'Profil fotoğrafınız güncellendi.');
+      case Failure(:final error):
+        AppToast.error(context, error.message);
     }
   }
 

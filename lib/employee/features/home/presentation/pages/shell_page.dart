@@ -6,6 +6,9 @@ import 'package:koala/employee/features/home/presentation/providers/page_provide
 import 'package:koala/employee/features/jobs/presentation/pages/jobs_page.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/employee/features/profile/presentation/pages/profile_page.dart';
+import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/profile_viewmodel.dart';
+import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
 import 'package:koala/product/constants/app_shadows.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -13,6 +16,7 @@ import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/widgets/navbar_item.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 
 class ShellPage extends StatefulWidget {
@@ -31,12 +35,20 @@ class _ShellPageState extends State<ShellPage> {
   int _selectedIndex = 0;
   late PageController _pageController;
 
-  // Sayfalar burada ki durumları korunsun.
-  static const List<Widget> _pages = [
-    ExplorePage(),
-    JobsPage(),
-    ChatListPage(),
-    ProfilePage(),
+  /// Bir kez kurulur; `PageView` sekmeleri canlı tutar, ViewModel'ler de
+  /// sekmeyle birlikte yaşar.
+  final List<Widget> _pages = [
+    const ExplorePage(),
+    const JobsPage(),
+    const ChatListPage(),
+    ViewModelHost(
+      create: (context) => ProfileViewModel(
+        users: context.read<UserProvider>(),
+        availability: context.read<AvailabilityProvider>(),
+        identityReview: context.read<IdentityReviewProvider>(),
+      ),
+      builder: (context, viewModel) => ProfilePage(viewModel: viewModel),
+    ),
   ];
 
   @override

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/product/utils/result.dart';
 
 import '../../../../../support/fake_api.dart';
 
@@ -48,7 +49,7 @@ void main() {
 
       final uploaded = await provider.uploadProfilePicture(file.path);
 
-      expect(uploaded, isTrue);
+      expect(uploaded, isA<Ok<void>>());
       expect(provider.user?.profilePictureUrl, 'https://cdn.test/avatar.jpg');
       expect(api.requests.map((request) => request.method), ['PUT', 'GET']);
     });
@@ -77,7 +78,7 @@ void main() {
 
       final uploaded = await provider.uploadCv(file.path);
 
-      expect(uploaded, isTrue);
+      expect(uploaded, isA<Ok<void>>());
       expect(provider.user?.cvUrl, '/users/me/cv/file');
     });
   });
@@ -96,7 +97,7 @@ void main() {
 
       final deleted = await provider.deleteCv();
 
-      expect(deleted, isTrue);
+      expect(deleted, isA<Ok<void>>());
       expect(provider.user?.cvUrl, isNull);
       expect(api.requests.map((request) => request.method), ['DELETE', 'GET']);
     });
@@ -417,7 +418,7 @@ void main() {
           const FakeApiResponse(statusCode: 200, body: {'success': true}),
         );
 
-        expect(await accountAUploadResult, isFalse);
+        expect(await accountAUploadResult, isA<Failure<void>>());
         expect(provider.user?.firstName, 'B');
         expect(provider.errorMessage, isNull);
         expect(api.requests.map((request) => request.method), [

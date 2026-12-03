@@ -1,0 +1,99 @@
+# MVVM geçişi — ilerleme
+
+Karar: [ADR-0008](../adr/0008-adopt-flutter-recommended-mvvm.md). Kurallar: CONTRIBUTING.md → *Mimari*. Dal `refactor/mvvm-foundation`, PR is-koala/koala#236.
+
+Sıra: kabuktaki çalışan sekmeleri → detay akışları → işveren tarafı → hesap/ayarlar/kimlik/giriş → global sağlayıcıların repository'ye dönüşmesi.
+
+Verisi ve eylemi olmayan, yalnız çizen ekran (ör. statik bilgi sayfası, yalnız yönlendiren kabuk) ViewModel almaz; tabloda `gerekmez` yazar.
+
+Durum: `bitti` · `sırada` · `gerekmez`
+
+| Ekran | Satır | Durum | Not |
+| --- | --- | --- | --- |
+| `b_shell_page.dart` | 106 | sırada |  |
+| `b_chat_list_page.dart` | 271 | sırada |  |
+| `b_chat_page.dart` | 140 | sırada | PageModel var |
+| `b_applications_page.dart` | 283 | sırada | PageModel var |
+| `b_company_address_page.dart` | 63 | sırada |  |
+| `b_company_contacts_page.dart` | 164 | sırada | PageModel var |
+| `b_company_gallery_page.dart` | 197 | sırada | PageModel var |
+| `b_company_info_page.dart` | 662 | sırada |  |
+| `b_create_page.dart` | 773 | sırada | PageModel var |
+| `b_home_page.dart` | 934 | sırada |  |
+| `b_job_detail_page.dart` | 1728 | sırada | PageModel var |
+| `b_job_templates_page.dart` | 193 | sırada | PageModel var |
+| `b_notifications_page.dart` | 22 | sırada |  |
+| `b_payment_result_page.dart` | 138 | sırada | PageModel var |
+| `b_posts_page.dart` | 723 | sırada |  |
+| `b_profile_page.dart` | 570 | sırada | PageModel var |
+| `b_settings_page.dart` | 146 | sırada |  |
+| `b_talent_pool_page.dart` | 198 | sırada | PageModel var |
+| `b_user_profile_page.dart` | 450 | sırada | PageModel var |
+| `b_shuttle_boardings_page.dart` | 265 | sırada | PageModel var |
+| `b_shuttle_editor_page.dart` | 228 | sırada | PageModel var |
+| `b_shuttle_qr_page.dart` | 170 | sırada | PageModel var |
+| `b_shuttle_scan_page.dart` | 156 | sırada | PageModel var |
+| `b_stop_editor_page.dart` | 96 | sırada | PageModel var |
+| `b_transport_plan_page.dart` | 275 | sırada | PageModel var |
+| `auth_page.dart` | 78 | sırada |  |
+| `company_informations_page.dart` | 241 | sırada | PageModel var |
+| `creating_password_page.dart` | 251 | sırada | PageModel var |
+| `email_verification_link_page.dart` | 54 | sırada |  |
+| `email_verification_pending_page.dart` | 63 | sırada |  |
+| `employer_type_page.dart` | 76 | sırada |  |
+| `forgot_password_page.dart` | 62 | sırada | PageModel var |
+| `login_page.dart` | 121 | sırada | PageModel var |
+| `onboarding_page.dart` | 264 | sırada |  |
+| `register_page.dart` | 116 | sırada | PageModel var |
+| `register_type_page.dart` | 140 | sırada |  |
+| `reset_password_page.dart` | 76 | sırada | PageModel var |
+| `splash_page.dart` | 88 | sırada |  |
+| `chat_list_page.dart` | 163 | sırada |  |
+| `chat_page.dart` | 139 | sırada | PageModel var |
+| `company_detail_page.dart` | 529 | sırada | PageModel var |
+| `explore_page.dart` | 60 | sırada |  |
+| `list_explore_page.dart` | 503 | sırada | PageModel var |
+| `map_explore_page.dart` | 353 | sırada | PageModel var |
+| `shared_job_page.dart` | 46 | sırada | PageModel var |
+| `shell_page.dart` | 264 | sırada |  |
+| `apply_page.dart` | 460 | bitti | ApplyViewModel |
+| `earnings_page.dart` | 264 | sırada | PageModel var |
+| `job_alert_form_page.dart` | 188 | sırada | PageModel var |
+| `job_alerts_page.dart` | 171 | sırada | PageModel var |
+| `jobs_page.dart` | 55 | sırada |  |
+| `my_jobs_page.dart` | 1141 | sırada | PageModel var |
+| `review_page.dart` | 431 | sırada |  |
+| `saved_jobs_page.dart` | 200 | sırada |  |
+| `work_detail_page.dart` | 838 | sırada | PageModel var |
+| `worker_boarding_qr_page.dart` | 167 | sırada | PageModel var |
+| `worker_boarding_scan_page.dart` | 155 | sırada | PageModel var |
+| `company_invitation_page.dart` | 136 | sırada | PageModel var |
+| `notifications_page.dart` | 21 | sırada |  |
+| `availability_page.dart` | 248 | sırada | PageModel var |
+| `followed_companies_page.dart` | 217 | sırada |  |
+| `profile_page.dart` | 581 | bitti | ProfileViewModel |
+| `public_profile_page.dart` | 285 | sırada | PageModel var |
+| `identity_chip_page.dart` | 355 | sırada | PageModel var |
+| `identity_documents_page.dart` | 291 | sırada | PageModel var |
+| `identity_verification_page.dart` | 192 | sırada | PageModel var |
+| `settings_page.dart` | 133 | sırada |  |
+| `account_deletion_page.dart` | 39 | sırada |  |
+| `account_info_page.dart` | 305 | sırada | PageModel var |
+| `address_page.dart` | 52 | sırada |  |
+| `blocked_users_page.dart` | 21 | sırada |  |
+| `change_password_page.dart` | 92 | sırada | PageModel var |
+| `notification_preferences_page.dart` | 153 | sırada | PageModel var |
+| `reports_page.dart` | 19 | sırada |  |
+| `session_detail_page.dart` | 289 | sırada | PageModel var |
+| `sessions_page.dart` | 25 | sırada |  |
+| `verification_code_page.dart` | 137 | sırada | PageModel var |
+| `dispute_page.dart` | 149 | sırada | PageModel var |
+| `boarding_link_page.dart` | 125 | sırada |  |
+| `map_first_address_page.dart` | 703 | sırada | PageModel var |
+
+## Sağlayıcılar → repository
+
+| Sağlayıcı | Durum | Not |
+| --- | --- | --- |
+| `UserProvider` | kısmen | Aynı veriyle tazeleme bildirim göndermez (`CurrentUser.hasSameDataAs`); CV/fotoğraf işlemleri `Result` döndürür |
+| `ApplyProvider` | kısmen | `applyToJob` `Result` döndürür |

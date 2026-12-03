@@ -6,11 +6,13 @@ import 'package:koala/employee/features/jobs/services/review_service.dart';
 import 'package:koala/employee/features/profile/presentation/pages/profile_page.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/profile_viewmodel.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
 import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/product/services/availability_service.dart';
 import 'package:koala/product/theme/theme.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -98,8 +100,17 @@ void main() {
       routes: [
         GoRoute(
           path: '/profile',
-          builder: (context, state) =>
-              ProfilePage(reviewService: ReviewService.withClient(api.client)),
+          builder: (context, state) => ViewModelHost(
+            create: (context) => ProfileViewModel(
+              users: context.read<UserProvider>(),
+              availability: context.read<AvailabilityProvider>(),
+              identityReview: context.read<IdentityReviewProvider>(),
+            ),
+            builder: (context, viewModel) => ProfilePage(
+              viewModel: viewModel,
+              reviewService: ReviewService.withClient(api.client),
+            ),
+          ),
         ),
         GoRoute(
           path: '/identity-verification',

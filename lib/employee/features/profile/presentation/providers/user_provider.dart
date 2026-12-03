@@ -3,6 +3,7 @@ import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/models/pending_verification.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/product/network/api_exception.dart';
+import 'package:koala/product/utils/result.dart';
 
 /// Oturum sahibinin profili; profil, ayarlar ve hesap düzenleme aynı kaydı
 /// okuyor.
@@ -48,6 +49,13 @@ class UserProvider extends ChangeNotifier {
 
   bool get hasError => _errorMessage != null;
 
+  /// Çıkış ya da hesap değişimi işlemi yarıda bıraktı; sonuç yeni oturuma
+  /// yazılmadı.
+  static const ApiException sessionChangedError = ApiException(
+    message: 'Oturum değişti; işlem tamamlanmadı.',
+    type: ApiErrorType.unauthenticated,
+  );
+
   /// Süren istek; ikinci çağıran bunu bekler.
   Future<void>? _loading;
 
@@ -76,17 +84,27 @@ class UserProvider extends ChangeNotifier {
     // bildirim yalnız dinleyen her sayfayı boşuna yeniden kurardı.
     if (_isLoading != wasLoading || hadError) notifyListeners();
 
+    var changed = false;
     try {
       final user = await _userService.fetchCurrentUser();
       if (generation != _generation) return;
-      _user = user;
+      if (!user.hasSameDataAs(_user)) {
+        _user = user;
+        changed = true;
+      }
     } on ApiException catch (error) {
-      if (generation == _generation) _errorMessage = error.message;
+      if (generation == _generation) {
+        _errorMessage = error.message;
+        changed = true;
+      }
     } finally {
       if (generation == _generation) {
         _isRequestInFlight = false;
-        _isLoading = false;
-        notifyListeners();
+        if (_isLoading) {
+          _isLoading = false;
+          changed = true;
+        }
+        if (changed) notifyListeners();
       }
     }
   }
@@ -142,41 +160,45 @@ class UserProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> uploadProfilePicture(String filePath) {
+  Future<Result<void>> uploadProfilePicture(String filePath) {
     return _mutateAndReloadCurrentUser(
       () => _userService.uploadProfilePicture(filePath),
     );
   }
 
-  Future<bool> uploadCv(String filePath) {
+  Future<Result<void>> uploadCv(String filePath) {
     return _mutateAndReloadCurrentUser(() async {
       await _userService.uploadCv(filePath);
     });
   }
 
-  Future<bool> deleteCv() {
+  Future<Result<void>> deleteCv() {
     return _mutateAndReloadCurrentUser(_userService.deleteCv);
   }
 
-  Future<bool> _mutateAndReloadCurrentUser(
+  /// Hata ekranın komutuna döner; [errorMessage]'a yazılmaz, yoksa profil
+  /// ekranı başarısız bir CV yüklemesini "profil yüklenemedi" diye gösterirdi.
+  Future<Result<void>> _mutateAndReloadCurrentUser(
     Future<void> Function() action,
   ) async {
     final generation = _generation;
     _isRequestInFlight = true;
     _isLoading = true;
-    _errorMessage = null;
     notifyListeners();
 
     try {
       await action();
-      if (generation != _generation) return false;
+      if (generation != _generation) {
+        return const Result.failure(sessionChangedError);
+      }
       final user = await _userService.fetchCurrentUser();
-      if (generation != _generation) return false;
+      if (generation != _generation) {
+        return const Result.failure(sessionChangedError);
+      }
       _user = user;
-      return true;
+      return const Result.ok(null);
     } on ApiException catch (error) {
-      if (generation == _generation) _errorMessage = error.message;
-      return false;
+      return Result.failure(error);
     } finally {
       if (generation == _generation) {
         _isRequestInFlight = false;
