@@ -103,6 +103,8 @@ import 'package:koala/employee/features/settings/presentation/viewmodels/identit
 import 'package:koala/employee/features/auth/presentation/viewmodels/register_type_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/onboarding_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/splash_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/forgot_password_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/reset_password_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
@@ -227,8 +229,14 @@ class RouterManager {
           ),
           GoRoute(
             path: 'forgot-password',
-            pageBuilder: (context, state) =>
-                _page(state, const ForgotPasswordPage()),
+            pageBuilder: (context, state) => _page(
+              state,
+              ViewModelHost(
+                create: (context) => ForgotPasswordViewModel(),
+                builder: (context, viewModel) =>
+                    ForgotPasswordPage(viewModel: viewModel),
+              ),
+            ),
           ),
           GoRoute(
             path: 'register-type',
@@ -284,7 +292,13 @@ class RouterManager {
         path: '/reset-password',
         pageBuilder: (context, state) => _page(
           state,
-          ResetPasswordPage(token: state.uri.queryParameters['token'] ?? ''),
+          ViewModelHost(
+            create: (context) => ResetPasswordViewModel(
+              token: state.uri.queryParameters['token'] ?? '',
+            ),
+            builder: (context, viewModel) =>
+                ResetPasswordPage(viewModel: viewModel),
+          ),
         ),
       ),
 

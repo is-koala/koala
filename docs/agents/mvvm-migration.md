@@ -41,12 +41,12 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `email_verification_link_page.dart` | 54 | gerekmez | Statik bilgi ekranı |
 | `email_verification_pending_page.dart` | 63 | gerekmez | Statik bilgi ekranı |
 | `employer_type_page.dart` | 76 | gerekmez | Yalnız yönlendirir |
-| `forgot_password_page.dart` | 62 | sırada | PageModel var |
+| `forgot_password_page.dart` | 62 | bitti | ForgotPasswordViewModel |
 | `login_page.dart` | 121 | sırada | PageModel var |
 | `onboarding_page.dart` | 264 | bitti | OnboardingViewModel |
 | `register_page.dart` | 116 | sırada | PageModel var |
 | `register_type_page.dart` | 140 | bitti | RegisterTypeViewModel |
-| `reset_password_page.dart` | 76 | sırada | PageModel var |
+| `reset_password_page.dart` | 76 | bitti | ResetPasswordViewModel |
 | `splash_page.dart` | 88 | bitti | SplashViewModel |
 | `chat_list_page.dart` | 163 | bitti | ChatListViewModel |
 | `chat_page.dart` | 139 | bitti | ortak `ChatViewModel` + `ChatThreadView` karışımı |
