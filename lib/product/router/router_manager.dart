@@ -6,6 +6,7 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_payment_r
 import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
 import 'package:koala/product/features/transport/presentation/viewmodels/boarding_link_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/creating_password_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/register_viewmodel.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
@@ -124,6 +125,7 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_company_c
 import 'package:koala/business/features/home/presentation/viewmodels/b_company_gallery_viewmodel.dart';
 import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_editor_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_applications_viewmodel.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
 import 'package:provider/provider.dart';
@@ -785,8 +787,17 @@ class RouterManager {
       // Navbar'ın üstünü kapladığı için shell dışında.
       GoRoute(
         path: BusinessRoutes.applications,
-        pageBuilder: (context, state) =>
-            _page(state, const BApplicationsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => BApplicationsViewModel(
+              users: context.read<UserProvider>(),
+              jobs: context.read<BJobsProvider>(),
+            ),
+            builder: (context, viewModel) =>
+                BApplicationsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(

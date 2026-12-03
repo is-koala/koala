@@ -1,4 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
+import 'package:koala/business/features/home/models/b_job_post.dart';
+import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/employee/features/auth/models/company_membership.dart';
+import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/business/features/home/models/received_application.dart';
 import 'package:koala/business/features/home/services/received_application_service.dart';
 import 'package:koala/employee/features/jobs/models/job_application.dart';
@@ -9,9 +13,18 @@ import 'package:koala/product/network/api_exception.dart';
 /// **Sayfaya ait.** Başvuranların ad ve fotoğrafını taşıyor; uygulama boyunca
 /// yaşasa temizlik oturum düşünce (`SessionManager.end`) hiç çalışmayabilirdi.
 /// Süzgeç değişince eski satırlar hemen düşer; çekip yenilemede kalır.
-class BApplicationInboxProvider extends ChangeNotifier {
-  BApplicationInboxProvider({ReceivedApplicationService? service})
-    : _service = service ?? ReceivedApplicationService();
+class BApplicationsViewModel extends ChangeNotifier {
+  BApplicationsViewModel({
+    required this._users,
+    required this._jobs,
+    ReceivedApplicationService? service,
+  }) : _service = service ?? ReceivedApplicationService() {
+    _users.addListener(notifyListeners);
+    _jobs.addListener(notifyListeners);
+  }
+
+  final UserProvider _users;
+  final BJobsProvider _jobs;
 
   /// Yenileme birkaç sayfayı tek istekte alıyor; sonraki sayfa bu boyuttan
   /// hesaplanıyor.
@@ -199,9 +212,30 @@ class BApplicationInboxProvider extends ChangeNotifier {
     return loadMore();
   }
 
+  /// Şirket çipleri. Onaysız şirket ilan açamadığı için yalnız onaylılar.
+  List<CompanyMembership> get companies => [
+    for (final company in _users.user?.companies ?? const <CompanyMembership>[])
+      if (company.approved) company,
+  ];
+
+  /// Seçicinin ilanları: kendi ilanları ve listede görünenler. Başka yetkilinin
+  /// açtığı şirket ilanı ancak bir satırda görününce seçilebilir.
+  List<({String id, String title})> get knownJobs {
+    final jobs = <String, String>{
+      for (final BJobPost post in _jobs.allPosts) post.job.id: post.job.title,
+      for (final application in _items)
+        application.jobId: application.postingTitle,
+    };
+    return [
+      for (final entry in jobs.entries) (id: entry.key, title: entry.value),
+    ];
+  }
+
   /// Kapanınca uçuştaki yanıtlar atılan nesneye `notifyListeners` demesin.
   @override
   void dispose() {
+    _users.removeListener(notifyListeners);
+    _jobs.removeListener(notifyListeners);
     _generation++;
     super.dispose();
   }

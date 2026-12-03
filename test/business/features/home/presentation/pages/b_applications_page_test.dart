@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_applications_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/models/job_applicant.dart';
 import 'package:koala/business/features/home/presentation/pages/b_applications_page.dart';
@@ -111,8 +113,14 @@ Future<_Harness> _pump(
     routes: [
       GoRoute(
         path: '/',
-        builder: (context, state) => BApplicationsPage(
-          service: ReceivedApplicationService.withClient(api.client),
+        builder: (context, state) => ViewModelHost(
+          create: (context) => BApplicationsViewModel(
+            users: context.read<UserProvider>(),
+            jobs: context.read<BJobsProvider>(),
+            service: ReceivedApplicationService.withClient(api.client),
+          ),
+          builder: (context, viewModel) =>
+              BApplicationsPage(viewModel: viewModel),
         ),
       ),
       GoRoute(

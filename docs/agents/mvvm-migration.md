@@ -13,7 +13,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `b_shell_page.dart` | 106 | gerekmez | İşveren sekme kabuğu; durum sekmelerde |
 | `b_chat_list_page.dart` | 271 | bitti | ChatListViewModel (çalışanla ortak) |
 | `b_chat_page.dart` | 140 | bitti | ortak `ChatViewModel` + `ChatThreadView` karışımı |
-| `b_applications_page.dart` | 283 | sırada | PageModel var |
+| `b_applications_page.dart` | 283 | bitti | BApplicationsViewModel (eski BApplicationInboxProvider) |
 | `b_company_address_page.dart` | 63 | gerekmez | MapFirstAddressViewModel'i şirket adresi kaydıyla kurar |
 | `b_company_contacts_page.dart` | 164 | bitti | BCompanyContactsViewModel |
 | `b_company_gallery_page.dart` | 197 | bitti | BCompanyGalleryViewModel |

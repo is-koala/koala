@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:koala/business/features/home/presentation/providers/b_application_inbox_provider.dart';
+import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_applications_viewmodel.dart';
 import 'package:koala/business/features/home/services/received_application_service.dart';
 import 'package:koala/employee/features/jobs/models/job_application.dart';
 
@@ -36,7 +38,9 @@ class _DeferredServer {
       pending[index].completer.complete(response);
 }
 
-BApplicationInboxProvider _providerOn(FakeApi api) => BApplicationInboxProvider(
+BApplicationsViewModel _providerOn(FakeApi api) => BApplicationsViewModel(
+  users: UserProvider(),
+  jobs: BJobsProvider(),
   service: ReceivedApplicationService.withClient(api.client),
 );
 
@@ -515,7 +519,7 @@ void main() {
 
         expect(api.requests.last.queryParameters, {'page': 0, 'size': 100});
         expect(provider.items, hasLength(100));
-        expect(BApplicationInboxProvider.maxRefreshPages, 5);
+        expect(BApplicationsViewModel.maxRefreshPages, 5);
       },
     );
 
