@@ -3,6 +3,11 @@ import 'package:provider/provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/employee/features/home/presentation/pages/explore_pages/map_explore_page.dart';
 import 'package:koala/employee/features/home/presentation/pages/explore_pages/list_explore_page.dart';
+import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
+import 'package:koala/employee/features/home/presentation/providers/job_search_provider.dart';
+import 'package:koala/employee/features/home/presentation/viewmodels/list_explore_viewmodel.dart';
+import 'package:koala/employee/features/home/presentation/viewmodels/map_explore_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 
 class ExplorePage extends StatefulWidget {
   const ExplorePage({super.key});
@@ -14,6 +19,21 @@ class ExplorePage extends StatefulWidget {
 class _ExplorePageState extends State<ExplorePage>
     with AutomaticKeepAliveClientMixin<ExplorePage> {
   late PageController _pageController;
+
+  /// Bir kez kurulur; ViewModel'ler sekmeyle birlikte yaşar.
+  final List<Widget> _pages = [
+    ViewModelHost(
+      create: (_) => MapExploreViewModel(),
+      builder: (context, viewModel) => MapExplorePage(viewModel: viewModel),
+    ),
+    ViewModelHost(
+      create: (context) => ListExploreViewModel(
+        search: context.read<JobSearchProvider>(),
+        categories: context.read<JobCategoryProvider>(),
+      ),
+      builder: (context, viewModel) => ListExplorePage(viewModel: viewModel),
+    ),
+  ];
 
   @override
   void initState() {
@@ -49,7 +69,7 @@ class _ExplorePageState extends State<ExplorePage>
         return PageView(
           controller: _pageController,
           physics: const NeverScrollableScrollPhysics(),
-          children: const [MapExplorePage(), ListExplorePage()],
+          children: _pages,
         );
       },
     );

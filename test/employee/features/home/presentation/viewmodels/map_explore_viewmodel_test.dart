@@ -4,7 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/home/models/job_map_bounds.dart';
 import 'package:koala/employee/features/home/models/job_search_query.dart';
-import 'package:koala/employee/features/home/presentation/providers/map_explore_controller.dart';
+import 'package:koala/employee/features/home/presentation/viewmodels/map_explore_viewmodel.dart';
 import 'package:koala/employee/features/home/services/job_service.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -82,13 +82,13 @@ FakeApi _api({List<String> ids = const ['a'], bool last = true}) {
 /// Varsayılan olarak **paysız** controller: eski testler kutunun sunucuya
 /// birebir gittiğini ölçüyor. Pay davranışı kendi grubunda, üretimdeki
 /// varsayılanla sınanıyor.
-MapExploreController _controller(
+MapExploreViewModel _controller(
   FakeApi api, {
   Duration debounce = Duration.zero,
   double fetchMargin = 0,
   Duration refreshIndicatorDelay = const Duration(milliseconds: 400),
 }) {
-  return MapExploreController(
+  return MapExploreViewModel(
     service: JobService.withClient(api.client),
     debounce: debounce,
     fetchMargin: fetchMargin,
@@ -401,7 +401,7 @@ void main() {
       final api = _api();
       final controller = _controller(
         api,
-        fetchMargin: MapExploreController.defaultFetchMargin,
+        fetchMargin: MapExploreViewModel.defaultFetchMargin,
       );
 
       controller.onCameraIdle(_wide);
@@ -420,7 +420,7 @@ void main() {
       final api = _api();
       final controller = _controller(
         api,
-        fetchMargin: MapExploreController.defaultFetchMargin,
+        fetchMargin: MapExploreViewModel.defaultFetchMargin,
       );
 
       controller.onCameraIdle(_wide);
@@ -446,7 +446,7 @@ void main() {
       final api = _api();
       final controller = _controller(
         api,
-        fetchMargin: MapExploreController.defaultFetchMargin,
+        fetchMargin: MapExploreViewModel.defaultFetchMargin,
       );
 
       controller.onCameraIdle(_wide);
@@ -474,7 +474,7 @@ void main() {
       );
       final controller = _controller(
         api,
-        fetchMargin: MapExploreController.defaultFetchMargin,
+        fetchMargin: MapExploreViewModel.defaultFetchMargin,
       );
 
       controller.onCameraIdle(_wide);
@@ -497,7 +497,7 @@ void main() {
       final api = _api();
       final controller = _controller(
         api,
-        fetchMargin: MapExploreController.defaultFetchMargin,
+        fetchMargin: MapExploreViewModel.defaultFetchMargin,
       );
       const wrapping = JobMapBounds(
         minLatitude: 10,
@@ -660,7 +660,7 @@ void main() {
     testWidgets('bayatlayan alan yeniden sorulur', (tester) async {
       var now = DateTime(2026, 11, 3, 12);
       final api = areaApi(byArea);
-      final controller = MapExploreController(
+      final controller = MapExploreViewModel(
         service: JobService.withClient(api.client),
         debounce: Duration.zero,
         fetchMargin: 0,
@@ -694,7 +694,7 @@ void main() {
           );
         },
       );
-      final controller = MapExploreController(
+      final controller = MapExploreViewModel(
         service: JobService.withClient(api.client),
         debounce: Duration.zero,
         fetchMargin: 0,

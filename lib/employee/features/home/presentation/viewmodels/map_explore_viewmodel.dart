@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:koala/employee/features/home/models/job.dart';
+import 'package:koala/employee/features/home/models/job_filter_selection.dart';
 import 'package:koala/employee/features/home/models/job_map_bounds.dart';
 import 'package:koala/employee/features/home/models/job_page.dart';
 import 'package:koala/employee/features/home/models/job_search_query.dart';
@@ -21,8 +22,8 @@ import 'package:koala/product/network/api_exception.dart';
 /// [jobs] yalnız görünen (paylı) alandakiler. [isRefreshing] yalnız istek
 /// [refreshIndicatorDelay]'den uzunsa açılır; hızlı yenileme bir şey yakıp
 /// söndürmesin.
-class MapExploreController extends ChangeNotifier {
-  MapExploreController({
+class MapExploreViewModel extends ChangeNotifier {
+  MapExploreViewModel({
     JobService? service,
     this._debounce = const Duration(milliseconds: 500),
     this.fetchMargin = defaultFetchMargin,
@@ -90,7 +91,45 @@ class MapExploreController extends ChangeNotifier {
   DateTime? _startTo;
   JobSortOption _sort = JobSortOption.newest;
 
+  bool _isSearching = false;
+
+  /// Harita kamera kutusunu koruduğu için yalnız başlangıç günü ve sıralama
+  /// gider; yarıçap kutuyu ezerdi.
+  JobFilterSelection _selection = const JobFilterSelection();
+
   List<Job> get jobs => List.unmodifiable(_visible);
+
+  /// Arama çubuğu açık mı. Metin [searchText]'te; kutudaki `TextField` onu
+  /// besliyor.
+  bool get isSearching => _isSearching;
+
+  JobFilterSelection get selection => _selection;
+
+  /// Konum bilinmeden "En yakın" kapalı.
+  bool get hasOrigin => _latitude != null && _longitude != null;
+
+  void startSearching() {
+    if (_isSearching) return;
+    _isSearching = true;
+    _notify();
+  }
+
+  /// Çubuk kapanınca arama metni de düşer, harita bütün ilanlara döner.
+  void stopSearching() {
+    if (!_isSearching && _searchText.isEmpty) return;
+    _isSearching = false;
+    _notify();
+    setSearchText('');
+  }
+
+  /// Süzgeç sayfasının "Uygula"sı.
+  void applySelection(JobFilterSelection selection) {
+    _selection = selection;
+    _notify();
+    setSort(selection.sort);
+    final window = selection.startOn?.toWindow();
+    setStartWindow(startFrom: window?.startFrom, startTo: window?.startTo);
+  }
 
   String get searchText => _searchText;
 

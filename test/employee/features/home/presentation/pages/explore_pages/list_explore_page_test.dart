@@ -6,6 +6,8 @@ import 'package:koala/employee/features/home/models/job_search_query.dart';
 import 'package:koala/employee/features/home/presentation/pages/explore_pages/list_explore_page.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_search_provider.dart';
+import 'package:koala/employee/features/home/presentation/viewmodels/list_explore_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/home/services/job_category_service.dart';
 import 'package:koala/employee/features/home/services/job_service.dart';
 import 'package:koala/product/constants/app_icons.dart';
@@ -90,7 +92,14 @@ Future<void> pumpPage(
           ),
         ),
       ],
-      child: ListExplorePage(key: UniqueKey()),
+      child: ViewModelHost(
+        key: UniqueKey(),
+        create: (context) => ListExploreViewModel(
+          search: context.read<JobSearchProvider>(),
+          categories: context.read<JobCategoryProvider>(),
+        ),
+        builder: (context, viewModel) => ListExplorePage(viewModel: viewModel),
+      ),
     ),
     brightness: brightness,
   );

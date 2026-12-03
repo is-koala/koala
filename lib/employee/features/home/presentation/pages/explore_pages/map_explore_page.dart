@@ -5,13 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:koala/employee/core/widgets/job_detail_bottom_sheet.dart';
 import 'package:koala/employee/features/home/models/job.dart';
-import 'package:koala/employee/features/home/models/job_filter_selection.dart';
 import 'package:koala/employee/features/home/models/job_map_bounds.dart';
 import 'package:koala/employee/features/home/models/job_cluster.dart';
 import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
-import 'package:koala/employee/features/home/presentation/providers/map_explore_controller.dart';
+import 'package:koala/employee/features/home/presentation/viewmodels/map_explore_viewmodel.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
-import 'package:koala/employee/features/home/presentation/providers/search_provider.dart';
 import 'package:koala/employee/features/home/presentation/widgets/explore_brand_title.dart';
 import 'package:koala/employee/features/home/presentation/widgets/job_filter_sheet.dart';
 import 'package:koala/employee/features/home/presentation/widgets/job_marker_cache.dart';
@@ -34,37 +32,259 @@ import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:provider/provider.dart';
 
-part 'map_explore_pagemodel.dart';
-
 class MapExplorePage extends StatefulWidget {
-  const MapExplorePage({super.key, this.controller});
+  const MapExplorePage({super.key, required this.viewModel});
 
-  /// Testler için; üretimde `null` ve sayfa kendi kontrolcüsünü kurar. Pinlerin
-  /// yetki değişince yenilendiği yalnız gerçek ilan akışında sınanabiliyor.
-  /// Sahipliği sayfaya geçer.
-  final MapExploreController? controller;
+  final MapExploreViewModel viewModel;
 
   @override
   State<MapExplorePage> createState() => _MapExplorePageState();
 }
 
-class _MapExplorePageState extends MapExplorePageModel {
+class _MapExplorePageState extends State<MapExplorePage>
+    with AutomaticKeepAliveClientMixin<MapExplorePage> {
   static const double _locationButtonSize = 40;
 
   static const String unavailableTitle = 'Harita bu derlemede kullanılamıyor';
+
+  GoogleMapController? _mapController;
+
+  /// Kapalıysa (#172) harita kurulmaz, konum izni de sorulmaz.
+  late final bool mapsAvailable = MapsAvailability.of(context).isAvailable;
+
+  LocationService? _locationService;
+
+  MapExploreViewModel get _jobs => widget.viewModel;
+
+  bool _loading = true;
+  LatLng? _currentLatLng;
+
+  String _loadingMessage = 'Harita Yükleniyor...';
+
+  Set<Marker> _markers = {};
+
+  /// Daire ilanın verisinden eşzamanlı hesaplandığı için önbelleğe girmiyor.
+  Set<Circle> _areas = {};
+
+  /// Neyin saklanacağına [JobMarkerCache] karar veriyor; sayfa ilan kimliğiyle
+  /// indekslenen bir map tutmamalı (#10).
+  final JobMarkerCache _markerCache = JobMarkerCache();
+
+  /// Eski asenkron üretim yenisinin üzerine yazmasın.
+  int _markerToken = 0;
+
+  /// Gruplama ekran pikseliyle ölçüyor; yakınlaştırma değişince gruplar yeniden
+  /// kurulur (yalnız kamera durunca).
+  double _zoom = AppMap.initialZoom;
+
+  double? _clusteredZoom;
+
+  /// Pin kenarı temaya bağlı.
+  Brightness? _markerBrightness;
+
+  /// Bu düzeyden sonra ayrılmayan ilanlar pratikte aynı binada; gruba dokunmak
+  /// listeyi açar.
+  static const double _clusterListZoom = 19;
+
+  static const double _clusterFitPadding = 80;
+
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+
+    _jobs.addListener(_onJobsChanged);
+    if (!mapsAvailable) return;
+
+    _locationService = LocationService(
+      context,
+      onLocationReceived: (pos) {
+        setState(() {
+          _currentLatLng = LatLng(pos.latitude, pos.longitude);
+          _loading = false;
+        });
+        _jobs.setOrigin(latitude: pos.latitude, longitude: pos.longitude);
+
+        if (_mapController != null) {
+          _mapController!.animateCamera(
+            CameraUpdate.newLatLngZoom(_currentLatLng!, 16),
+          );
+        }
+      },
+    );
+
+    _locationService!.init();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_markerBrightness != null &&
+        _markerBrightness != Theme.of(context).brightness) {
+      unawaited(_rebuildMarkers());
+    }
+  }
+
+  @override
+  void dispose() {
+    _jobs.removeListener(_onJobsChanged);
+    _locationService?.dispose();
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _onJobsChanged() {
+    if (!mounted) return;
+    setState(() {});
+    unawaited(_rebuildMarkers());
+  }
+
+  /// Kutusuz `GET /jobs` bölgeyle ilgisiz ilk 20 ilanı döndürür.
+  Future<void> _onCameraIdle() async {
+    final controller = _mapController;
+    if (controller == null) return;
+
+    final LatLngBounds region;
+    try {
+      region = await controller.getVisibleRegion();
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+
+    _jobs.onCameraIdle(
+      JobMapBounds(
+        minLatitude: region.southwest.latitude,
+        maxLatitude: region.northeast.latitude,
+        minLongitude: region.southwest.longitude,
+        maxLongitude: region.northeast.longitude,
+      ),
+    );
+
+    if (_clusteredZoom != _zoom) unawaited(_rebuildMarkers());
+  }
+
+  /// Tek ilan sıradan pin (ve dairesi); grup sayı rozetli tek pin. Grupta
+  /// daireler çizilmez, sadelik kaybolurdu.
+  Future<void> _rebuildMarkers() async {
+    final zoom = _zoom;
+    final brightness = Theme.of(context).brightness;
+    final token = ++_markerToken;
+
+    final clusters = JobClusterer.cluster(_jobs.jobs, zoom: zoom);
+    final singles = [
+      for (final cluster in clusters)
+        if (cluster.isSingle) cluster.jobs.single,
+    ];
+
+    final markers = await _markerCache.markersFor(
+      jobs: singles,
+      onMarkerTap: _onJobMarkerTap,
+      brightness: brightness,
+    );
+    final groups = await Future.wait([
+      for (final cluster in clusters)
+        if (!cluster.isSingle)
+          JobMarkerGenerator.clusterMarkerFor(
+            cluster,
+            _onClusterTap,
+            brightness: brightness,
+          ),
+    ]);
+
+    if (!mounted || token != _markerToken) return;
+    setState(() {
+      _markers = {...markers, ...groups};
+      _areas = JobMarkerGenerator.generateAreas(jobs: singles);
+      _clusteredZoom = zoom;
+      _markerBrightness = brightness;
+    });
+  }
+
+  void _onClusterTap(JobCluster cluster) {
+    HapticFeedback.lightImpact();
+
+    final controller = _mapController;
+    if (cluster.isStacked || _zoom >= _clusterListZoom || controller == null) {
+      JobClusterSheet.show(context, cluster.jobs);
+      return;
+    }
+
+    final bounds = cluster.bounds;
+    controller.animateCamera(
+      CameraUpdate.newLatLngBounds(
+        LatLngBounds(
+          southwest: LatLng(bounds.minLatitude, bounds.minLongitude),
+          northeast: LatLng(bounds.maxLatitude, bounds.maxLongitude),
+        ),
+        _clusterFitPadding,
+      ),
+    );
+  }
+
+  Future<void> _openFilterSheet() async {
+    final picked = await JobFilterSheet.show(
+      context,
+      selection: _jobs.selection,
+      categories: context.read<JobCategoryProvider>().categories,
+      hasLocation: _currentLatLng != null,
+      showSort: true,
+    );
+    if (picked == null || !mounted) return;
+
+    _jobs.applySelection(picked);
+  }
+
+  /// Metin sunucuya gider ve mevcut kutuyla süzülür.
+  void _onMapSearch(String query) {
+    _jobs.setSearchText(query.trim());
+  }
+
+  void _focusOnJob(Job job) {
+    _searchFocusNode.unfocus();
+
+    _searchController.clear();
+    _jobs.stopSearching();
+
+    // Koordinatsız ilanda kamera oynamaz.
+    if (_mapController != null && job.hasLocation) {
+      _mapController!.animateCamera(
+        CameraUpdate.newCameraPosition(
+          CameraPosition(
+            target: LatLng(job.latitude!, job.longitude!),
+            zoom: 17.0,
+          ),
+        ),
+      );
+    }
+
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (mounted) {
+        JobDetailBottomSheet.show(context, job);
+      }
+    });
+  }
+
+  void _onJobMarkerTap(Job job) {
+    HapticFeedback.lightImpact();
+    JobDetailBottomSheet.show(context, job);
+  }
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
     if (!mapsAvailable) return unavailableView();
-    final searchProvider = context.watch<SearchProvider>();
-
-    final isSearching =
-        searchProvider.isSearching && _searchController.text.isNotEmpty;
+    final isSearching = _jobs.isSearching && _searchController.text.isNotEmpty;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: appBar(searchProvider),
+      appBar: appBar(),
       body: Stack(
         children: [
           map(),
@@ -227,18 +447,12 @@ class _MapExplorePageState extends MapExplorePageModel {
         unawaited(_onCameraIdle());
       },
       onTap: (_) {
-        final searchProvider = Provider.of<SearchProvider>(
-          context,
-          listen: false,
-        );
-        if (searchProvider.isSearching) {
-          _resetSearch(searchProvider);
-        }
+        if (_jobs.isSearching) _resetSearch();
       },
     );
   }
 
-  AppBar appBar(SearchProvider searchProvider) {
+  AppBar appBar() {
     // Harita iki temada açık çizdiği için durum çubuğu ikonları sabit koyu.
     const overMapStyle = SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -246,7 +460,7 @@ class _MapExplorePageState extends MapExplorePageModel {
       statusBarBrightness: Brightness.light,
     );
 
-    if (searchProvider.isSearching) {
+    if (_jobs.isSearching) {
       return AppBar(
         // Arama açıkken ikon parlaklığını Flutter zeminden çıkarsın.
         backgroundColor: context.backgroundColor,
@@ -254,7 +468,7 @@ class _MapExplorePageState extends MapExplorePageModel {
         shadowColor: AppColors.barShadow,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: context.textPrimary),
-          onPressed: () => _resetSearch(searchProvider),
+          onPressed: _resetSearch,
         ),
         title: TextField(
           controller: _searchController,
@@ -314,7 +528,7 @@ class _MapExplorePageState extends MapExplorePageModel {
               _pillButton(
                 tooltip: 'Ara',
                 icon: AppIcons.search,
-                onPressed: searchProvider.startSearching,
+                onPressed: _jobs.startSearching,
               ),
             ],
           ),
@@ -344,10 +558,9 @@ class _MapExplorePageState extends MapExplorePageModel {
     );
   }
 
-  void _resetSearch(SearchProvider searchProvider) {
-    searchProvider.stopSearching();
+  void _resetSearch() {
     _searchController.clear();
     _searchFocusNode.unfocus();
-    _onMapSearch('');
+    _jobs.stopSearching();
   }
 }
