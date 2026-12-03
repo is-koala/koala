@@ -88,7 +88,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `sessions_page.dart` | 25 | bitti | `SessionsViewModel` → `SessionView` |
 | `verification_code_page.dart` | 137 | bitti | `VerificationCodeViewModel`; sayaçlar ViewModel'de |
 | `dispute_page.dart` | 149 | bitti | DisputeViewModel (eski sayfa sağlayıcısı) |
-| `boarding_link_page.dart` | 125 | sırada |  |
+| `boarding_link_page.dart` | 125 | bitti | BoardingLinkViewModel |
 | `map_first_address_page.dart` | 703 | sırada | PageModel var |
 
 ## Sağlayıcılar → repository

@@ -1,3 +1,4 @@
+import 'package:koala/product/features/transport/presentation/viewmodels/boarding_link_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/creating_password_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/register_viewmodel.dart';
@@ -869,15 +870,30 @@ class RouterManager {
               SessionManager().userType == SessionManager.businessType;
           return _page(
             state,
-            BoardingLinkPage(
-              token: token,
-              acceptedKind: business
-                  ? BoardingTokenKind.worker
-                  : BoardingTokenKind.shuttle,
-              homeRoute: business ? '/business/home' : '/jobs',
-              submit: business
-                  ? BShuttleScanPage.submitFromLink
-                  : WorkerBoardingScanPage.submitFromLink,
+            ViewModelHost(
+              create: (context) => BoardingLinkViewModel(
+                token: token,
+                acceptedKind: business
+                    ? BoardingTokenKind.worker
+                    : BoardingTokenKind.shuttle,
+                // Sonuç tarafın tarama ekranının sağlayıcılarına yazılıyor;
+                // bağlam rota sayfası açık kaldıkça geçerli.
+                submit: (token, capturedAt) => business
+                    ? BShuttleScanPage.submitFromLink(
+                        context,
+                        token,
+                        capturedAt,
+                      )
+                    : WorkerBoardingScanPage.submitFromLink(
+                        context,
+                        token,
+                        capturedAt,
+                      ),
+              ),
+              builder: (context, viewModel) => BoardingLinkPage(
+                viewModel: viewModel,
+                homeRoute: business ? '/business/home' : '/jobs',
+              ),
             ),
           );
         },
