@@ -61,10 +61,10 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `job_alert_form_page.dart` | 188 | sırada | PageModel var |
 | `job_alerts_page.dart` | 171 | sırada | PageModel var |
 | `jobs_page.dart` | 55 | sırada |  |
-| `my_jobs_page.dart` | 1141 | sırada | PageModel var |
+| `my_jobs_page.dart` | 1141 | bitti | MyJobsViewModel + WorkActions |
 | `review_page.dart` | 431 | sırada |  |
 | `saved_jobs_page.dart` | 200 | sırada |  |
-| `work_detail_page.dart` | 838 | sırada | PageModel var |
+| `work_detail_page.dart` | 838 | bitti | WorkDetailViewModel + WorkActions |
 | `worker_boarding_qr_page.dart` | 167 | sırada | PageModel var |
 | `worker_boarding_scan_page.dart` | 155 | sırada | PageModel var |
 | `company_invitation_page.dart` | 136 | sırada | PageModel var |
@@ -96,4 +96,4 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | Sağlayıcı | Durum | Not |
 | --- | --- | --- |
 | `UserProvider` | kısmen | Aynı veriyle tazeleme bildirim göndermez (`CurrentUser.hasSameDataAs`); CV/fotoğraf işlemleri `Result` döndürür |
-| `ApplyProvider` | kısmen | `applyToJob` `Result` döndürür |
+| `ApplyProvider` | kısmen | `applyToJob` ve `withdraw` `Result` döndürür |

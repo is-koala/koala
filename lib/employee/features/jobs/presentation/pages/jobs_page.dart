@@ -3,6 +3,12 @@ import 'package:provider/provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/my_jobs_page.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/saved_jobs_page.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/my_jobs_viewmodel.dart';
+import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 
 class JobsPage extends StatefulWidget {
   const JobsPage({super.key});
@@ -14,6 +20,20 @@ class JobsPage extends StatefulWidget {
 class _JobsPageState extends State<JobsPage>
     with AutomaticKeepAliveClientMixin<JobsPage> {
   late PageController _pageController;
+
+  /// Bir kez kurulur; İşlerim'in ViewModel'i sekmeyle birlikte yaşar.
+  final List<Widget> _pages = [
+    ViewModelHost(
+      create: (context) => MyJobsViewModel(
+        applications: context.read<ApplyProvider>(),
+        reviews: context.read<ReviewProvider>(),
+        users: context.read<UserProvider>(),
+        timesheetQueue: context.read<TimesheetQueueProvider?>(),
+      ),
+      builder: (context, viewModel) => MyJobsPage(viewModel: viewModel),
+    ),
+    const SavedJobsPage(),
+  ];
 
   @override
   void initState() {
@@ -44,7 +64,7 @@ class _JobsPageState extends State<JobsPage>
           controller: _pageController,
           physics:
               const NeverScrollableScrollPhysics(), // Sadece programmatik geçiş
-          children: const [MyJobsPage(), SavedJobsPage()],
+          children: _pages,
         );
       },
     );

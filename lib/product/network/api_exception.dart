@@ -125,6 +125,14 @@ class ApiException implements Exception {
     this.cause,
   });
 
+  /// Çıkış ya da hesap değişimi süren işlemi yarıda bıraktı; sonuç yeni
+  /// oturuma yazılmadı. Sunucudan gelmez, repository'ler `Result` olarak
+  /// döndürür.
+  static const ApiException sessionChanged = ApiException(
+    message: 'Oturum değişti; işlem tamamlanmadı.',
+    type: ApiErrorType.unauthenticated,
+  );
+
   /// Kullanıcıya gösterilebilecek Türkçe mesaj; çoğunlukla sunucudan.
   final String message;
 

@@ -65,6 +65,10 @@ import 'package:koala/employee/features/auth/presentation/pages/forgot_password_
 import 'package:koala/employee/features/auth/presentation/registration_routes.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/apply_page.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/work_detail_viewmodel.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/apply_viewmodel.dart';
 import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
@@ -323,7 +327,20 @@ class RouterManager {
           final args = WorkDetailArgs.fromExtra(state.extra);
           return _page(
             state,
-            WorkDetailPage(job: args.job, seatDropped: args.seatDropped),
+            ViewModelHost(
+              create: (context) => WorkDetailViewModel(
+                job: args.job,
+                applications: context.read<ApplyProvider>(),
+                reviews: context.read<ReviewProvider>(),
+                users: context.read<UserProvider>(),
+                boardingQueue: context.read<BoardingQueueProvider?>(),
+                timesheetQueue: context.read<TimesheetQueueProvider?>(),
+              ),
+              builder: (context, viewModel) => WorkDetailPage(
+                viewModel: viewModel,
+                seatDropped: args.seatDropped,
+              ),
+            ),
           );
         },
       ),

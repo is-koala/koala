@@ -534,9 +534,9 @@ void main() {
       );
       await provider.load();
 
-      final ok = await provider.withdraw('app_1');
+      final result = await provider.withdraw('app_1');
 
-      expect(ok, isTrue);
+      expect(result, isA<Ok<void>>());
       expect(api.requests.last.path, '/job-applications/app_1/withdraw');
       expect(provider.applications.single.status, ApplicationStatus.withdrawn);
       expect(provider.appliedJobs.single.status, MyJobStatus.withdrawn);
@@ -585,11 +585,11 @@ void main() {
       );
       await provider.load();
 
-      final ok = await provider.withdraw('app_1');
+      final result = await provider.withdraw('app_1');
 
-      expect(ok, isFalse);
-      expect(provider.errorCode, 'JOB_APPLICATION_NOT_WITHDRAWABLE');
-      expect(provider.errorMessage, 'Bu başvuru geri çekilemez.');
+      expect(result.errorOrNull?.errorCode, 'JOB_APPLICATION_NOT_WITHDRAWABLE');
+      expect(result.errorOrNull?.message, 'Bu başvuru geri çekilemez.');
+      expect(provider.errorMessage, isNull);
       // İlk listeleme + geri çekme + tazeleme.
       expect(api.requests, hasLength(3));
       expect(api.requests.last.path, '/users/me/applications');
@@ -611,7 +611,7 @@ void main() {
         );
         await provider.load();
 
-        expect(await provider.withdraw('app_1'), isFalse);
+        expect(await provider.withdraw('app_1'), isA<Failure<void>>());
         expect(api.requests, hasLength(3));
         expect(api.requests.last.path, '/users/me/applications');
       });
@@ -632,10 +632,9 @@ void main() {
       );
       await provider.load();
 
-      final ok = await provider.withdraw('app_1');
+      final result = await provider.withdraw('app_1');
 
-      expect(ok, isFalse);
-      expect(provider.errorCode, 'JOB_APPLICATION_NOT_FOUND');
+      expect(result.errorOrNull?.errorCode, 'JOB_APPLICATION_NOT_FOUND');
       expect(api.requests, hasLength(2));
     });
 

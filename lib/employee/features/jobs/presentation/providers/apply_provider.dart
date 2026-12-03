@@ -113,19 +113,20 @@ class ApplyProvider extends ChangeNotifier {
   );
 
   /// Geri çeker. **Yalnız durum alınıyor:** dönen `job` `ShortJobDto`; kayıt
-  /// yerine konsa satır ₺0'a düşerdi.
-  Future<bool> withdraw(String applicationId) async {
-    if (_withdrawingId != null) return false;
+  /// yerine konsa satır ₺0'a düşerdi. `409`'da liste bayattır, tazelenir.
+  /// Hata [errorMessage]'a yazılmaz: liste yüklenemedi gibi görünürdü.
+  Future<Result<void>> withdraw(String applicationId) async {
+    if (_withdrawingId != null) return const Result.failure(withdrawBusyError);
 
     final generation = _generation;
     _withdrawingId = applicationId;
-    _errorMessage = null;
-    _errorCode = null;
     notifyListeners();
 
     try {
       final withdrawn = await _service.withdraw(applicationId);
-      if (generation != _generation) return false;
+      if (generation != _generation) {
+        return const Result.failure(ApiException.sessionChanged);
+      }
       final index = _applications.indexWhere(
         (application) => application.id == applicationId,
       );
@@ -134,16 +135,12 @@ class ApplyProvider extends ChangeNotifier {
           status: withdrawn.status,
         );
       }
-      return true;
+      return const Result.ok(null);
     } on ApiException catch (error) {
-      // Liste bayat. Tazeleme mesajdan **önce**: [load] hata alanlarını
-      // temizliyor.
-      if (generation != _generation) return false;
-      if (error.type.serverStateMoved) await load(force: true);
-      if (generation != _generation) return false;
-      _errorMessage = error.message;
-      _errorCode = error.errorCode;
-      return false;
+      if (generation == _generation && error.type.serverStateMoved) {
+        await load(force: true);
+      }
+      return Result.failure(error);
     } finally {
       if (generation == _generation) {
         _withdrawingId = null;
@@ -151,6 +148,13 @@ class ApplyProvider extends ChangeNotifier {
       }
     }
   }
+
+  /// Aynı anda ikinci geri çekme; satırlar bu sürede kilitli olduğundan
+  /// ekranda görünmez.
+  static const ApiException withdrawBusyError = ApiException(
+    message: 'Başka bir başvuru geri çekiliyor.',
+    type: ApiErrorType.dataConflict,
+  );
 
   void clear() {
     _generation++;

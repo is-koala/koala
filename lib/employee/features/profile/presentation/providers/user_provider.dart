@@ -49,12 +49,6 @@ class UserProvider extends ChangeNotifier {
 
   bool get hasError => _errorMessage != null;
 
-  /// Çıkış ya da hesap değişimi işlemi yarıda bıraktı; sonuç yeni oturuma
-  /// yazılmadı.
-  static const ApiException sessionChangedError = ApiException(
-    message: 'Oturum değişti; işlem tamamlanmadı.',
-    type: ApiErrorType.unauthenticated,
-  );
 
   /// Süren istek; ikinci çağıran bunu bekler.
   Future<void>? _loading;
@@ -189,11 +183,11 @@ class UserProvider extends ChangeNotifier {
     try {
       await action();
       if (generation != _generation) {
-        return const Result.failure(sessionChangedError);
+        return const Result.failure(ApiException.sessionChanged);
       }
       final user = await _userService.fetchCurrentUser();
       if (generation != _generation) {
-        return const Result.failure(sessionChangedError);
+        return const Result.failure(ApiException.sessionChanged);
       }
       _user = user;
       return const Result.ok(null);

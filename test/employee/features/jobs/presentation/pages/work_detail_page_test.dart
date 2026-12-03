@@ -18,6 +18,11 @@ import 'package:koala/employee/features/jobs/presentation/pages/work_detail_page
 import 'package:koala/employee/features/jobs/presentation/widgets/work_transport_card.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/work_detail_viewmodel.dart';
+import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
 import 'package:koala/employee/features/jobs/services/job_application_service.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
@@ -216,17 +221,27 @@ Future<Harness> pumpDetail(
         path: '/',
         pageBuilder: (context, state) => MaterialPage<void>(
           key: state.pageKey,
-          child: WorkDetailPage(
-            job: job,
-            assignmentService: AssignmentService.withClient(api.client),
-            chatService: ChatService.withClient(api.client),
-            jobService: JobService.withClient(api.client),
-            transportService: TransportService.withClient(api.client),
-            seatDropped: seatDropped,
-            openExternalUrl: (url) async {
-              openedUrls.add(url);
-              return openUrl?.call(url) ?? true;
-            },
+          child: ViewModelHost(
+            create: (context) => WorkDetailViewModel(
+              job: job,
+              applications: context.read<ApplyProvider>(),
+              reviews: context.read<ReviewProvider>(),
+              users: context.read<UserProvider>(),
+              boardingQueue: context.read<BoardingQueueProvider?>(),
+              timesheetQueue: context.read<TimesheetQueueProvider?>(),
+              assignmentService: AssignmentService.withClient(api.client),
+              chatService: ChatService.withClient(api.client),
+              jobService: JobService.withClient(api.client),
+              transportService: TransportService.withClient(api.client),
+            ),
+            builder: (context, viewModel) => WorkDetailPage(
+              viewModel: viewModel,
+              seatDropped: seatDropped,
+              openExternalUrl: (url) async {
+                openedUrls.add(url);
+                return openUrl?.call(url) ?? true;
+              },
+            ),
           ),
         ),
       ),
