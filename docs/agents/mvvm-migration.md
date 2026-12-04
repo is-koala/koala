@@ -110,4 +110,9 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `JobCategoryProvider` | bitti | `JobCategoryRepository` (`home/repositories/`); `load` `Result` döndürür, `hasLoaded` yalnız başarıda |
 | `IdentityReviewProvider` | bitti | `IdentityReviewRepository` (`settings/repositories/`); `load` `Result` döndürür |
 | `SavedJobsProvider` | bitti | `SavedJobsRepository` (`jobs/repositories/`); `load`/`toggleSave` `Result` döndürür |
-| `ApplyRepository` | kısmen | `applyToJob` ve `withdraw` `Result` döndürür |
+| `ThemeProvider` | gerekmez | uygulama ayarı; ekran durumu taşımıyor |
+| `PageProvider` | gerekmez | çalışan kabuğunun sekme ve harita/liste seçimi |
+| `BPageProvider` | gerekmez | işveren kabuğunun sekmesi |
+| `MapsAvailability` | gerekmez | yerel tarafın harita anahtarı cevabı; bir kez çözülür |
+| `TimesheetQueueProvider` | gerekmez | çevrimdışı mesai kuyruğu; açılışta boşalır, ekran bayrağı yok |
+| `BoardingQueueProvider` | gerekmez | çevrimdışı biniş kuyruğu; aynı gerekçe |

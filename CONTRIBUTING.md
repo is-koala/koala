@@ -34,13 +34,15 @@ lib/
 │           │   └── job.dart
 │           ├── services/         # verinin geldiği yer
 │           │   └── job_service.dart
+│           ├── repositories/     # ekranlar arası paylaşılan veri
+│           │   └── job_category_repository.dart
 │           └── presentation/
 │               ├── pages/
-│               │   ├── explore_page.dart
-│               │   └── explore_pagemodel.dart
-│               ├── widgets/
-│               │   └── job_card.dart
-│               └── providers/
+│               │   └── explore_page.dart
+│               ├── viewmodels/
+│               │   └── list_explore_viewmodel.dart
+│               └── widgets/
+│                   └── job_card.dart
 └── business/
     ├── core/                     # yalnızca business tarafının ortak kodu
     └── features/
@@ -48,17 +50,18 @@ lib/
 
 Her yeni özellik ilgili uygulamanın `features/` klasörü altına kendi adıyla klasör açılarak eklenir. Klasör yapısı yukarıdaki şemaya uygun olmalıdır.
 
-Bir feature en fazla **üç** üst klasör taşır:
+Bir feature en fazla **dört** üst klasör taşır:
 
 | Klasör | İçerik |
 |---|---|
 | `models/` | Düz veri sınıfları. `fromJson` / `toJson` burada. |
 | `services/` | Gerçek API çağrılarını `ApiClient` üzerinden yapan servis sınıfları. |
-| `presentation/` | `pages/`, `widgets/`, `providers/` |
+| `repositories/` | Birden çok ekranın okuduğu veri (bkz. *Mimari*). |
+| `presentation/` | `pages/`, `viewmodels/`, `widgets/`; kabuk sekmesi ya da çevrimdışı kuyruk gibi uygulama düzeyi durum `providers/` |
 
 `data/` ya da `domain/` diye bir ara katman **yok**; model doğrudan `models/` altında durur. Her feature yalnız ihtiyaç duyduğu klasörleri taşır; mevcut klasörleri kaynak ağacından doğrula.
 
-Servis sınıfı dosyasının adını alır: `job_service.dart` → `JobService`. `*Repository` adlandırması kullanılmıyor.
+Sınıf dosyasının adını alır: `job_service.dart` → `JobService`, `saved_jobs_repository.dart` → `SavedJobsRepository`, `apply_viewmodel.dart` → `ApplyViewModel`.
 
 **Ortak kod nereye gider?**
 
@@ -70,9 +73,9 @@ Servis sınıfı dosyasının adını alır: `job_service.dart` → `JobService`
 
 Employee'ye özgü bir widget'ı `product/` altına koyma; `product/` iki uygulamanın da sözleşmesidir.
 
-İki uygulamanın da açtığı, kendi modeli/servisi/sayfaları olan bir **özellik** `product/features/<özellik_adı>/` altına, taraf feature'larıyla aynı üç klasörlü şemayla konur (`models/`, `services/`, `presentation/`). İlk örnek `product/features/account/` (hesap bilgileri, adres, parola, oturumlar, bildirim tercihleri, engellenenler, hesap silme): iki ayarlar menüsü de aynı rotalara gider, `b_` önekli kopyası yoktur.
+İki uygulamanın da açtığı, kendi modeli/servisi/sayfaları olan bir **özellik** `product/features/<özellik_adı>/` altına, taraf feature'larıyla aynı şemayla konur (`models/`, `services/`, `repositories/`, `presentation/`). İlk örnek `product/features/account/` (hesap bilgileri, adres, parola, oturumlar, bildirim tercihleri, engellenenler, hesap silme): iki ayarlar menüsü de aynı rotalara gider, `b_` önekli kopyası yoktur.
 
-**Business tarafı `b_` önekini kullanır:** `b_home_page.dart` → `BHomePage`, `BJobsProvider`, `BNavItem`. Bu önek iki tarafın aynı isimli dosyalarını ayırt etmek için var; koru.
+**Business tarafı `b_` önekini kullanır:** `b_home_page.dart` → `BHomePage`, `BJobsRepository`, `BNavItem`. Bu önek iki tarafın aynı isimli dosyalarını ayırt etmek için var; koru.
 
 ---
 
@@ -93,99 +96,25 @@ Kod tabanının tamamı bu kurala uyuyor; `JobModel` gibi bir isim diff'te gör�
 
 ## Mimari: View, ViewModel, Repository
 
-Karar ve gerekçe [ADR-0008](docs/adr/0008-adopt-flutter-recommended-mvvm.md)'de; Flutter'ın resmi mimari rehberini izler. **Yeni ekran bu düzende yazılır**, eski ekranlar ayrı PR'larla taşınır.
+Karar ve gerekçe [ADR-0008](docs/adr/0008-adopt-flutter-recommended-mvvm.md)'de; Flutter'ın resmi mimari rehberini izler. Bütün ekranlar bu düzende; yeni ekran da böyle yazılır.
 
 | Katman | Nerede | Ne yapar |
 |---|---|---|
 | View | `presentation/pages/<ad>_page.dart` | Çizer. Controller'lar (metin, kaydırma), animasyon ve tek seferlik diyalog/toast burada. İş kuralı yok. |
 | ViewModel | `presentation/viewmodels/<ad>_viewmodel.dart` | Ekranın durumu ve eylemleri. `ChangeNotifier`; ekran başına bir tane. |
-| Repository | paylaşılan veri; taşınana kadar `presentation/providers/` | Birden çok ekranın okuduğu verinin tek kaynağı ve tek değiştiricisi. Ekran bayrağı taşımaz. |
+| Repository | `repositories/<ad>_repository.dart` | Birden çok ekranın okuduğu verinin tek kaynağı ve tek değiştiricisi. Yükleniyor/hata bayrağı taşımaz; her çağrı `Result` döndürür, dinleyene yalnız veri değişince haber verir. |
 | Service | `services/` | Durumsuz API sarmalayıcı; yalnız repository ya da ViewModel kullanır. |
 
 **Kurallar:**
 
 - **ViewModel ekranla doğar ve ölür.** Rotada `ViewModelHost` ile kurulur, ekrana kurucu parametresi olarak geçer (`ApplyPage(viewModel: vm)`). Rota kurucusunda doğrudan `new` edilmez: go_router `pageBuilder`'ı tekrar çağırınca ekranın durumu sıfırlanır.
 - **ViewModel global sağlayıcıyı bağımlılık olarak alır**, `context` görmez. Kaynağı dinler ama ekrana yalnız **kendi gösterdiği** şey değişince bildirir (bkz. `ApplyViewModel._onSourceChanged`).
-- **Ekran ViewModel'i `ListenableBuilder` ile, yalnız ilgili parçada dinler.** Sayfanın tamamını `context.watch` ile sarmak yasak; taşınmamış ekranda global sağlayıcıdan okurken `context.select` kullan.
+- **Ekran ViewModel'i `ListenableBuilder` ile, yalnız ilgili parçada dinler.** Sayfanın tamamını `context.watch` ile sarmak yasak; ViewModel'i olmayan küçük bir widget global kaynaktan okurken `context.select` kullanır.
 - **Her eylem bir `Command`** (`product/utils/command.dart`): kendi `running` / `error` / `completed` durumu, çift dokunmaya karşı kilit. Tek seferlik tepki `addListener` ile alınır, `clearResult` ile tüketilir.
 - **Repository ve ViewModel hatayı `Result` ile döndürür** (`product/utils/result.dart`); servisin `ApiException`'ı `Result.guard` ile çevrilir. Sayfa `switch` ile `Ok` / `Failure`'ı ayırır.
+- **Tek ekranın durumu global olmaz.** Yalnız bir ekranın kullandığı sayfalama, arama ya da bölüm durumu o ekranın ViewModel'inin parçasıdır (`JobSearch`, `WorkActions`); `main.dart`'a girmez.
 - **Açılışta veri ekranı bekletmez.** Elde varsa hemen gösterilir; tazeleme `context.afterRouteTransition` ile sayfa geçişi bittikten sonra başlar.
 - **Bir ekranda olan nesne sonrakine argüman olarak geçer**; sonraki ekran aynı veriyi tekrar çekmez.
-
-## Page & PageModel Ayrımı (`part` / `part of`)
-
-> Taşınmamış ekranların düzeni. **Yeni ekran için kullanılmaz**; yukarıdaki View + ViewModel düzeni geçerlidir.
-
-
-**Bu ayrım her sayfa için zorunlu değildir.** Sayfa büyüdükçe — özellikle `StatefulWidget` sayfalarda fonksiyon sayısı arttıkça — UI tarafı kalabalıklaşır ve okunması zorlaşır. Böyle durumlarda sayfa ikiye bölünür:
-
-- `home_page.dart` → Sadece `build` ve UI extract method'ları.
-- `home_pagemodel.dart` → `initState`, `dispose`, state alanları ve iş mantığı.
-
-Sayfa küçükse ve neredeyse hiç mantık içermiyorsa (basit bir `StatelessWidget`, tek `build`'lik bir sayfa) tek dosyada bırakılır. Kural okunabilirlik içindir; dosya sayısını artırmak için değil.
-
-**Ne zaman ayır:**
-
-- Sayfada birden fazla event handler / iş mantığı fonksiyonu birikmişse
-- `initState` / `dispose` ve controller yönetimi varsa
-- `build` dışındaki mantık, UI kodunu okumayı zorlaştırıyorsa
-
-Projedeki örnek: `employee/features/home/presentation/pages/explore_pages/list_explore_page.dart` ve onun `list_explore_pagemodel.dart` eşi.
-
-**`home_page.dart`**
-```dart
-import 'package:material_ui/material_ui.dart';
-import 'package:koala/product/constants/app_padding.dart';
-import 'package:koala/employee/features/home/presentation/widgets/job_card.dart';
-
-part 'home_pagemodel.dart';
-
-class HomePage extends StatefulWidget {
-  const HomePage({super.key});
-
-  @override
-  State<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends HomePagemodel {
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: AppPadding.primaryAll,
-      children: [
-        _sectionHeader('Yakınındaki İşler'),
-        const JobCard(),
-      ],
-    );
-  }
-
-  Widget _sectionHeader(String title) => Text(title);
-}
-```
-
-**`home_pagemodel.dart`**
-```dart
-part of 'home_page.dart';
-
-abstract class HomePagemodel extends State<HomePage> {
-  final ScrollController scrollController = ScrollController();
-
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
-  void dispose() {
-    scrollController.dispose();
-    super.dispose();
-  }
-}
-```
-
-> ⚠️ PageModel sınıfı mutlaka `abstract` olmalıdır.
-
-**İsimlendirme:** Dosya `<sayfa_adı>_pagemodel.dart`, sınıf `<SayfaAdı>Pagemodel` şeklinde yazılır.
 
 ---
 
@@ -401,11 +330,11 @@ Eski dosyalarda hâlâ Material `Icons.*` var; yenisini ekleme. Harita pinleri d
 
 PR açmadan önce aşağıdaki maddeleri kontrol et:
 
-- [ ] Klasör yapısı kurala uygun (`<taraf>/features/özellik_adı/` altında `models` / `services` / `presentation`)
+- [ ] Klasör yapısı kurala uygun (`<taraf>/features/özellik_adı/` altında `models` / `services` / `repositories` / `presentation`)
 - [ ] Model sınıf ve dosya adlarında `Model` takısı yok
 - [ ] Ortak kod doğru katmanda (`product/` yalnızca iki uygulamanın da kullandıkları için)
 - [ ] Business dosyaları `b_` önekini taşıyor
-- [ ] Sayfa kalabalıklaştıysa Page ve PageModel `part`/`part of` ile ayrılmış
+- [ ] Ekranın durumu ve eylemleri kendi ViewModel'inde; paylaşılan veri bir repository'de, ekran bayrağı ViewModel'de
 - [ ] Tekrar eden widget'lar `widgets/` klasörüne extract edilmiş
 - [ ] Uzun UI blokları extract method olarak ayrılmış
 - [ ] Zemin/metin/ayraç renkleri `context` erişimcilerinden alınmış; `AppColors` yalnızca marka ve durum renkleri için kullanılmış
