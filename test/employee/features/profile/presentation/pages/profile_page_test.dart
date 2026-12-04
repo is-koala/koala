@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
 import 'package:koala/employee/features/profile/presentation/pages/profile_page.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/profile_viewmodel.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
@@ -103,7 +103,7 @@ void main() {
           builder: (context, state) => ViewModelHost(
             create: (context) => ProfileViewModel(
               users: context.read<UserRepository>(),
-              availability: context.read<AvailabilityProvider>(),
+              availability: context.read<AvailabilityRepository>(),
               identityReview: context.read<IdentityReviewRepository>(),
             ),
             builder: (context, viewModel) => ProfilePage(
@@ -127,8 +127,8 @@ void main() {
             create: (_) =>
                 UserRepository(userService: UserService.withClient(api.client)),
           ),
-          ChangeNotifierProvider<AvailabilityProvider>(
-            create: (_) => AvailabilityProvider(
+          ChangeNotifierProvider<AvailabilityRepository>(
+            create: (_) => AvailabilityRepository(
               service: AvailabilityService.withClient(api.client),
             ),
           ),

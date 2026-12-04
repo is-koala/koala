@@ -5,11 +5,13 @@ import 'package:koala/product/models/availability_day.dart';
 import 'package:koala/product/models/availability_exception.dart';
 import 'package:koala/product/models/availability_slot.dart';
 import 'package:koala/product/network/api_exception.dart';
+import 'package:koala/product/utils/result.dart';
 
-/// Müsaitlik ekranının durumu. Taslak burada: `PUT` kısmi değil, her zaman
-/// **bütün** hafta gidiyor.
-class AvailabilityProvider extends ChangeNotifier {
-  AvailabilityProvider({AvailabilityService? service})
+/// Müsaitlik kaydı ve haftalık taslak; profil sekmesi ve müsaitlik ekranı aynı
+/// kaydı okur. Taslak burada: `PUT` kısmi değil, her zaman **bütün** hafta
+/// gidiyor. Yükleniyor/kaydediliyor/hata durumu ekranındır.
+class AvailabilityRepository extends ChangeNotifier {
+  AvailabilityRepository({AvailabilityService? service})
     : _service = service ?? AvailabilityService();
 
   static const int _maximumSlotCount = 50;
@@ -21,20 +23,12 @@ class AvailabilityProvider extends ChangeNotifier {
   Availability? _availability;
   String? _loadedUserId;
   int _stateGeneration = 0;
-  bool _isLoadInFlight = false;
-  bool _isLoading = false;
+  Future<Result<Availability>>? _loading;
   bool _isSaving = false;
-  String? _errorMessage;
 
   Availability? get availability => _availability;
 
   List<AvailabilitySlot> get draftSlots => List.unmodifiable(_draftSlots);
-
-  bool get isLoading => _isLoading;
-
-  bool get isSaving => _isSaving;
-
-  String? get errorMessage => _errorMessage;
 
   bool isLoadedFor(String userId) =>
       _loadedUserId == userId && _availability != null;
@@ -42,32 +36,33 @@ class AvailabilityProvider extends ChangeNotifier {
   List<AvailabilitySlot> slotsForDay(AvailabilityDay day) =>
       _draftSlots.where((slot) => slot.day == day).toList(growable: false);
 
-  Future<void> load(String userId, {bool silent = false}) async {
-    if (_isLoadInFlight || _isSaving) return;
-    _isLoadInFlight = true;
+  /// Süren yükleme varsa onu bekler.
+  Future<Result<Availability>> load(String userId) {
+    final pending = _loading;
+    if (pending != null) return pending;
+
+    late final Future<Result<Availability>> loading;
+    loading = _fetch(userId).whenComplete(() {
+      if (identical(_loading, loading)) _loading = null;
+    });
+    return _loading = loading;
+  }
+
+  Future<Result<Availability>> _fetch(String userId) async {
     final generation = ++_stateGeneration;
-
-    _isLoading = !silent || _availability == null;
-    _errorMessage = null;
-    notifyListeners();
-
-    try {
-      final availability = await _service.fetchForUser(userId);
-      if (generation != _stateGeneration) return;
+    final result = await Result.guard(() => _service.fetchForUser(userId));
+    if (generation != _stateGeneration) {
+      return const Result.failure(ApiException.sessionChanged);
+    }
+    if (result case Ok(value: final availability)) {
       _availability = availability;
       _loadedUserId = userId;
       _draftSlots
         ..clear()
         ..addAll(_ordered(availability.slots));
-    } on ApiException catch (error) {
-      if (generation == _stateGeneration) _errorMessage = error.message;
-    } finally {
-      if (generation == _stateGeneration) {
-        _isLoadInFlight = false;
-        _isLoading = false;
-        notifyListeners();
-      }
+      notifyListeners();
     }
+    return result;
   }
 
   bool replaceDaySlots(
@@ -81,20 +76,15 @@ class AvailabilityProvider extends ChangeNotifier {
       ..removeWhere((slot) => slot.day == day)
       ..addAll(slots.map((slot) => slot.copyWith(day: day)));
     _draftSlots.sort(_compareSlots);
-    _errorMessage = null;
     notifyListeners();
     return true;
   }
 
-  Future<bool> saveWeekly(String userId) async {
-    if (!_canMutate(userId)) return false;
+  Future<Result<void>> saveWeekly(String userId) async {
+    if (!_canMutate(userId)) return _notEditable;
 
     final validationMessage = _validateSlots(_draftSlots);
-    if (validationMessage != null) {
-      _errorMessage = validationMessage;
-      notifyListeners();
-      return false;
-    }
+    if (validationMessage != null) return _invalid(validationMessage);
 
     return _runSave<Availability>(
       userId: userId,
@@ -113,25 +103,21 @@ class AvailabilityProvider extends ChangeNotifier {
   }
 
   /// Aynı tarihteki kayıt varsa günceller.
-  Future<bool> saveException({
+  Future<Result<void>> saveException({
     required String userId,
     required DateTime date,
     required bool available,
     String? note,
   }) async {
-    if (!_canMutate(userId)) return false;
+    if (!_canMutate(userId)) return _notEditable;
 
     final today = DateUtils.dateOnly(DateTime.now());
     final selectedDate = DateUtils.dateOnly(date);
     if (selectedDate.isBefore(today)) {
-      _errorMessage = 'Geçmiş bir tarih için istisna ekleyemezsin.';
-      notifyListeners();
-      return false;
+      return _invalid('Geçmiş bir tarih için istisna ekleyemezsin.');
     }
     if ((note?.length ?? 0) > _maximumNoteLength) {
-      _errorMessage = 'Not en fazla 255 karakter olabilir.';
-      notifyListeners();
-      return false;
+      return _invalid('Not en fazla 255 karakter olabilir.');
     }
 
     return _runSave<AvailabilityException>(
@@ -157,7 +143,7 @@ class AvailabilityProvider extends ChangeNotifier {
     );
   }
 
-  Future<bool> deleteException(String userId, String exceptionId) {
+  Future<Result<void>> deleteException(String userId, String exceptionId) {
     return _runSave<void>(
       userId: userId,
       request: () => _service.deleteException(exceptionId),
@@ -179,42 +165,43 @@ class AvailabilityProvider extends ChangeNotifier {
     _availability = null;
     _loadedUserId = null;
     _draftSlots.clear();
-    _isLoadInFlight = false;
-    _isLoading = false;
+    _loading = null;
     _isSaving = false;
-    _errorMessage = null;
     notifyListeners();
   }
 
-  bool _canMutate(String userId) {
-    return !_isLoadInFlight && isLoadedFor(userId);
-  }
+  /// Yükleme sürerken ya da kayıt başka kullanıcınınken düzenleme yok.
+  bool _canMutate(String userId) => _loading == null && isLoadedFor(userId);
 
-  Future<bool> _runSave<T>({
+  static const Result<void> _notEditable = Result.failure(
+    ApiException.sessionChanged,
+  );
+
+  static Result<void> _invalid(String message) => Result.failure(
+    ApiException(message: message, type: ApiErrorType.validation),
+  );
+
+  Future<Result<void>> _runSave<T>({
     required String userId,
     required Future<T> Function() request,
     required void Function(T value) apply,
   }) async {
-    if (_isSaving || !_canMutate(userId)) return false;
+    if (_isSaving || !_canMutate(userId)) return _notEditable;
 
     final generation = _stateGeneration;
     _isSaving = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    try {
-      final value = await request();
-      if (generation != _stateGeneration || !isLoadedFor(userId)) return false;
-      apply(value);
-      return true;
-    } on ApiException catch (error) {
-      if (generation == _stateGeneration) _errorMessage = error.message;
-      return false;
-    } finally {
-      if (generation == _stateGeneration) {
-        _isSaving = false;
+    final result = await Result.guard(request);
+    if (generation != _stateGeneration || !isLoadedFor(userId)) {
+      return _notEditable;
+    }
+    _isSaving = false;
+    switch (result) {
+      case Ok(:final value):
+        apply(value);
         notifyListeners();
-      }
+        return const Result.ok(null);
+      case Failure(:final error):
+        return Result.failure(error);
     }
   }
 

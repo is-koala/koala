@@ -9,7 +9,7 @@ import 'package:koala/business/features/home/presentation/providers/b_talent_poo
 import 'package:koala/employee/features/jobs/models/assignment.dart';
 import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -87,7 +87,7 @@ void main() {
             ChangeNotifierProvider.value(value: notifications),
             ChangeNotifierProvider(create: (_) => UserRepository()),
             ChangeNotifierProvider(create: (_) => IdentityReviewRepository()),
-            ChangeNotifierProvider(create: (_) => AvailabilityProvider()),
+            ChangeNotifierProvider(create: (_) => AvailabilityRepository()),
             ChangeNotifierProvider(create: (_) => BJobsProvider()),
             ChangeNotifierProvider(create: (_) => BCompanyProvider()),
             ChangeNotifierProvider(create: (_) => BJobTemplatesProvider()),

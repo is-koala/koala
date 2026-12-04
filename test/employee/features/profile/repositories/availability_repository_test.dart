@@ -3,12 +3,13 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/models/availability_day.dart';
 import 'package:koala/product/models/availability_slot.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
 import 'package:koala/product/services/availability_service.dart';
 
-import '../../../../../support/fake_api.dart';
+import '../../../../support/fake_api.dart';
 
 const Map<String, dynamic> _loadedAvailability = {
   'slots': [
@@ -53,8 +54,8 @@ const Map<String, dynamic> _savedAvailability = {
   'exceptions': <Map<String, dynamic>>[],
 };
 
-AvailabilityProvider providerFor(FakeApi api) =>
-    AvailabilityProvider(service: AvailabilityService.withClient(api.client));
+AvailabilityRepository providerFor(FakeApi api) =>
+    AvailabilityRepository(service: AvailabilityService.withClient(api.client));
 
 /// Sağlayıcı bugünden önceki tarihi reddettiği için istisna tarihi sabit
 /// değil, çalıştırma gününden 30 gün sonrası (takvim gerçek saate bağlı).
@@ -93,7 +94,7 @@ void main() {
 
     final body = api.requests.last.data as Map<String, dynamic>;
     final slots = body['slots'] as List<dynamic>;
-    expect(saved, isTrue);
+    expect(saved, isA<Ok<void>>());
     expect(api.requests, hasLength(2));
     final tuesday = slots.cast<Map<String, dynamic>>().singleWhere(
       (slot) => slot['dayOfWeek'] == 'TUESDAY',
@@ -132,9 +133,8 @@ void main() {
       ]);
       final saved = await provider.saveWeekly('user_1');
 
-      expect(saved, isFalse);
       expect(
-        provider.errorMessage,
+        saved.errorOrNull?.message,
         'Aynı gün içindeki saat aralıkları çakışamaz.',
       );
       expect(api.requests, hasLength(1));
@@ -159,9 +159,9 @@ void main() {
       ),
     ]);
 
-    expect(await provider.saveWeekly('user_1'), isFalse);
+    final saved = await provider.saveWeekly('user_1');
     expect(
-      provider.errorMessage,
+      saved.errorOrNull?.message,
       'Bitiş saati başlangıç saatinden sonra olmalı.',
     );
     expect(api.requests, hasLength(1));
@@ -190,7 +190,7 @@ void main() {
       ),
     ]);
 
-    expect(await provider.saveWeekly('user_1'), isTrue);
+    expect(await provider.saveWeekly('user_1'), isA<Ok<void>>());
     expect(api.requests, hasLength(2));
   });
 
@@ -230,11 +230,14 @@ void main() {
         available: true,
         note: 'Fazladan çalışabilirim',
       ),
-      isTrue,
+      isA<Ok<void>>(),
     );
     expect(provider.availability?.exceptions, hasLength(2));
 
-    expect(await provider.deleteException('user_1', 'exception_2'), isTrue);
+    expect(
+      await provider.deleteException('user_1', 'exception_2'),
+      isA<Ok<void>>(),
+    );
     expect(
       provider.availability?.exceptions.map((item) => item.id),
       isNot(contains('exception_2')),
@@ -254,7 +257,7 @@ void main() {
     final provider = providerFor(api);
 
     final loading = provider.load('user_1');
-    expect(await provider.saveWeekly('user_1'), isFalse);
+    expect(await provider.saveWeekly('user_1'), isA<Failure<void>>());
 
     loadResponse.complete(
       const FakeApiResponse(
@@ -289,8 +292,7 @@ void main() {
       ),
     );
 
-    expect(await saving, isFalse);
+    expect(await saving, isA<Failure<void>>());
     expect(provider.availability, isNull);
-    expect(provider.isSaving, isFalse);
   });
 }

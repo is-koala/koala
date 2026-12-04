@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/models/education.dart';
 import 'package:koala/employee/features/auth/models/experience.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/education_sheet.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/experience_sheet.dart';
@@ -117,7 +117,7 @@ class ProfileViewModel extends ChangeNotifier {
   }
 
   final UserRepository _users;
-  final AvailabilityProvider _availability;
+  final AvailabilityRepository _availability;
   final IdentityReviewRepository _identityReview;
   final ExperienceService _experiences;
   final EducationService _educations;
@@ -147,6 +147,8 @@ class ProfileViewModel extends ChangeNotifier {
   late _ProfileSnapshot _snapshot;
   bool _isLoadingUser = false;
   String? _userLoadError;
+  bool _isLoadingAvailability = false;
+  String? _availabilityError;
   bool _disposed = false;
 
   CurrentUser? get user => _snapshot.user;
@@ -170,8 +172,20 @@ class ProfileViewModel extends ChangeNotifier {
     await _loadUser();
     final user = _users.user;
     if (user != null && !_disposed) {
-      await _availability.load(user.id, silent: silent);
+      await _loadAvailability(user.id, silent: silent);
     }
+  }
+
+  /// Elde kayıt varken sessiz tazeleme göstergeyi açmaz.
+  Future<void> _loadAvailability(String userId, {bool silent = false}) async {
+    _isLoadingAvailability = !silent || _availability.availability == null;
+    _availabilityError = null;
+    _onSourceChanged();
+    final result = await _availability.load(userId);
+    if (_disposed) return;
+    _isLoadingAvailability = false;
+    _availabilityError = result.errorOrNull?.message;
+    _onSourceChanged();
   }
 
   /// Kullanıcının yükleniyor/hata durumu ekranın; depo yalnız veriyi tutar.
@@ -196,7 +210,7 @@ class ProfileViewModel extends ChangeNotifier {
 
   void retryAvailability() {
     final user = _users.user;
-    if (user != null) _availability.load(user.id);
+    if (user != null) _loadAvailability(user.id);
   }
 
   /// Eğitim ve deneyim `/users/me`'den okunuyor; her değişiklikten sonra
@@ -222,8 +236,8 @@ class ProfileViewModel extends ChangeNotifier {
       userLoading: user == null && _isLoadingUser,
       userError: user == null ? _userLoadError : null,
       availability: _availability.availability,
-      availabilityLoading: _availability.isLoading,
-      availabilityError: _availability.errorMessage,
+      availabilityLoading: _isLoadingAvailability,
+      availabilityError: _availabilityError,
     );
   }
 

@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/pages/availability_page.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/availability_viewmodel.dart';
 import 'package:koala/product/services/availability_service.dart';
@@ -29,7 +30,7 @@ const _userResponse = FakeApiResponse(
 Future<void> pumpPage(
   WidgetTester tester, {
   required UserRepository userProvider,
-  required AvailabilityProvider availabilityProvider,
+  required AvailabilityRepository availabilityProvider,
 }) async {
   await tester.pumpWidget(
     MultiProvider(
@@ -42,7 +43,7 @@ Future<void> pumpPage(
         home: ViewModelHost(
           create: (context) => AvailabilityViewModel(
             users: context.read<UserRepository>(),
-            availability: context.read<AvailabilityProvider>(),
+            availability: context.read<AvailabilityRepository>(),
           ),
           builder: (context, viewModel) =>
               AvailabilityPage(viewModel: viewModel),
@@ -75,7 +76,7 @@ void main() {
     final userProvider = UserRepository(
       userService: UserService.withClient(userApi.client),
     );
-    final availabilityProvider = AvailabilityProvider(
+    final availabilityProvider = AvailabilityRepository(
       service: AvailabilityService.withClient(availabilityApi.client),
     );
 
@@ -115,7 +116,7 @@ void main() {
         userService: UserService.withClient(userApi.client),
       );
       await tester.runAsync(userProvider.load);
-      final availabilityProvider = AvailabilityProvider(
+      final availabilityProvider = AvailabilityRepository(
         service: AvailabilityService.withClient(availabilityApi.client),
       );
 
@@ -126,7 +127,10 @@ void main() {
       );
 
       expectMutationsHidden();
-      expect(await availabilityProvider.saveWeekly('user-1'), isFalse);
+      expect(
+        await availabilityProvider.saveWeekly('user-1'),
+        isA<Failure<void>>(),
+      );
       expect(
         availabilityApi.requests.where((request) => request.method == 'PUT'),
         isEmpty,

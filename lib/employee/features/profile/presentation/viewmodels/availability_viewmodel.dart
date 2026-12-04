@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/availability_exception_sheet.dart';
 import 'package:koala/product/models/availability_day.dart';
 import 'package:koala/product/models/availability_exception.dart';
 import 'package:koala/product/models/availability_slot.dart';
+import 'package:koala/product/utils/result.dart';
 
-/// Müsaitliğim: haftalık şablon ve tarih istisnaları. Taslak [AvailabilityProvider]'da;
+/// Müsaitliğim: haftalık şablon ve tarih istisnaları. Taslak [AvailabilityRepository]'de;
 /// profil sekmesi aynı kaydı okuyor.
 ///
 /// Düzenleme yalnız kayıt bu kullanıcı için yüklüyse açık. Seçiciler açıkken
@@ -19,7 +20,7 @@ class AvailabilityViewModel extends ChangeNotifier {
   }
 
   final UserRepository _users;
-  final AvailabilityProvider _availability;
+  final AvailabilityRepository _availability;
 
   String? get _userId => _users.user?.id;
 
@@ -34,16 +35,19 @@ class AvailabilityViewModel extends ChangeNotifier {
 
   /// Yükleme durduysa nedeni.
   String? get initializationError =>
-      _users.user == null ? _userErrorMessage : _availability.errorMessage;
+      _users.user == null ? _userErrorMessage : _loadErrorMessage;
 
   /// Profil okunamadıysa sebebi; müsaitlik kullanıcıya bağlı.
   String? _userErrorMessage;
+  String? _loadErrorMessage;
   bool _disposed = false;
 
-  bool get isSaving => _availability.isSaving;
+  bool get isSaving => _isSaving;
+  bool _isSaving = false;
 
   /// Son kaydın hatası.
-  String? get errorMessage => _availability.errorMessage;
+  String? get errorMessage => _errorMessage;
+  String? _errorMessage;
 
   List<AvailabilitySlot> slotsForDay(AvailabilityDay day) =>
       _availability.slotsForDay(day);
@@ -60,8 +64,13 @@ class AvailabilityViewModel extends ChangeNotifier {
       if (!_disposed) notifyListeners();
       return _userErrorMessage ?? 'Profil bilgisi alınamadı.';
     }
-    if (!_availability.isLoadedFor(userId)) await _availability.load(userId);
+    if (!_availability.isLoadedFor(userId)) await _loadAvailability(userId);
     return null;
+  }
+
+  Future<void> _loadAvailability(String userId) async {
+    final result = await _availability.load(userId);
+    _set(() => _loadErrorMessage = result.errorOrNull?.message);
   }
 
   Future<void> reload() async {
@@ -70,7 +79,7 @@ class AvailabilityViewModel extends ChangeNotifier {
       await ensureLoaded();
       return;
     }
-    await _availability.load(userId, silent: true);
+    await _loadAvailability(userId);
   }
 
   /// Aralık geçersizse hata metni; oturum değiştiyse sessizce `null`.
@@ -105,7 +114,7 @@ class AvailabilityViewModel extends ChangeNotifier {
   Future<bool?> saveWeekly() async {
     final userId = editableUserId;
     if (userId == null) return null;
-    return _availability.saveWeekly(userId);
+    return _save(() => _availability.saveWeekly(userId));
   }
 
   /// `null`: oturum değişti, istek gitmedi.
@@ -114,11 +123,13 @@ class AvailabilityViewModel extends ChangeNotifier {
     AvailabilityExceptionInput input,
   ) async {
     if (editableUserId != userId) return null;
-    return _availability.saveException(
-      userId: userId,
-      date: input.date,
-      available: input.available,
-      note: input.note,
+    return _save(
+      () => _availability.saveException(
+        userId: userId,
+        date: input.date,
+        available: input.available,
+        note: input.note,
+      ),
     );
   }
 
@@ -129,7 +140,28 @@ class AvailabilityViewModel extends ChangeNotifier {
   ) async {
     final exceptionId = exception.id;
     if (editableUserId != userId || exceptionId == null) return null;
-    return _availability.deleteException(userId, exceptionId);
+    return _save(() => _availability.deleteException(userId, exceptionId));
+  }
+
+  /// Kayıt sırasında ikinci istek gitmez; hata [errorMessage]'a yazılır.
+  Future<bool> _save(Future<Result<void>> Function() action) async {
+    if (_isSaving) return false;
+    _set(() {
+      _isSaving = true;
+      _errorMessage = null;
+    });
+    final result = await action();
+    _set(() {
+      _isSaving = false;
+      _errorMessage = result.errorOrNull?.message;
+    });
+    return result is Ok;
+  }
+
+  void _set(VoidCallback change) {
+    if (_disposed) return;
+    change();
+    notifyListeners();
   }
 
   static String _asApiTime(TimeOfDay time) {

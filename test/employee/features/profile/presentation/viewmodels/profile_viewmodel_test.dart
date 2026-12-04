@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/viewmodels/profile_viewmodel.dart';
 import 'package:koala/employee/features/profile/services/experience_service.dart';
@@ -27,7 +27,7 @@ Map<String, dynamic> _userJson({String about = 'Merhaba'}) => {
   );
   final viewModel = ProfileViewModel(
     users: users,
-    availability: AvailabilityProvider(
+    availability: AvailabilityRepository(
       service: AvailabilityService.withClient(api.client),
     ),
     identityReview: IdentityReviewRepository(

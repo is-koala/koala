@@ -5,7 +5,7 @@ import 'package:koala/business/features/home/presentation/providers/b_jobs_provi
 import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
 import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/product/providers/notification_provider.dart';
@@ -30,7 +30,7 @@ SettingsViewModel bSettingsViewModel(
     sessionResets: [
       context.read<UserRepository>().clear,
       context.read<IdentityReviewRepository>().clear,
-      context.read<AvailabilityProvider>().clear,
+      context.read<AvailabilityRepository>().clear,
       context.read<BJobsProvider>().clear,
       context.read<BCompanyProvider>().clear,
       context.read<BJobTemplatesProvider>().clear,

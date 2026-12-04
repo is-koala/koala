@@ -5,7 +5,7 @@ import 'package:koala/employee/features/jobs/presentation/providers/apply_provid
 import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
 import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/repositories/saved_jobs_repository.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/presentation/pages/settings_page.dart';
@@ -122,7 +122,7 @@ List<SingleChildWidget> _sessionProviders(NotificationProvider notifications) {
     ChangeNotifierProvider.value(value: notifications),
     ChangeNotifierProvider(create: (_) => UserRepository()),
     ChangeNotifierProvider(create: (_) => IdentityReviewRepository()),
-    ChangeNotifierProvider(create: (_) => AvailabilityProvider()),
+    ChangeNotifierProvider(create: (_) => AvailabilityRepository()),
     ChangeNotifierProvider(create: (_) => ApplyProvider()),
     ChangeNotifierProvider(create: (_) => SavedJobsRepository()),
     ChangeNotifierProvider(create: (_) => JobAlertsRepository()),

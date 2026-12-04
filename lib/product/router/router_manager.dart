@@ -92,7 +92,7 @@ import 'package:koala/employee/features/jobs/presentation/providers/timesheet_qu
 import 'package:koala/employee/features/jobs/presentation/viewmodels/work_detail_viewmodel.dart';
 import 'package:koala/employee/features/chat/presentation/viewmodels/chat_list_viewmodel.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/apply_viewmodel.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alerts_viewmodel.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alert_form_viewmodel.dart';
@@ -542,7 +542,7 @@ class RouterManager {
           ViewModelHost(
             create: (context) => AvailabilityViewModel(
               users: context.read<UserRepository>(),
-              availability: context.read<AvailabilityProvider>(),
+              availability: context.read<AvailabilityRepository>(),
             ),
             builder: (context, viewModel) =>
                 AvailabilityPage(viewModel: viewModel),
