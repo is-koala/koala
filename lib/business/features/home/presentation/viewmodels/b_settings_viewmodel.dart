@@ -8,7 +8,7 @@ import 'package:koala/employee/features/jobs/presentation/providers/timesheet_qu
 import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/theme/theme_provider.dart';
 import 'package:koala/product/viewmodels/settings_viewmodel.dart';
 import 'package:provider/provider.dart';
@@ -22,7 +22,7 @@ SettingsViewModel bSettingsViewModel(
 }) {
   return SettingsViewModel(
     theme: context.read<ThemeProvider>(),
-    notifications: context.read<NotificationProvider>(),
+    notifications: context.read<NotificationRepository>(),
     timesheetQueue: signOut == null
         ? context.read<TimesheetQueueProvider>()
         : null,

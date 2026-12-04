@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:koala/employee/features/auth/services/auth_service.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/product/network/realtime_client.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/theme/theme_provider.dart';
 
 /// Ayarlar menüsü; iki kabuk da kullanıyor. Görünüm satırı ve çıkış burada.
@@ -20,7 +20,7 @@ class SettingsViewModel extends ChangeNotifier {
   }
 
   final ThemeProvider _theme;
-  final NotificationProvider _notifications;
+  final NotificationRepository _notifications;
   final List<VoidCallback> _sessionResets;
   final TimesheetQueueProvider? _timesheetQueue;
   final Future<void> Function()? _signOut;

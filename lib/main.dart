@@ -18,7 +18,7 @@ import 'package:koala/business/features/home/presentation/providers/b_company_pr
 import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/services/maps_availability.dart';
 import 'package:koala/product/theme/theme_provider.dart';
 import 'package:koala/product/app.dart';
@@ -58,7 +58,7 @@ void main() {
             return ReviewRepository();
           },
         ),
-        ChangeNotifierProvider(create: (_) => NotificationProvider()),
+        ChangeNotifierProvider(create: (_) => NotificationRepository()),
         ChangeNotifierProvider(create: (_) => ApplyRepository()),
         ChangeNotifierProvider(create: (_) => BPageProvider()),
         ChangeNotifierProvider(create: (_) => BJobsProvider()),

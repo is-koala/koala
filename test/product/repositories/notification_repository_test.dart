@@ -1,8 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/network/session_manager.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,14 +42,14 @@ Map<String, dynamic> feedResponse({
   };
 }
 
-NotificationProvider providerWith(FakeApi api) {
-  return NotificationProvider(
+NotificationRepository providerWith(FakeApi api) {
+  return NotificationRepository(
     service: NotificationService.withClient(api.client),
   );
 }
 
 void main() {
-  group('NotificationProvider.load', () {
+  group('NotificationRepository.load', () {
     test('akış ve okunmamış sayısı yüklenir', () async {
       final api = FakeApi(
         handler: (_) => FakeApiResponse(
@@ -64,7 +65,6 @@ void main() {
       expect(provider.unreadCount, 2);
       expect(provider.hasUnread, isTrue);
       expect(provider.hasMore, isFalse);
-      expect(provider.errorMessage, isNull);
     });
 
     // Yenilemede liste sıfırdan kuruluyor, üstüne eklenmiyor.
@@ -92,14 +92,14 @@ void main() {
       );
 
       final provider = providerWith(api);
-      await provider.load();
+      final result = await provider.load();
 
       expect(provider.notifications, isEmpty);
-      expect(provider.errorMessage, 'Sunucu hatası');
+      expect(result.errorOrNull?.message, 'Sunucu hatası');
     });
   });
 
-  group('NotificationProvider.loadMore', () {
+  group('NotificationRepository.loadMore', () {
     test('sonraki sayfa listenin sonuna eklenir', () async {
       final api = FakeApi(
         handler: (options) => FakeApiResponse(
@@ -157,14 +157,14 @@ void main() {
 
       final provider = providerWith(api);
       await provider.load();
-      await provider.loadMore();
+      final result = await provider.loadMore();
 
       expect(provider.notifications, hasLength(1));
-      expect(provider.errorMessage, 'Sunucu hatası');
+      expect(result.errorOrNull?.message, 'Sunucu hatası');
     });
   });
 
-  group('NotificationProvider.markAllRead', () {
+  group('NotificationRepository.markAllRead', () {
     test('işaretledikten sonra akışı tazeler', () async {
       var marked = false;
       final api = FakeApi(
@@ -194,7 +194,7 @@ void main() {
 
       final result = await provider.markAllRead();
 
-      expect(result, isTrue);
+      expect(result, isA<Ok<void>>());
       expect(provider.unreadCount, 0);
       expect(provider.hasUnread, isFalse);
     });
@@ -211,12 +211,12 @@ void main() {
       final provider = providerWith(api);
       await provider.load();
 
-      expect(await provider.markAllRead(), isFalse);
+      await provider.markAllRead();
       expect(api.requests, hasLength(1));
     });
   });
 
-  group('NotificationProvider.ensureLoaded', () {
+  group('NotificationRepository.ensureLoaded', () {
     test('bir kez yükler, ikinci çağrıda istek atmaz', () async {
       final api = FakeApi(
         handler: (_) => FakeApiResponse(
@@ -260,7 +260,7 @@ void main() {
     });
   });
 
-  group('NotificationProvider.refreshQuietly', () {
+  group('NotificationRepository.refreshQuietly', () {
     // Ön plana dönüşte çağrılıyor: rozet için canlı kanal yok, arka planda
     // gelenler böyle sayılıyor. Hiç yüklenmemişse oturum olmayabilir; istek
     // atılmaz, zil kendi `ensureLoaded`'ını yapar.
@@ -292,18 +292,15 @@ void main() {
       );
       final provider = providerWith(api);
       await provider.load();
-      var sawSpinner = false;
-      provider.addListener(() => sawSpinner = sawSpinner || provider.isLoading);
 
       unread = 5;
       await provider.refreshQuietly();
 
       expect(provider.unreadCount, 5);
-      expect(sawSpinner, isFalse);
     });
   });
 
-  group('NotificationProvider.markRead', () {
+  group('NotificationRepository.markRead', () {
     // Liste elde güncelleniyor: kullanıcı satıra dokunup gidiyor, dönüşte
     // listenin baştan kurulmasını beklemesin.
     test('satırı okundu yapar ve rozeti azaltır', () async {
@@ -342,11 +339,11 @@ void main() {
 
       final provider = providerWith(api);
       await provider.load();
-      await provider.markRead('ntf_1');
+      final result = await provider.markRead('ntf_1');
 
       expect(provider.notifications.single.isRead, isFalse);
       expect(provider.unreadCount, 2);
-      expect(provider.errorMessage, 'Sunucu hatası');
+      expect(result.errorOrNull?.message, 'Sunucu hatası');
     });
 
     test('zaten okunmuş bildirimde istek atmaz', () async {
@@ -403,11 +400,11 @@ void main() {
     });
   });
 
-  group('NotificationProvider eşzamanlılık', () {
+  group('NotificationRepository eşzamanlılık', () {
     // Sessiz yükleme göstergeyi açmıyor ama yine de tek başına uçmalı:
     // bayrak tek olduğunda zilin ensureLoaded'ı ile ekranın load'u aynı
     // anda listeyi yeniden kuruyordu.
-    test('sessiz yükleme ikinci yüklemeyi engeller', () async {
+    test('süren yükleme ikinci isteği beklemeye alır', () async {
       final api = FakeApi(
         handler: (_) => FakeApiResponse(
           statusCode: 200,
@@ -416,7 +413,7 @@ void main() {
       );
 
       final provider = providerWith(api);
-      final silent = provider.load(silent: true);
+      final silent = provider.load();
       final loud = provider.load();
       await Future.wait([silent, loud]);
 
@@ -433,14 +430,14 @@ void main() {
       );
 
       final provider = providerWith(api);
-      await provider.load(silent: true);
+      await provider.load();
       await provider.load();
 
       expect(api.requests, hasLength(2));
     });
   });
 
-  group('NotificationProvider oturum yalıtımı', () {
+  group('NotificationRepository oturum yalıtımı', () {
     test(
       'zorunlu oturum sonu çıkan hesabı temizler ve yenisini yükler',
       () async {
@@ -467,7 +464,7 @@ void main() {
             );
           },
         );
-        final provider = NotificationProvider(
+        final provider = NotificationRepository(
           service: NotificationService.withClient(api.client),
           sessionManager: session,
         );
@@ -521,7 +518,6 @@ void main() {
         expect(provider.notifications, isEmpty);
         expect(provider.unreadCount, 0);
         expect(provider.hasMore, isFalse);
-        expect(provider.errorMessage, isNull);
 
         await provider.ensureLoaded();
 
@@ -560,12 +556,11 @@ void main() {
         await provider.load();
 
         provider.clear();
-        final accountBLoad = provider.ensureLoaded();
+        final accountBLoad = provider.load();
         await api.requestsReach(2);
 
         expect(provider.notifications, isEmpty);
         expect(provider.unreadCount, 0);
-        expect(provider.errorMessage, isNull);
 
         accountBResponse.complete(
           const FakeApiResponse(
@@ -573,11 +568,11 @@ void main() {
             body: {'success': false, 'message': 'B hesabı yüklenemedi'},
           ),
         );
-        await accountBLoad;
+        final accountBResult = await accountBLoad;
 
         expect(provider.notifications, isEmpty);
         expect(provider.unreadCount, 0);
-        expect(provider.errorMessage, 'B hesabı yüklenemedi');
+        expect(accountBResult.errorOrNull?.message, 'B hesabı yüklenemedi');
       },
     );
 

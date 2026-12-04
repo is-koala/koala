@@ -15,7 +15,7 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/settings/presentation/viewmodels/employee_settings_viewmodel.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../../support/notification_test_support.dart';
@@ -46,7 +46,7 @@ void main() {
 
     await tester.pumpWidget(
       MultiProvider(
-        providers: _sessionProviders(NotificationProvider()),
+        providers: _sessionProviders(NotificationRepository()),
         child: MaterialApp.router(theme: lightTheme, routerConfig: router),
       ),
     );
@@ -116,7 +116,9 @@ void main() {
 }
 
 /// Ayarlar modelinin okuduğu sağlayıcılar.
-List<SingleChildWidget> _sessionProviders(NotificationProvider notifications) {
+List<SingleChildWidget> _sessionProviders(
+  NotificationRepository notifications,
+) {
   return [
     ChangeNotifierProvider(create: (_) => ThemeProvider()),
     ChangeNotifierProvider.value(value: notifications),

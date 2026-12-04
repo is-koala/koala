@@ -1,10 +1,10 @@
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/services/notification_service.dart';
 
 import 'fake_api.dart';
 
 /// Oturum sınırı widget testleri için A hesabına ait dolu bir akış.
-Future<NotificationProvider> loadedNotificationProvider() async {
+Future<NotificationRepository> loadedNotificationProvider() async {
   final api = FakeApi(
     handler: (_) => const FakeApiResponse(
       statusCode: 200,
@@ -29,7 +29,7 @@ Future<NotificationProvider> loadedNotificationProvider() async {
       },
     ),
   );
-  final provider = NotificationProvider(
+  final provider = NotificationRepository(
     service: NotificationService.withClient(api.client),
   );
   await provider.load();

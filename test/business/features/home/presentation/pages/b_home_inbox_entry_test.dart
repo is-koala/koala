@@ -8,7 +8,7 @@ import 'package:koala/business/features/home/presentation/providers/b_jobs_provi
 import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/router/business_routes.dart';
 import 'package:koala/product/services/notification_service.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -86,7 +86,7 @@ Future<void> _pumpHome(WidgetTester tester, Brightness brightness) async {
           ),
         ),
         ChangeNotifierProvider(
-          create: (_) => NotificationProvider(
+          create: (_) => NotificationRepository(
             service: NotificationService.withClient(auxiliaryApi.client),
           ),
         ),

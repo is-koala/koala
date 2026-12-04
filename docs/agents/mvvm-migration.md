@@ -95,6 +95,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 
 | Sağlayıcı | Durum | Not |
 | --- | --- | --- |
+| `NotificationProvider` | bitti | `NotificationRepository` (`product/repositories/`); gösterge ve hata `NotificationsViewModel`'de |
 | `ApplyProvider` | bitti | `ApplyRepository` (`jobs/repositories/`); `load`, `applyToJob`, `withdraw` `Result` döndürür |
 | `AvailabilityProvider` | bitti | `AvailabilityRepository` (`profile/repositories/`); kayıt ve taslak depoda, kaydetme/hata ViewModel'lerde |
 | `ReviewProvider` | bitti | `ReviewRepository` (`jobs/repositories/`); `submitReview` `Result` döndürür, gönderme göstergesi `ReviewViewModel`'de |

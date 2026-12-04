@@ -11,7 +11,7 @@ import 'package:koala/product/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/product/viewmodels/settings_viewmodel.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -69,7 +69,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => ThemeProvider()),
-          ChangeNotifierProvider(create: (_) => NotificationProvider()),
+          ChangeNotifierProvider(create: (_) => NotificationRepository()),
           ChangeNotifierProvider(
             create: (_) =>
                 UserRepository(userService: UserService.withClient(api.client)),
@@ -180,7 +180,7 @@ Widget _menu(
   return ViewModelHost(
     create: (context) => SettingsViewModel(
       theme: context.read<ThemeProvider>(),
-      notifications: context.read<NotificationProvider>(),
+      notifications: context.read<NotificationRepository>(),
       sessionResets: const [],
     ),
     builder: (context, viewModel) => page(viewModel: viewModel),

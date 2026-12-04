@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/services/notification_service.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/viewmodels/notifications_viewmodel.dart';
@@ -45,12 +45,12 @@ Future<void> pumpFeed(
   await pumpInApp(
     tester,
     ChangeNotifierProvider(
-      create: (_) => NotificationProvider(
+      create: (_) => NotificationRepository(
         service: NotificationService.withClient(api.client),
       ),
       child: ViewModelHost(
         create: (context) => NotificationsViewModel(
-          notifications: context.read<NotificationProvider>(),
+          notifications: context.read<NotificationRepository>(),
         ),
         builder: (context, viewModel) => NotificationView(viewModel: viewModel),
       ),

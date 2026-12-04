@@ -5,7 +5,7 @@ import 'package:koala/employee/features/home/presentation/providers/page_provide
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/product/network/session_manager.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/services/firebase_messaging_push_token_source.dart';
 import 'package:koala/product/services/maps_availability.dart';
 import 'package:koala/product/services/push_messaging.dart';
@@ -25,7 +25,7 @@ class SplashViewModel extends ChangeNotifier {
   final MapsAvailability _maps;
   final PageProvider _pages;
   final IdentityReviewRepository _identityReview;
-  final NotificationProvider _notifications;
+  final NotificationRepository _notifications;
   final UserRepository _users;
   bool _disposed = false;
 

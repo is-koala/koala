@@ -109,7 +109,7 @@ import 'package:koala/employee/features/jobs/services/worker_boarding_submitter.
 import 'package:koala/employee/features/notifications/presentation/viewmodels/company_invitation_viewmodel.dart';
 import 'package:koala/employee/features/chat/presentation/viewmodels/chat_viewmodel.dart';
 import 'package:koala/product/viewmodels/notifications_viewmodel.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/employee/features/settings/presentation/viewmodels/identity_chip_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/register_type_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/onboarding_viewmodel.dart';
@@ -383,7 +383,7 @@ class RouterManager {
               maps: context.read<MapsAvailability>(),
               pages: context.read<PageProvider>(),
               identityReview: context.read<IdentityReviewRepository>(),
-              notifications: context.read<NotificationProvider>(),
+              notifications: context.read<NotificationRepository>(),
               users: context.read<UserRepository>(),
             ),
             builder: (context, viewModel) => SplashPage(viewModel: viewModel),
@@ -969,7 +969,7 @@ class RouterManager {
           state,
           ViewModelHost(
             create: (context) => NotificationsViewModel(
-              notifications: context.read<NotificationProvider>(),
+              notifications: context.read<NotificationRepository>(),
             ),
             builder: (context, viewModel) =>
                 NotificationsPage(viewModel: viewModel),
@@ -983,7 +983,7 @@ class RouterManager {
           state,
           ViewModelHost(
             create: (context) => NotificationsViewModel(
-              notifications: context.read<NotificationProvider>(),
+              notifications: context.read<NotificationRepository>(),
             ),
             builder: (context, viewModel) =>
                 BNotificationsPage(viewModel: viewModel),

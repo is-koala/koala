@@ -15,7 +15,7 @@ import 'package:koala/employee/features/jobs/services/assignment_service.dart';
 import 'package:koala/employee/features/jobs/services/job_application_service.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
 import 'package:koala/product/extensions/date_extensions.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/services/notification_service.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
@@ -122,7 +122,7 @@ Future<Harness> pumpPage(
           ),
         ),
         ChangeNotifierProvider(
-          create: (_) => NotificationProvider(
+          create: (_) => NotificationRepository(
             service: NotificationService.withClient(notificationApi.client),
           ),
         ),
