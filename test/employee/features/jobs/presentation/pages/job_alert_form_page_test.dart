@@ -4,7 +4,7 @@ import 'package:koala/employee/features/home/repositories/job_category_repositor
 import 'package:koala/employee/features/home/services/job_category_service.dart';
 import 'package:koala/employee/features/jobs/models/job_alert.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/job_alert_form_page.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alert_form_viewmodel.dart';
 import 'package:koala/employee/features/jobs/services/job_alert_service.dart';
 import 'package:koala/product/services/reference_location_service.dart';
@@ -92,14 +92,14 @@ void main() {
             ),
           ),
           ChangeNotifierProvider(
-            create: (_) => JobAlertsProvider(
+            create: (_) => JobAlertsRepository(
               service: JobAlertService.withClient(api.client),
             ),
           ),
         ],
         child: ViewModelHost(
           create: (context) => JobAlertFormViewModel(
-            alerts: context.read<JobAlertsProvider>(),
+            alerts: context.read<JobAlertsRepository>(),
             categories: context.read<JobCategoryRepository>(),
             alert: const JobAlert(
               id: 'alert-1',
@@ -161,7 +161,7 @@ void main() {
               ),
             ),
             ChangeNotifierProvider(
-              create: (_) => JobAlertsProvider(
+              create: (_) => JobAlertsRepository(
                 service: JobAlertService.withClient(api.client),
               ),
             ),
@@ -169,7 +169,7 @@ void main() {
           child: ViewModelHost(
             create: (context) => JobAlertFormViewModel(
               alert: null,
-              alerts: context.read<JobAlertsProvider>(),
+              alerts: context.read<JobAlertsRepository>(),
               categories: context.read<JobCategoryRepository>(),
               locationService: ReferenceLocationService.withClient(api.client),
             ),

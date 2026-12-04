@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/employee/features/jobs/models/job_alert.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
 import 'package:koala/employee/features/jobs/services/job_alert_service.dart';
 
-import '../../../../../support/fake_api.dart';
+import '../../../../support/fake_api.dart';
 
 Map<String, dynamic> alertJson(int index, {bool active = true}) => {
   'id': 'alert-$index',
@@ -14,8 +15,8 @@ Map<String, dynamic> alertJson(int index, {bool active = true}) => {
   'active': active,
 };
 
-JobAlertsProvider providerWith(FakeApi api) =>
-    JobAlertsProvider(service: JobAlertService.withClient(api.client));
+JobAlertsRepository providerWith(FakeApi api) =>
+    JobAlertsRepository(service: JobAlertService.withClient(api.client));
 
 /// `errorCode` hiç boş gelmiyor: alan hatalarının hepsi `VALIDATION_FAILED`,
 /// onları `details` ayırıyor. `errorCategory` gerçeğe sadık kalsın diye var,
@@ -64,10 +65,9 @@ void main() {
       const JobAlertDraft(name: 'Alarm 2', cityName: 'Ankara'),
     );
 
-    expect(saved, isTrue);
+    expect(saved, isA<Ok<JobAlert>>());
     expect(provider.alerts.map((alert) => alert.id), ['alert-2', 'alert-1']);
     expect(provider.hasLoaded, isTrue);
-    expect(provider.errorMessage, isNull);
   });
 
   test('on alarma ulaşıldığında yeni istek gönderilmez', () async {
@@ -84,9 +84,12 @@ void main() {
       const JobAlertDraft(name: 'On birinci', cityName: 'Ankara'),
     );
 
-    expect(saved, isFalse);
+    expect(saved, isA<Failure<JobAlert>>());
     expect(api.requests, hasLength(1));
-    expect(provider.errorMessage, 'En fazla 10 iş alarmı oluşturabilirsiniz.');
+    expect(
+      saved.errorOrNull?.message,
+      'En fazla 10 iş alarmı oluşturabilirsiniz.',
+    );
   });
 
   // Kaynağa göre bu uçlar çakışma üretmiyor; yine de biri gelirse uydurulmuş
@@ -111,11 +114,11 @@ void main() {
     final provider = providerWith(api);
     await provider.load();
 
-    await provider.create(
+    final saved = await provider.create(
       const JobAlertDraft(name: 'Alarm', cityName: 'Ankara'),
     );
 
-    expect(provider.errorMessage, 'Bu alarm başka bir işlemde kilitli.');
+    expect(saved.errorOrNull?.message, 'Bu alarm başka bir işlemde kilitli.');
   });
 
   test('yalnızca ilçe seçiliyse istek gönderilmez', () async {
@@ -128,10 +131,10 @@ void main() {
       const JobAlertDraft(name: 'Yakınımdaki işler', districtName: 'Çankaya'),
     );
 
-    expect(saved, isFalse);
+    expect(saved, isA<Failure<JobAlert>>());
     expect(api.requests, isEmpty);
     expect(
-      provider.errorMessage,
+      saved.errorOrNull?.message,
       'İlçe tek başına yeterli değil; kategori, il, tür ya da asgari '
       'ücretten birini de seçin.',
     );
@@ -167,8 +170,8 @@ void main() {
     );
     final removed = await provider.delete('alert-1');
 
-    expect(updated, isTrue);
-    expect(removed, isTrue);
+    expect(updated, isA<Ok<JobAlert>>());
+    expect(removed, isA<Ok<void>>());
     expect(provider.alerts, isEmpty);
     expect(api.requests.map((request) => request.method), [
       'GET',
@@ -197,9 +200,9 @@ void main() {
 
     final removed = await provider.delete('alert-1');
 
-    expect(removed, isFalse);
+    expect(removed, isA<Failure<void>>());
     expect(provider.alerts.single.id, 'alert-1');
-    expect(provider.errorMessage, 'Alarm silinemedi.');
+    expect(removed.errorOrNull?.message, 'Alarm silinemedi.');
   });
 
   test('çıkış temizliği önceki kullanıcının alarmlarını düşürür', () async {
@@ -242,7 +245,6 @@ void main() {
 
     expect(provider.alerts, isEmpty);
     expect(provider.hasLoaded, isFalse);
-    expect(provider.isLoading, isFalse);
   });
 
   // `_messageFor`'un yönlendirmesini sabitliyor: karar `errorCode`'dan,
@@ -264,11 +266,12 @@ void main() {
       // Yerel kota koruması listeyi sayıyor; liste boşken istek gerçekten
       // çıkıyor ve kotayı sunucu söylüyor (başka cihazda alarm açılmış olabilir).
       expect(provider.canCreate, isTrue);
-      expect(await provider.create(validDraft), isFalse);
+      final failed = await provider.create(validDraft);
+      expect(failed, isA<Failure<Object?>>());
 
       expect(
-        provider.errorMessage,
-        'En fazla ${JobAlertsProvider.maximumAlertCount} iş alarmı oluşturabilirsiniz.',
+        failed.errorOrNull?.message,
+        'En fazla ${JobAlertsRepository.maximumAlertCount} iş alarmı oluşturabilirsiniz.',
       );
     });
 
@@ -293,9 +296,10 @@ void main() {
       );
       final provider = providerWith(api);
 
-      expect(await provider.create(validDraft), isFalse);
+      final failed = await provider.create(validDraft);
+      expect(failed, isA<Failure<Object?>>());
 
-      expect(provider.errorMessage, 'En az bir kriter belirtilmelidir.');
+      expect(failed.errorOrNull?.message, 'En az bir kriter belirtilmelidir.');
     });
 
     test('boş ad hatası ölçüt mesajına düşmez', () async {
@@ -313,9 +317,10 @@ void main() {
       );
       final provider = providerWith(api);
 
-      expect(await provider.create(validDraft), isFalse);
+      final failed = await provider.create(validDraft);
+      expect(failed, isA<Failure<Object?>>());
 
-      expect(provider.errorMessage, 'Alarm adı gereklidir.');
+      expect(failed.errorOrNull?.message, 'Alarm adı gereklidir.');
     });
 
     test(
@@ -338,10 +343,11 @@ void main() {
         );
         final provider = providerWith(api);
 
-        expect(await provider.create(validDraft), isFalse);
+        final failed = await provider.create(validDraft);
+        expect(failed, isA<Failure<Object?>>());
 
         expect(
-          provider.errorMessage,
+          failed.errorOrNull?.message,
           'Şehir adı en fazla 255 karakter olabilir.',
         );
       },
@@ -368,12 +374,13 @@ void main() {
       final provider = providerWith(api);
       await provider.load();
 
-      expect(await provider.delete('alert-1'), isFalse);
+      final failed = await provider.delete('alert-1');
+      expect(failed, isA<Failure<Object?>>());
 
       // Sunucunun kendi metni yalnız "İş alarmı bulunamadı." — ne yapılacağını
       // söylemiyor. Yedeğe düşülseydi bu görünürdü.
       expect(
-        provider.errorMessage,
+        failed.errorOrNull?.message,
         'İş alarmı bulunamadı. Listeyi yenileyip tekrar deneyin.',
       );
       expect(provider.alerts.single.id, 'alert-1');
@@ -391,10 +398,11 @@ void main() {
       );
       final provider = providerWith(api);
 
-      expect(await provider.create(validDraft), isFalse);
+      final failed = await provider.create(validDraft);
+      expect(failed, isA<Failure<Object?>>());
 
       expect(
-        provider.errorMessage,
+        failed.errorOrNull?.message,
         'Seçtiğiniz kategori artık yok. Ölçütleri güncelleyip tekrar deneyin.',
       );
     });

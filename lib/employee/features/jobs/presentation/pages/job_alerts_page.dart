@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/jobs/models/job_alert.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alerts_viewmodel.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -186,7 +186,7 @@ class _JobAlertsPageState extends State<JobAlertsPage> {
     return Padding(
       padding: AppPadding.card,
       child: Text(
-        '${JobAlertsProvider.maximumAlertCount} alarm sınırına ulaştınız. '
+        '${JobAlertsRepository.maximumAlertCount} alarm sınırına ulaştınız. '
         'Yeni alarm için önce birini silin.',
         textAlign: TextAlign.center,
         style: context.textTheme.bodySmall?.copyWith(

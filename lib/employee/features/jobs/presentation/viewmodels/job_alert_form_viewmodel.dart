@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:koala/employee/features/jobs/models/job_alert.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
 import 'package:koala/product/models/reference_location.dart';
 import 'package:koala/product/services/reference_location_service.dart';
 
@@ -23,7 +24,7 @@ class JobAlertFormViewModel extends ChangeNotifier {
 
   /// Düzenlenen alarm; yeni alarmda `null`.
   final JobAlert? alert;
-  final JobAlertsProvider _alerts;
+  final JobAlertsRepository _alerts;
   final JobCategoryRepository _categories;
   final ReferenceLocationService _locationService;
 
@@ -175,14 +176,14 @@ class JobAlertFormViewModel extends ChangeNotifier {
       _errorMessage = null;
     });
     final existing = alert;
-    final ok = existing == null
+    final result = existing == null
         ? await _alerts.create(draft)
         : await _alerts.update(existing.id, draft);
     _set(() {
       _isSaving = false;
-      _errorMessage = _alerts.errorMessage;
+      _errorMessage = result.errorOrNull?.message;
     });
-    return ok;
+    return result is Ok;
   }
 
   /// Tam sayı tutarlar ondalıksız yazılır.

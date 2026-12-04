@@ -133,7 +133,7 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_company_i
 import 'package:koala/business/features/home/presentation/viewmodels/b_user_profile_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_profile_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_applications_viewmodel.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
 import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:provider/provider.dart';
 import 'package:koala/employee/features/home/models/job.dart';
@@ -512,7 +512,7 @@ class RouterManager {
           state,
           ViewModelHost(
             create: (context) =>
-                JobAlertsViewModel(alerts: context.read<JobAlertsProvider>()),
+                JobAlertsViewModel(alerts: context.read<JobAlertsRepository>()),
             builder: (context, viewModel) =>
                 JobAlertsPage(viewModel: viewModel),
           ),
@@ -526,7 +526,7 @@ class RouterManager {
           ViewModelHost(
             create: (context) => JobAlertFormViewModel(
               alert: state.extra is JobAlert ? state.extra as JobAlert : null,
-              alerts: context.read<JobAlertsProvider>(),
+              alerts: context.read<JobAlertsRepository>(),
               categories: context.read<JobCategoryRepository>(),
             ),
             builder: (context, viewModel) =>

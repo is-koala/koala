@@ -1,32 +1,56 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/employee/features/jobs/models/job_alert.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
 import 'package:koala/product/extensions/num_extensions.dart';
 
-/// İş alarmları listesi. Liste oturum boyunca [JobAlertsProvider]'da; form da
+/// İş alarmları listesi. Liste oturum boyunca [JobAlertsRepository]'de; form da
 /// aynı listeye yazıyor.
 class JobAlertsViewModel extends ChangeNotifier {
   JobAlertsViewModel({required this._alerts}) {
     _alerts.addListener(notifyListeners);
   }
 
-  final JobAlertsProvider _alerts;
+  final JobAlertsRepository _alerts;
 
   List<JobAlert> get alerts => _alerts.alerts;
 
-  bool get isLoading => _alerts.isLoading;
+  bool _disposed = false;
 
-  String? get errorMessage => _alerts.errorMessage;
+  bool get isLoading => _isLoading;
+  bool _isLoading = false;
+
+  /// Son yüklemenin hatası.
+  String? get errorMessage => _errorMessage;
+  String? _errorMessage;
 
   bool get canCreate => _alerts.canCreate;
 
-  Future<void> load() => _alerts.load();
+  Future<void> load() => _load();
 
-  Future<void> refresh() => _alerts.load(force: true);
+  Future<void> refresh() => _load(force: true);
+
+  Future<void> _load({bool force = false}) async {
+    if (_isLoading) return;
+    _set(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    final result = await _alerts.load(force: force);
+    _set(() {
+      _isLoading = false;
+      _errorMessage = result.errorOrNull?.message;
+    });
+  }
+
+  void _set(VoidCallback change) {
+    if (_disposed) return;
+    change();
+    notifyListeners();
+  }
 
   /// Başarıda `null`, değilse ekrana gösterilecek hata.
   Future<String?> toggle(JobAlert alert) async {
-    final ok = await _alerts.update(
+    final result = await _alerts.update(
       alert.id,
       JobAlertDraft(
         name: alert.name,
@@ -38,13 +62,13 @@ class JobAlertsViewModel extends ChangeNotifier {
         isActive: !alert.isActive,
       ),
     );
-    return ok ? null : _alerts.errorMessage ?? 'Alarm güncellenemedi.';
+    return result.errorOrNull?.message;
   }
 
   /// Başarıda `null`, değilse ekrana gösterilecek hata.
   Future<String?> delete(JobAlert alert) async {
-    final ok = await _alerts.delete(alert.id);
-    return ok ? null : _alerts.errorMessage ?? 'Alarm silinemedi.';
+    final result = await _alerts.delete(alert.id);
+    return result.errorOrNull?.message;
   }
 
   /// Ölçütlerin tek satırlık özeti.
@@ -62,6 +86,7 @@ class JobAlertsViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _alerts.removeListener(notifyListeners);
     super.dispose();
   }

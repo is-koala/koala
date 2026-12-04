@@ -8,7 +8,7 @@ import 'package:koala/employee/features/home/presentation/providers/job_search_p
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
 import 'package:koala/employee/features/jobs/repositories/saved_jobs_repository.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
@@ -42,7 +42,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => JobSearchProvider()),
         ChangeNotifierProvider(create: (_) => PageProvider()),
         ChangeNotifierProvider(create: (_) => SavedJobsRepository()),
-        ChangeNotifierProvider(create: (_) => JobAlertsProvider()),
+        ChangeNotifierProvider(create: (_) => JobAlertsRepository()),
         ChangeNotifierProvider(
           create: (_) => TimesheetQueueProvider(),
           lazy: false,
