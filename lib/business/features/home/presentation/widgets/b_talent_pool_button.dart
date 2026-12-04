@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
+import 'package:koala/product/utils/result.dart';
+import 'package:koala/business/features/home/repositories/b_talent_pool_repository.dart';
 import 'package:koala/business/features/home/services/talent_pool_service.dart';
 import 'package:koala/employee/features/home/models/job_detail.dart';
 import 'package:koala/product/constants/app_icons.dart';
@@ -27,7 +28,7 @@ class _BTalentPoolButtonState extends State<BTalentPoolButton> {
 
   @override
   Widget build(BuildContext context) {
-    final membership = context.watch<BTalentPoolProvider>().isInPool(
+    final membership = context.watch<BTalentPoolRepository>().isInPool(
       widget.worker.id,
     );
     final inPool = membership == TalentPoolMembership.yes;
@@ -45,28 +46,26 @@ class _BTalentPoolButtonState extends State<BTalentPoolButton> {
   }
 
   Future<void> _toggle(BuildContext context) async {
-    final provider = context.read<BTalentPoolProvider>();
+    final provider = context.read<BTalentPoolRepository>();
     setState(() => _busy = true);
 
     try {
-      final membership = await provider.ensureMembership(widget.worker.id);
+      final result = await provider.ensureMembership(widget.worker.id);
       if (!context.mounted) return;
 
+      final membership = result.valueOrNull ?? TalentPoolMembership.unknown;
       if (membership == TalentPoolMembership.unknown) {
         AppToast.error(
           context,
-          provider.errorMessage ?? 'Havuz durumu alınamadı.',
+          result.errorOrNull?.message ?? 'Havuz durumu alınamadı.',
         );
         return;
       }
 
       if (membership == TalentPoolMembership.yes) {
         final removed = await provider.removeWorker(widget.worker.id);
-        if (!removed && context.mounted) {
-          AppToast.error(
-            context,
-            provider.errorMessage ?? 'Havuzdan çıkarılamadı.',
-          );
+        if (removed case Failure(:final error) when context.mounted) {
+          AppToast.error(context, error.message);
         }
         return;
       }
@@ -85,8 +84,8 @@ class _BTalentPoolButtonState extends State<BTalentPoolButton> {
       if (note == null || !context.mounted) return;
 
       final added = await provider.addWorker(widget.worker, note: note);
-      if (!added && context.mounted) {
-        AppToast.error(context, provider.errorMessage ?? 'Havuza eklenemedi.');
+      if (added case Failure(:final error) when context.mounted) {
+        AppToast.error(context, error.message);
       }
     } finally {
       if (mounted) setState(() => _busy = false);

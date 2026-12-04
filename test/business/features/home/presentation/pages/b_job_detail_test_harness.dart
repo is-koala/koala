@@ -10,7 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_job_detail_page.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
+import 'package:koala/business/features/home/repositories/b_talent_pool_repository.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/business/features/home/services/b_payment_browser.dart';
 import 'package:koala/business/features/home/services/b_payment_service.dart';
@@ -308,7 +308,7 @@ pumpPage(
         ),
       ),
       ChangeNotifierProvider.value(value: userProvider),
-      ChangeNotifierProvider(create: (_) => BTalentPoolProvider()),
+      ChangeNotifierProvider(create: (_) => BTalentPoolRepository()),
       ChangeNotifierProvider(
         create: (_) => ReviewRepository(
           service: ReviewService.withClient(reviewClient.client),

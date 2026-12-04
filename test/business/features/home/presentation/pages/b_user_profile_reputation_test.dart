@@ -8,7 +8,7 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_user_prof
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/models/job_applicant.dart';
 import 'package:koala/business/features/home/presentation/pages/b_user_profile_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
+import 'package:koala/business/features/home/repositories/b_talent_pool_repository.dart';
 import 'package:koala/business/features/home/services/b_candidate_profile_service.dart';
 import 'package:koala/employee/features/home/models/job_detail.dart';
 import 'package:koala/employee/features/jobs/models/job_application.dart';
@@ -99,7 +99,7 @@ Future<FakeApi> _pumpProfile(
   await pumpInApp(
     tester,
     ChangeNotifierProvider(
-      create: (_) => BTalentPoolProvider(),
+      create: (_) => BTalentPoolRepository(),
       child: ViewModelHost(
         create: (context) => BUserProfileViewModel(
           applicant: _applicant,

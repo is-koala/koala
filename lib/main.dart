@@ -17,7 +17,7 @@ import 'package:koala/employee/features/jobs/repositories/review_repository.dart
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
+import 'package:koala/business/features/home/repositories/b_talent_pool_repository.dart';
 import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/services/maps_availability.dart';
 import 'package:koala/product/theme/theme_provider.dart';
@@ -64,7 +64,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => BJobsProvider()),
         ChangeNotifierProvider(create: (_) => BCompanyProvider()),
         ChangeNotifierProvider(create: (_) => BJobTemplatesRepository()),
-        ChangeNotifierProvider(create: (_) => BTalentPoolProvider()),
+        ChangeNotifierProvider(create: (_) => BTalentPoolRepository()),
       ],
       child: App(),
     ),

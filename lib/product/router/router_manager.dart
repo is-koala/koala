@@ -1,6 +1,6 @@
 import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_boardings_viewmodel.dart';
 import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_scan_viewmodel.dart';
-import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
+import 'package:koala/business/features/home/repositories/b_talent_pool_repository.dart';
 import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_payment_result_viewmodel.dart';
 import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
@@ -822,8 +822,9 @@ class RouterManager {
         pageBuilder: (context, state) => _page(
           state,
           ViewModelHost(
-            create: (context) =>
-                BTalentPoolViewModel(pool: context.read<BTalentPoolProvider>()),
+            create: (context) => BTalentPoolViewModel(
+              pool: context.read<BTalentPoolRepository>(),
+            ),
             builder: (context, viewModel) =>
                 BTalentPoolPage(viewModel: viewModel),
           ),

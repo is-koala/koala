@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
+import 'package:koala/product/utils/result.dart';
+import 'package:koala/business/features/home/repositories/b_talent_pool_repository.dart';
 import 'package:koala/business/features/home/services/talent_pool_service.dart';
 import 'package:koala/employee/features/home/models/job_detail.dart';
 
@@ -83,8 +84,10 @@ const _fail = FakeApiResponse(
   body: {'success': false, 'message': 'Sunucu hatası'},
 );
 
-BTalentPoolProvider buildProvider(FakeApi api) {
-  return BTalentPoolProvider(service: TalentPoolService.withClient(api.client));
+BTalentPoolRepository buildProvider(FakeApi api) {
+  return BTalentPoolRepository(
+    service: TalentPoolService.withClient(api.client),
+  );
 }
 
 void main() {
@@ -97,7 +100,7 @@ void main() {
     });
   });
 
-  group('BTalentPoolProvider.load', () {
+  group('BTalentPoolRepository.load', () {
     test('havuz çekilir ve üyelik evet olur', () async {
       final api = FakeApi(
         handler: (_) => okPage(content: [entryJson()], last: true),
@@ -125,18 +128,18 @@ void main() {
       expect(provider.isInPool('worker-yok'), TalentPoolMembership.unknown);
     });
 
-    test('hata mesajı saklanır', () async {
+    test('hata mesajı sonuçta döner', () async {
       final api = FakeApi(handler: (_) => _fail);
       final provider = buildProvider(api);
 
-      await provider.load();
+      final result = await provider.load();
 
-      expect(provider.errorMessage, 'Sunucu hatası');
+      expect(result.errorOrNull?.message, 'Sunucu hatası');
       expect(provider.entries, isEmpty);
     });
   });
 
-  group('BTalentPoolProvider.loadMore', () {
+  group('BTalentPoolRepository.loadMore', () {
     test('sonraki sayfa listenin sonuna eklenir', () async {
       final api = FakeApi(
         handler: (options) {
@@ -184,14 +187,14 @@ void main() {
     });
   });
 
-  group('BTalentPoolProvider.addWorker', () {
+  group('BTalentPoolRepository.addWorker', () {
     test('ekleme PUT atar ve listeye ekler', () async {
       final api = FakeApi(handler: (_) => _okPut);
       final provider = buildProvider(api);
 
       final ok = await provider.addWorker(_ayse, note: 'Güvenilir');
 
-      expect(ok, isTrue);
+      expect(ok, isA<Ok<void>>());
       expect(api.requests.single.method, 'PUT');
       expect(api.requests.single.path, '/users/me/talent-pool/worker-1');
       expect(api.requests.single.data, {'note': 'Güvenilir'});
@@ -219,9 +222,9 @@ void main() {
 
       final ok = await provider.addWorker(_ayse, note: 'Güvenilir');
 
-      expect(ok, isFalse);
+      expect(ok, isA<Failure<void>>());
       expect(provider.isInPool('worker-1'), TalentPoolMembership.unknown);
-      expect(provider.errorMessage, 'Sunucu hatası');
+      expect(ok.errorOrNull?.message, 'Sunucu hatası');
     });
 
     test('kendini eklemek Türkçe mesaj verir', () async {
@@ -240,16 +243,16 @@ void main() {
 
       final ok = await provider.addWorker(_ayse, note: 'Ben');
 
-      expect(ok, isFalse);
+      expect(ok, isA<Failure<void>>());
       expect(
-        provider.errorMessage,
+        ok.errorOrNull?.message,
         'Kendinizi yetenek havuzuna ekleyemezsiniz.',
       );
       expect(provider.entries, isEmpty);
     });
   });
 
-  group('BTalentPoolProvider.toggleWorker', () {
+  group('BTalentPoolRepository.toggleWorker', () {
     test(
       'havuzdaki işçiye ikinci dokunuş DELETE atar, gövdesiz PUT atmaz',
       () async {
@@ -271,7 +274,7 @@ void main() {
 
         final ok = await provider.toggleWorker(_ayse);
 
-        expect(ok, isTrue);
+        expect(ok, isA<Ok<void>>());
         expect(api.requests.map((r) => r.method), ['GET', 'DELETE']);
         expect(
           api.requests.where((r) => r.method == 'PUT'),
@@ -312,7 +315,7 @@ void main() {
         expect(provider.isInPool('worker-1'), TalentPoolMembership.unknown);
         final ok = await provider.toggleWorker(_ayse);
 
-        expect(ok, isTrue);
+        expect(ok, isA<Ok<void>>());
         expect(api.requests.first.method, 'GET');
         expect(
           api.requests.where((r) => r.method == 'PUT'),
@@ -325,7 +328,7 @@ void main() {
     );
   });
 
-  group('BTalentPoolProvider.removeWorker', () {
+  group('BTalentPoolRepository.removeWorker', () {
     test('kaldırma iyimser çalışır', () async {
       final api = FakeApi(
         handler: (options) {
@@ -340,7 +343,7 @@ void main() {
 
       final pending = provider.removeWorker('worker-1');
       expect(provider.isInPool('worker-1'), TalentPoolMembership.no);
-      expect(await pending, isTrue);
+      expect(await pending, isA<Ok<void>>());
     });
 
     test('olmayan id istek atmaz ve hata göstermez', () async {
@@ -353,8 +356,7 @@ void main() {
 
       final ok = await provider.removeWorker('yok');
 
-      expect(ok, isTrue);
-      expect(provider.errorMessage, isNull);
+      expect(ok, isA<Ok<void>>());
       expect(api.requests, hasLength(istekSayisi));
     });
 
@@ -372,9 +374,9 @@ void main() {
 
       final ok = await provider.removeWorker('worker-1');
 
-      expect(ok, isFalse);
+      expect(ok, isA<Failure<void>>());
       expect(provider.isInPool('worker-1'), TalentPoolMembership.yes);
-      expect(provider.errorMessage, 'Sunucu hatası');
+      expect(ok.errorOrNull?.message, 'Sunucu hatası');
     });
   });
 
@@ -431,9 +433,7 @@ void main() {
       await accountALoad;
 
       expect(provider.entries, isEmpty);
-      expect(provider.isLoading, isTrue);
       expect(provider.hasLoaded, isFalse);
-      expect(provider.errorMessage, isNull);
 
       accountBResponse.complete(
         okPage(
@@ -444,7 +444,6 @@ void main() {
       await accountBLoad;
 
       expect(provider.entries.single.worker.id, 'worker-2');
-      expect(provider.isLoading, isFalse);
       expect(provider.hasLoaded, isTrue);
     });
   });
