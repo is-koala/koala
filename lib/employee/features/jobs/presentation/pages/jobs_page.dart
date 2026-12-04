@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/my_jobs_page.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/saved_jobs_page.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
 import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/repositories/saved_jobs_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
@@ -27,7 +27,7 @@ class _JobsPageState extends State<JobsPage>
   final List<Widget> _pages = [
     ViewModelHost(
       create: (context) => MyJobsViewModel(
-        applications: context.read<ApplyProvider>(),
+        applications: context.read<ApplyRepository>(),
         reviews: context.read<ReviewRepository>(),
         users: context.read<UserRepository>(),
         timesheetQueue: context.read<TimesheetQueueProvider?>(),

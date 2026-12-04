@@ -4,12 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/jobs/models/job_application.dart';
 import 'package:koala/employee/features/jobs/models/my_job.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
 import 'package:koala/product/utils/result.dart';
 import 'package:koala/employee/features/jobs/services/job_application_service.dart';
 
-import '../../../../../support/fake_api.dart';
-import '../../../../../support/fixtures.dart';
+import '../../../../support/fake_api.dart';
+import '../../../../support/fixtures.dart';
 
 Map<String, dynamic> applicationBody({
   String id = 'app_1',
@@ -41,8 +41,8 @@ Map<String, dynamic> applicationBody({
   };
 }
 
-ApplyProvider buildProvider(FakeApi api) {
-  return ApplyProvider(service: JobApplicationService.withClient(api.client));
+ApplyRepository buildProvider(FakeApi api) {
+  return ApplyRepository(service: JobApplicationService.withClient(api.client));
 }
 
 void main() {
@@ -59,7 +59,7 @@ void main() {
     });
   });
 
-  group('ApplyProvider.load', () {
+  group('ApplyRepository.load', () {
     test('başvurular çekilir ve MyJob\'a çevrilir', () async {
       final api = FakeApi(
         handler: (_) => FakeApiResponse(
@@ -183,14 +183,14 @@ void main() {
       );
       final provider = buildProvider(api);
 
-      await provider.load();
+      final result = await provider.load();
 
-      expect(provider.errorMessage, 'Sunucu hatası');
+      expect(result.errorOrNull?.message, 'Sunucu hatası');
       expect(provider.applications, isEmpty);
     });
   });
 
-  group('ApplyProvider.applyToJob', () {
+  group('ApplyRepository.applyToJob', () {
     test('ön yazı gövdeye konur ve başvuru listeye eklenir', () async {
       final api = FakeApi(
         handler: (_) => FakeApiResponse(
@@ -257,12 +257,12 @@ void main() {
       await provider.applyToJob(buildJob(id: 'job_1'));
       final result = await provider.applyToJob(buildJob(id: 'job_1'));
 
-      expect(result.errorOrNull, ApplyProvider.alreadyAppliedError);
+      expect(result.errorOrNull, ApplyRepository.alreadyAppliedError);
       expect(api.requests, hasLength(1));
     });
   });
 
-  group('ApplyProvider.clear', () {
+  group('ApplyRepository.clear', () {
     test('çıkışta başvurular düşer', () async {
       final api = FakeApi(
         handler: (_) => FakeApiResponse(
@@ -321,9 +321,7 @@ void main() {
       await accountALoad;
 
       expect(provider.applications, isEmpty);
-      expect(provider.isLoading, isTrue);
       expect(provider.hasLoaded, isFalse);
-      expect(provider.errorMessage, isNull);
 
       accountBResponse.complete(
         FakeApiResponse(
@@ -341,9 +339,7 @@ void main() {
       expect(provider.applications.map((application) => application.id), [
         'hesap_b',
       ]);
-      expect(provider.isLoading, isFalse);
       expect(provider.hasLoaded, isTrue);
-      expect(provider.errorMessage, isNull);
     });
 
     test('eski başvuru yanıtı yeni hesabın listesine eklenmez', () async {
@@ -384,7 +380,6 @@ void main() {
       expect(provider.applications.map((application) => application.id), [
         'hesap_b',
       ]);
-      expect(provider.errorMessage, isNull);
     });
   });
 
@@ -427,8 +422,8 @@ void main() {
 
   // Sunucu geri çekilen ilana yeniden başvuruyu kabul ediyor; istemci saymaya
   // devam etse o kural erişilemez kalırdı.
-  group('ApplyProvider.hasApplied', () {
-    Future<ApplyProvider> loadWith(List<Map<String, dynamic>> content) async {
+  group('ApplyRepository.hasApplied', () {
+    Future<ApplyRepository> loadWith(List<Map<String, dynamic>> content) async {
       final api = FakeApi(
         handler: (_) => FakeApiResponse(
           statusCode: 200,
@@ -494,10 +489,10 @@ void main() {
     });
   });
 
-  group('ApplyProvider.withdraw', () {
+  group('ApplyRepository.withdraw', () {
     /// `409`'da provider listeyi tazelediği için listeleme yanıtı birden çok
     /// kez istenebilir.
-    (ApplyProvider, FakeApi) buildWith({
+    (ApplyRepository, FakeApi) buildWith({
       required FakeApiResponse onWithdraw,
       String listedStatus = 'APPLIED',
     }) {
@@ -589,7 +584,6 @@ void main() {
 
       expect(result.errorOrNull?.errorCode, 'JOB_APPLICATION_NOT_WITHDRAWABLE');
       expect(result.errorOrNull?.message, 'Bu başvuru geri çekilemez.');
-      expect(provider.errorMessage, isNull);
       // İlk listeleme + geri çekme + tazeleme.
       expect(api.requests, hasLength(3));
       expect(api.requests.last.path, '/users/me/applications');
@@ -716,13 +710,12 @@ void main() {
         'hesap_b',
       ]);
       expect(provider.withdrawingId, isNull);
-      expect(provider.errorMessage, isNull);
       expect(api.requests, hasLength(3));
     });
   });
 
   group('appliedJobs', () {
-    Future<ApplyProvider> loadWith(List<Map<String, dynamic>> content) async {
+    Future<ApplyRepository> loadWith(List<Map<String, dynamic>> content) async {
       final api = FakeApi(
         handler: (_) => FakeApiResponse(
           statusCode: 200,

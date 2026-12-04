@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/jobs/models/application_readiness.dart';
 import 'package:koala/employee/features/jobs/models/job_application.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/utils/command.dart';
 import 'package:koala/product/utils/result.dart';
@@ -28,7 +28,7 @@ class ApplyViewModel extends ChangeNotifier {
 
   final Job job;
   final UserRepository _users;
-  final ApplyProvider _applications;
+  final ApplyRepository _applications;
 
   /// Başvuruyu gönderir; argüman ön yazı (boşsa `null`).
   late final Command1<JobApplication, String?> submit;

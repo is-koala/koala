@@ -7,7 +7,7 @@ import 'package:koala/employee/features/home/models/job_share_link.dart';
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/home/models/job_detail.dart';
 import 'package:koala/employee/features/home/services/job_service.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
 import 'package:koala/employee/features/jobs/repositories/saved_jobs_repository.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icon_data.dart';
@@ -232,7 +232,7 @@ class _JobDetailBottomSheetState extends State<JobDetailBottomSheet> {
 
   Container bottomButtonsBar(BuildContext context, bool isExpanded) {
     final savedJobsProvider = context.watch<SavedJobsRepository>();
-    final applyProvider = context.watch<ApplyProvider>();
+    final applyProvider = context.watch<ApplyRepository>();
     final isSaved = savedJobsProvider.isSaved(widget.job.id);
     final alreadyApplied = applyProvider.hasApplied(widget.job.id);
 

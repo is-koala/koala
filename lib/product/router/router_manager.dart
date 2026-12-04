@@ -85,7 +85,7 @@ import 'package:koala/employee/features/auth/presentation/pages/employer_type_pa
 import 'package:koala/employee/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:koala/employee/features/auth/presentation/registration_routes.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/apply_page.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
 import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
@@ -462,7 +462,7 @@ class RouterManager {
               create: (context) => ApplyViewModel(
                 job: job,
                 users: context.read<UserRepository>(),
-                applications: context.read<ApplyProvider>(),
+                applications: context.read<ApplyRepository>(),
               ),
               builder: (context, viewModel) => ApplyPage(viewModel: viewModel),
             ),
@@ -480,7 +480,7 @@ class RouterManager {
             ViewModelHost(
               create: (context) => WorkDetailViewModel(
                 job: args.job,
-                applications: context.read<ApplyProvider>(),
+                applications: context.read<ApplyRepository>(),
                 reviews: context.read<ReviewRepository>(),
                 users: context.read<UserRepository>(),
                 boardingQueue: context.read<BoardingQueueProvider?>(),

@@ -17,7 +17,7 @@ import 'package:koala/employee/features/jobs/models/my_job.dart';
 import 'package:koala/employee/features/jobs/models/review.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/work_detail_page.dart';
 import 'package:koala/employee/features/jobs/presentation/widgets/work_transport_card.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
 import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
@@ -225,7 +225,7 @@ Future<Harness> pumpDetail(
           child: ViewModelHost(
             create: (context) => WorkDetailViewModel(
               job: job,
-              applications: context.read<ApplyProvider>(),
+              applications: context.read<ApplyRepository>(),
               reviews: context.read<ReviewRepository>(),
               users: context.read<UserRepository>(),
               boardingQueue: context.read<BoardingQueueProvider?>(),
@@ -305,7 +305,7 @@ Future<Harness> pumpDetail(
         ChangeNotifierProvider.value(value: userProvider),
         ChangeNotifierProvider.value(value: queue),
         ChangeNotifierProvider(
-          create: (_) => ApplyProvider(
+          create: (_) => ApplyRepository(
             service: JobApplicationService.withClient(api.client),
           ),
         ),
@@ -1558,7 +1558,7 @@ void main() {
       await tester.runAsync(
         () => tester
             .element(find.byType(WorkDetailPage))
-            .read<ApplyProvider>()
+            .read<ApplyRepository>()
             .load(),
       );
       await settle(tester);

@@ -12,7 +12,7 @@ import 'package:koala/employee/features/jobs/models/my_job.dart';
 import 'package:koala/employee/features/jobs/models/pending_boarding.dart';
 import 'package:koala/employee/features/jobs/models/review.dart';
 import 'package:koala/employee/features/jobs/models/work_session.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
 import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
@@ -58,7 +58,7 @@ class WorkDetailViewModel extends ChangeNotifier {
     _boardingQueue?.addListener(_onBoardingQueueChanged);
   }
 
-  final ApplyProvider _applications;
+  final ApplyRepository _applications;
   final ReviewRepository _reviews;
   final UserRepository _users;
   final BoardingQueueProvider? _boardingQueue;
@@ -231,7 +231,7 @@ class WorkDetailViewModel extends ChangeNotifier {
     return failure;
   }
 
-  /// Yalnız bu kaydı tazeler. Başvuru için tek kayıt ucu yok, [ApplyProvider]
+  /// Yalnız bu kaydı tazeler. Başvuru için tek kayıt ucu yok, [ApplyRepository]
   /// listeyi çeker; kayıt atamaya dönüştüyse eldeki hâl kalır.
   Future<void> refreshWork() async {
     final assignmentId = _job.assignmentId;
@@ -262,7 +262,7 @@ class WorkDetailViewModel extends ChangeNotifier {
     }
   }
 
-  /// [ApplyProvider.withdraw] satırı güncelliyor, `409`'da listeyi kendisi
+  /// [ApplyRepository.withdraw] satırı güncelliyor, `409`'da listeyi kendisi
   /// çekiyor; durum oradan okunur.
   void _rereadApplication() {
     final refreshed = _applications.appliedJobs

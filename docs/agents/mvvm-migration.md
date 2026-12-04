@@ -95,6 +95,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 
 | Sağlayıcı | Durum | Not |
 | --- | --- | --- |
+| `ApplyProvider` | bitti | `ApplyRepository` (`jobs/repositories/`); `load`, `applyToJob`, `withdraw` `Result` döndürür |
 | `AvailabilityProvider` | bitti | `AvailabilityRepository` (`profile/repositories/`); kayıt ve taslak depoda, kaydetme/hata ViewModel'lerde |
 | `ReviewProvider` | bitti | `ReviewRepository` (`jobs/repositories/`); `submitReview` `Result` döndürür, gönderme göstergesi `ReviewViewModel`'de |
 | `JobSearchProvider` | bitti | gerekmez: tek ekranın durumu; `JobSearch` (`home/presentation/viewmodels/`) `ListExploreViewModel`'in, global değil |
@@ -103,4 +104,4 @@ Durum: `bitti` · `sırada` · `gerekmez`
 | `JobCategoryProvider` | bitti | `JobCategoryRepository` (`home/repositories/`); `load` `Result` döndürür, `hasLoaded` yalnız başarıda |
 | `IdentityReviewProvider` | bitti | `IdentityReviewRepository` (`settings/repositories/`); `load` `Result` döndürür |
 | `SavedJobsProvider` | bitti | `SavedJobsRepository` (`jobs/repositories/`); `load`/`toggleSave` `Result` döndürür |
-| `ApplyProvider` | kısmen | `applyToJob` ve `withdraw` `Result` döndürür |
+| `ApplyRepository` | kısmen | `applyToJob` ve `withdraw` `Result` döndürür |

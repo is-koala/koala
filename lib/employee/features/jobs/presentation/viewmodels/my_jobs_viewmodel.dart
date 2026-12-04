@@ -5,7 +5,7 @@ import 'package:koala/employee/features/chat/services/chat_service.dart';
 import 'package:koala/employee/features/jobs/models/assignment.dart';
 import 'package:koala/employee/features/jobs/models/my_job.dart';
 import 'package:koala/employee/features/jobs/models/work_session.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
 import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/work_actions.dart';
@@ -14,7 +14,7 @@ import 'package:koala/employee/features/profile/repositories/user_repository.dar
 import 'package:koala/product/network/api_exception.dart';
 
 /// İşlerim'in durumu: atamalar sunucudan, bekleyen başvurular
-/// [ApplyProvider]'dan; backend ikisini ayrı tutuyor.
+/// [ApplyRepository]'dan; backend ikisini ayrı tutuyor.
 class MyJobsViewModel extends ChangeNotifier {
   MyJobsViewModel({
     required this._applications,
@@ -37,7 +37,7 @@ class MyJobsViewModel extends ChangeNotifier {
     _reviews.addListener(notifyListeners);
   }
 
-  final ApplyProvider _applications;
+  final ApplyRepository _applications;
   final ReviewRepository _reviews;
   final AssignmentService _assignmentService;
 

@@ -6,7 +6,7 @@ import 'package:koala/employee/features/chat/services/chat_service.dart';
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/jobs/models/my_job.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/my_jobs_page.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
 import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/my_jobs_viewmodel.dart';
@@ -88,7 +88,7 @@ Future<Harness> pumpPage(
           key: state.pageKey,
           child: ViewModelHost(
             create: (context) => MyJobsViewModel(
-              applications: context.read<ApplyProvider>(),
+              applications: context.read<ApplyRepository>(),
               reviews: context.read<ReviewRepository>(),
               users: context.read<UserRepository>(),
               timesheetQueue: context.read<TimesheetQueueProvider>(),
@@ -112,7 +112,7 @@ Future<Harness> pumpPage(
         ChangeNotifierProvider.value(value: userProvider),
         ChangeNotifierProvider.value(value: queue),
         ChangeNotifierProvider(
-          create: (_) => ApplyProvider(
+          create: (_) => ApplyRepository(
             service: JobApplicationService.withClient(applicationApi.client),
           ),
         ),

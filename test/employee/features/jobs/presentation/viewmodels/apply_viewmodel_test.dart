@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/jobs/models/application_readiness.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/apply_viewmodel.dart';
 import 'package:koala/employee/features/jobs/services/job_application_service.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
@@ -39,7 +39,7 @@ Map<String, dynamic> _userJson({bool identityVerified = true}) => {
           CurrentUser.fromJson(user),
           userService: UserService.withClient(api.client),
         );
-  final applications = ApplyProvider(
+  final applications = ApplyRepository(
     service: JobApplicationService.withClient(api.client),
   );
   final viewModel = ApplyViewModel(

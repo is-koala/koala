@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/apply_page.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/apply_viewmodel.dart';
 import 'package:koala/employee/features/jobs/services/job_application_service.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
@@ -19,7 +19,7 @@ Widget _applyPage() => ViewModelHost(
   create: (context) => ApplyViewModel(
     job: buildJob(),
     users: context.read<UserRepository>(),
-    applications: context.read<ApplyProvider>(),
+    applications: context.read<ApplyRepository>(),
   ),
   builder: (context, viewModel) => ApplyPage(viewModel: viewModel),
 );
@@ -38,7 +38,7 @@ Future<void> _pumpApply(WidgetTester tester, Brightness brightness) async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => ApplyProvider(
+          create: (_) => ApplyRepository(
             service: JobApplicationService.withClient(api.client),
           ),
         ),
@@ -104,7 +104,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => ApplyProvider(
+            create: (_) => ApplyRepository(
               service: JobApplicationService.withClient(api.client),
             ),
           ),

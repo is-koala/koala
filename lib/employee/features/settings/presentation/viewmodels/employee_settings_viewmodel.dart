@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
 import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
 import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/repositories/saved_jobs_repository.dart';
@@ -29,7 +29,7 @@ SettingsViewModel employeeSettingsViewModel(
       context.read<UserRepository>().clear,
       context.read<IdentityReviewRepository>().clear,
       context.read<AvailabilityRepository>().clear,
-      context.read<ApplyProvider>().clear,
+      context.read<ApplyRepository>().clear,
       context.read<SavedJobsRepository>().clear,
       context.read<JobAlertsRepository>().clear,
       context.read<ReviewRepository>().clear,

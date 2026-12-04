@@ -8,7 +8,7 @@ import 'package:koala/employee/features/chat/services/chat_service.dart';
 import 'package:koala/employee/features/jobs/models/cancellation.dart';
 import 'package:koala/employee/features/jobs/models/my_job.dart';
 import 'package:koala/employee/features/jobs/models/timesheet_event.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
@@ -42,7 +42,7 @@ class WorkActions extends ChangeNotifier {
   final AssignmentService _assignments;
   final ChatService _chats;
   final UserRepository _users;
-  final ApplyProvider _applications;
+  final ApplyRepository _applications;
   final TimesheetQueueProvider? _timesheetQueue;
   final Future<void> Function() _refreshWork;
   final PositionReader _currentPosition;
@@ -133,7 +133,7 @@ class WorkActions extends ChangeNotifier {
     }
   }
 
-  /// Liste [ApplyProvider]'da güncellenir; `409`'da sağlayıcı listeyi çeker.
+  /// Liste [ApplyRepository]'da güncellenir; `409`'da sağlayıcı listeyi çeker.
   Future<Result<void>?> withdraw(MyJob job) async {
     if (_withdrawing) return null;
     return _applications.withdraw(job.id);
