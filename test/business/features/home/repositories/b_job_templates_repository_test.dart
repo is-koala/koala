@@ -1,8 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
+import 'package:koala/product/utils/result.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
 import 'package:koala/business/features/home/services/job_template_service.dart';
 
-import '../../../../../support/fake_api.dart';
+import '../../../../support/fake_api.dart';
 
 Map<String, dynamic> templateJson(int index) => {
   'id': 'template-$index',
@@ -12,8 +13,8 @@ Map<String, dynamic> templateJson(int index) => {
   'salaryType': 'DAILY',
 };
 
-BJobTemplatesProvider providerWith(FakeApi api) =>
-    BJobTemplatesProvider(service: JobTemplateService.withClient(api.client));
+BJobTemplatesRepository providerWith(FakeApi api) =>
+    BJobTemplatesRepository(service: JobTemplateService.withClient(api.client));
 
 void main() {
   test(
@@ -41,13 +42,12 @@ void main() {
         templateName: 'Şablon 2',
       );
 
-      expect(created, isTrue);
+      expect(created, isA<Ok<Object?>>());
       expect(provider.templates.map((template) => template.id), [
         'template-2',
         'template-1',
       ]);
       expect(provider.hasLoaded, isTrue);
-      expect(provider.errorMessage, isNull);
     },
   );
 
@@ -60,11 +60,11 @@ void main() {
     );
     final provider = providerWith(api);
 
-    await provider.load();
+    final result = await provider.load();
 
     expect(provider.templates, isEmpty);
-    expect(provider.errorMessage, 'Şablonlar alınamadı.');
-    expect(provider.hasLoaded, isTrue);
+    expect(result.errorOrNull?.message, 'Şablonlar alınamadı.');
+    expect(provider.hasLoaded, isFalse);
   });
 
   test(
@@ -87,9 +87,8 @@ void main() {
         templateName: 'Şablon',
       );
 
-      expect(created, isFalse);
       expect(
-        provider.errorMessage,
+        created.errorOrNull?.message,
         'Bu ilandan şablon çıkaramazsınız. Yalnızca kendi ilanlarınızdan '
         'şablon oluşturulabilir.',
       );
@@ -113,7 +112,7 @@ void main() {
 
     final removed = await provider.delete('template-1');
 
-    expect(removed, isTrue);
+    expect(removed, isA<Ok<void>>());
     expect(provider.templates.map((template) => template.id), ['template-2']);
   });
 
@@ -137,12 +136,12 @@ void main() {
 
     final removed = await provider.delete('template-2');
 
-    expect(removed, isFalse);
+    expect(removed, isA<Failure<void>>());
     expect(provider.templates.map((template) => template.id), [
       'template-1',
       'template-2',
     ]);
-    expect(provider.errorMessage, 'Şablon silinemedi.');
+    expect(removed.errorOrNull?.message, 'Şablon silinemedi.');
   });
 
   test('çıkışta liste ve durum temizleniyor', () async {
@@ -162,6 +161,5 @@ void main() {
 
     expect(provider.templates, isEmpty);
     expect(provider.hasLoaded, isFalse);
-    expect(provider.errorMessage, isNull);
   });
 }

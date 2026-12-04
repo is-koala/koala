@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/business/features/home/presentation/pages/b_create_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_create_viewmodel.dart';
 import 'package:koala/business/features/home/services/b_payment_service.dart';
@@ -14,7 +14,7 @@ import 'package:provider/provider.dart';
 
 /// İlan formunu kendi modeliyle kurar; `UserRepository` ve `JobCategoryRepository`
 /// üstte verilmiş olmalı. Yayınlamayan ya da şablon açmayan testler
-/// `BJobsProvider` / `BJobTemplatesProvider` vermeyebilir; o zaman boş birer
+/// `BJobsProvider` / `BJobTemplatesRepository` vermeyebilir; o zaman boş birer
 /// örnek kullanılır. [initialAddress] harita ekranını, [initialTransport]
 /// düzenleyiciyi atlar.
 Widget bCreateHost({
@@ -31,8 +31,8 @@ Widget bCreateHost({
           Provider.of<BJobsProvider?>(context, listen: false) ??
           BJobsProvider(),
       templates:
-          Provider.of<BJobTemplatesProvider?>(context, listen: false) ??
-          BJobTemplatesProvider(),
+          Provider.of<BJobTemplatesRepository?>(context, listen: false) ??
+          BJobTemplatesRepository(),
       paymentService: paymentService,
       transportService: transportService,
       initialAddress: initialAddress,

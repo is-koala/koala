@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:koala/business/features/home/models/b_pricing_breakdown.dart';
 import 'package:koala/business/features/home/models/create_job_request.dart';
 import 'package:koala/business/features/home/models/job_template.dart';
-import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/services/b_payment_service.dart';
 import 'package:koala/business/features/transport/models/transport_plan_draft.dart';
@@ -57,7 +57,7 @@ BCreateViewModel bCreateViewModel(
     users: context.read<UserRepository>(),
     categories: context.read<JobCategoryRepository>(),
     jobs: context.read<BJobsProvider>(),
-    templates: context.read<BJobTemplatesProvider>(),
+    templates: context.read<BJobTemplatesRepository>(),
     paymentService: paymentService,
     transportService: transportService,
     initialAddress: initialAddress,
@@ -97,7 +97,7 @@ class BCreateViewModel extends ChangeNotifier {
   final UserRepository _users;
   final JobCategoryRepository _categories;
   final BJobsProvider _jobs;
-  final BJobTemplatesProvider _templates;
+  final BJobTemplatesRepository _templates;
   final BPaymentService _paymentService;
   final TransportService _transportService;
 
@@ -269,10 +269,10 @@ class BCreateViewModel extends ChangeNotifier {
   Future<TemplateChoices?> loadTemplates() async {
     if (_isLoadingTemplates) return null;
     _set(() => _isLoadingTemplates = true);
-    await _templates.load();
+    final result = await _templates.load();
     _set(() => _isLoadingTemplates = false);
 
-    final error = _templates.errorMessage;
+    final error = result.errorOrNull?.message;
     if (error != null) {
       return (templates: const <JobTemplate>[], notice: error, isError: true);
     }

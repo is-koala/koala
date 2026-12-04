@@ -1,7 +1,7 @@
 import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_boardings_viewmodel.dart';
 import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_scan_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_payment_result_viewmodel.dart';
 import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
 import 'package:koala/product/features/transport/presentation/viewmodels/boarding_link_viewmodel.dart';
@@ -809,7 +809,7 @@ class RouterManager {
           state,
           ViewModelHost(
             create: (context) => BJobTemplatesViewModel(
-              templates: context.read<BJobTemplatesProvider>(),
+              templates: context.read<BJobTemplatesRepository>(),
             ),
             builder: (context, viewModel) =>
                 BJobTemplatesPage(viewModel: viewModel),

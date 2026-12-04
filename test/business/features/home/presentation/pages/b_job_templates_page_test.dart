@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/business/features/home/presentation/pages/b_job_templates_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
 import 'package:koala/business/features/home/services/job_template_service.dart';
 import 'package:provider/provider.dart';
 
@@ -36,12 +36,12 @@ Future<void> pumpPage(
   await pumpInApp(
     tester,
     ChangeNotifierProvider(
-      create: (_) => BJobTemplatesProvider(
+      create: (_) => BJobTemplatesRepository(
         service: JobTemplateService.withClient(api.client),
       ),
       child: ViewModelHost(
         create: (context) => BJobTemplatesViewModel(
-          templates: context.read<BJobTemplatesProvider>(),
+          templates: context.read<BJobTemplatesRepository>(),
         ),
         builder: (context, viewModel) =>
             BJobTemplatesPage(viewModel: viewModel),

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_job_detail_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:go_router/go_router.dart';
@@ -322,8 +322,8 @@ pumpPage(
         companies: context.read<BCompanyProvider>(),
         users: context.read<UserRepository>(),
         templates:
-            Provider.of<BJobTemplatesProvider?>(context, listen: false) ??
-            BJobTemplatesProvider(),
+            Provider.of<BJobTemplatesRepository?>(context, listen: false) ??
+            BJobTemplatesRepository(),
         reviews:
             Provider.of<ReviewRepository?>(context, listen: false) ??
             ReviewRepository(),

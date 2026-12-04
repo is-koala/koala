@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/business/core/load_result.dart';
 import 'package:koala/business/features/home/models/b_job_post.dart';
 import 'package:koala/business/features/home/models/b_payment_attempt.dart';
@@ -8,7 +9,7 @@ import 'package:koala/business/features/home/models/job_applicant.dart';
 import 'package:koala/business/features/home/models/worker_identity.dart';
 import 'package:koala/business/features/home/models/worker_identity_error_codes.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/services/b_payment_browser.dart';
 import 'package:koala/business/features/home/services/b_payment_service.dart';
@@ -49,7 +50,7 @@ BJobDetailViewModel bJobDetailViewModel(
     jobs: context.read<BJobsProvider>(),
     companies: context.read<BCompanyProvider>(),
     users: context.read<UserRepository>(),
-    templates: context.read<BJobTemplatesProvider>(),
+    templates: context.read<BJobTemplatesRepository>(),
     reviews: context.read<ReviewRepository>(),
   );
 }
@@ -95,7 +96,7 @@ class BJobDetailViewModel extends ChangeNotifier with WidgetsBindingObserver {
   final BJobsProvider _jobs;
   final BCompanyProvider _companies;
   final UserRepository _users;
-  final BJobTemplatesProvider _templates;
+  final BJobTemplatesRepository _templates;
   final ReviewRepository _reviews;
 
   final JobService _jobService;
@@ -790,17 +791,15 @@ class BJobDetailViewModel extends ChangeNotifier with WidgetsBindingObserver {
   Future<JobDetailOutcome?> saveAsTemplate(String name) async {
     if (_isSavingTemplate) return null;
     _set(() => _isSavingTemplate = true);
-    final created = await _templates.createFromJob(
+    final result = await _templates.createFromJob(
       jobId: jobId,
       templateName: name,
     );
     _set(() => _isSavingTemplate = false);
-    return created
-        ? (succeeded: true, message: 'Şablon kaydedildi')
-        : (
-            succeeded: false,
-            message: _templates.errorMessage ?? 'Şablon kaydedilemedi',
-          );
+    return switch (result) {
+      Ok() => (succeeded: true, message: 'Şablon kaydedildi'),
+      Failure(:final error) => (succeeded: false, message: error.message),
+    };
   }
 
   // --------------------------------------------------------- Başvurular

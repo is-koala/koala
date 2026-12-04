@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
 import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
@@ -33,7 +33,7 @@ SettingsViewModel bSettingsViewModel(
       context.read<AvailabilityRepository>().clear,
       context.read<BJobsProvider>().clear,
       context.read<BCompanyProvider>().clear,
-      context.read<BJobTemplatesProvider>().clear,
+      context.read<BJobTemplatesRepository>().clear,
       context.read<BTalentPoolProvider>().clear,
       context.read<ReviewRepository>().clear,
     ],
