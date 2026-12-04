@@ -19,7 +19,7 @@ import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/extensions/num_extensions.dart';
 import 'package:koala/product/models/report.dart';
 import 'package:koala/product/network/api_exception.dart';
-import 'package:koala/product/providers/job_gallery_provider.dart';
+import 'package:koala/product/viewmodels/job_gallery_viewmodel.dart';
 import 'package:koala/product/services/job_gallery_service.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/utils/result.dart';
@@ -98,7 +98,7 @@ class _JobDetailBottomSheetState extends State<JobDetailBottomSheet> {
   /// ([_onProgress]); yerleşim değişmediği için sürüklerken sheet yeniden
   /// kurulmuyor.
   final ValueNotifier<double> _progress = ValueNotifier(0);
-  late final JobGalleryProvider _galleryProvider;
+  late final JobGalleryViewModel _galleryProvider;
 
   /// `GET /jobs` yalnız özet döndürüyor; alt bölümler ayrı istekle geliyor,
   /// başlık ve ücret özetten anında dolu.
@@ -162,7 +162,7 @@ class _JobDetailBottomSheetState extends State<JobDetailBottomSheet> {
   @override
   void initState() {
     super.initState();
-    _galleryProvider = JobGalleryProvider(service: widget.galleryService)
+    _galleryProvider = JobGalleryViewModel(service: widget.galleryService)
       ..addListener(_onGalleryChanged)
       ..load(widget.job.id);
     widget.sheetController?.addListener(_onSheetChanged);

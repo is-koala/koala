@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/product/models/gallery_image.dart';
-import 'package:koala/product/providers/job_gallery_provider.dart';
+import 'package:koala/product/viewmodels/job_gallery_viewmodel.dart';
 import 'package:koala/product/services/job_gallery_service.dart';
 
 import '../../support/fake_api.dart';
@@ -27,7 +27,7 @@ void main() {
       handler: (_) =>
           FakeApiResponse(statusCode: 200, body: galleryBody(const [])),
     );
-    final provider = JobGalleryProvider(
+    final provider = JobGalleryViewModel(
       service: JobGalleryService.withClient(api.client),
     );
 
@@ -55,7 +55,7 @@ void main() {
         );
       },
     );
-    final provider = JobGalleryProvider(
+    final provider = JobGalleryViewModel(
       service: JobGalleryService.withClient(api.client),
     );
     await provider.load('job_1');
@@ -73,7 +73,7 @@ void main() {
   test('yükleme tamamlanmadan yazma isteği çıkmıyor', () async {
     final response = Completer<FakeApiResponse>();
     final api = FakeApi(handler: (_) => response.future);
-    final provider = JobGalleryProvider(
+    final provider = JobGalleryViewModel(
       service: JobGalleryService.withClient(api.client),
     );
 
@@ -102,7 +102,7 @@ void main() {
               body: {'success': false, 'message': 'Galeri sınırına ulaşıldı.'},
             ),
     );
-    final provider = JobGalleryProvider(
+    final provider = JobGalleryViewModel(
       service: JobGalleryService.withClient(api.client),
     );
     await provider.load('job_1');
@@ -122,7 +122,7 @@ void main() {
         body: {'success': false, 'message': 'İlan bulunamadı.'},
       ),
     );
-    final provider = JobGalleryProvider(
+    final provider = JobGalleryViewModel(
       service: JobGalleryService.withClient(api.client),
     );
     await provider.load('job_1');
@@ -143,7 +143,7 @@ void main() {
         ]),
       ),
     );
-    final provider = JobGalleryProvider(
+    final provider = JobGalleryViewModel(
       service: JobGalleryService.withClient(api.client),
     );
     await provider.load('job_1');
@@ -161,7 +161,7 @@ void main() {
               body: galleryBody(['img_1', 'company_img']),
             ),
     );
-    final provider = JobGalleryProvider(
+    final provider = JobGalleryViewModel(
       service: JobGalleryService.withClient(api.client),
     );
     await provider.load('job_1');
@@ -192,7 +192,7 @@ void main() {
           );
         },
       );
-      final provider = JobGalleryProvider(
+      final provider = JobGalleryViewModel(
         service: JobGalleryService.withClient(api.client),
       );
       await provider.load('job_1');
@@ -234,7 +234,7 @@ void main() {
               )
             : writeResponse.future,
       );
-      final provider = JobGalleryProvider(
+      final provider = JobGalleryViewModel(
         service: JobGalleryService.withClient(api.client),
       );
       await provider.load('job_1');

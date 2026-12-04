@@ -95,6 +95,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 
 | Sağlayıcı | Durum | Not |
 | --- | --- | --- |
+| `JobGalleryProvider` | bitti | gerekmez: tek bölümün durumu; `JobGalleryViewModel` (`product/viewmodels/`), global değil |
 | `BJobsProvider` | bitti | `BJobsRepository` (`business/features/home/repositories/`); `load` ve değişiklikler `Result` döndürür; ilan başına başvuran durumu `BJobPost`'ta |
 | `BCompanyProvider` | bitti | `BCompanyRepository` (`business/features/home/repositories/`); `load` şirket ve istatistik hatasını ayrı döndürür, yazmalar `Result` |
 | `BTalentPoolProvider` | bitti | `BTalentPoolRepository` (`business/features/home/repositories/`); `ensureMembership` ve değişiklikler `Result` döndürür |

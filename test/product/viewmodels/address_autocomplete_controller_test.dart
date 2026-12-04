@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/product/models/canonical_address.dart';
-import 'package:koala/product/providers/address_autocomplete_controller.dart';
+import 'package:koala/product/viewmodels/address_autocomplete_controller.dart';
 import 'package:koala/product/services/address_search_service.dart';
 
 const _debounce = Duration(milliseconds: 20);

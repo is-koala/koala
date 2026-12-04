@@ -45,7 +45,7 @@ import 'package:koala/product/features/dispute/dispute_routes.dart';
 import 'package:koala/product/features/dispute/presentation/widgets/dispute_summary_card.dart';
 import 'package:koala/product/features/transport/models/transport_plan.dart';
 import 'package:koala/product/network/api_exception.dart';
-import 'package:koala/product/providers/job_gallery_provider.dart';
+import 'package:koala/product/viewmodels/job_gallery_viewmodel.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/confirm_dialog.dart';
@@ -67,7 +67,7 @@ class BJobDetailPage extends StatefulWidget {
 
   final BJobDetailViewModel viewModel;
 
-  final JobGalleryProvider? galleryProvider;
+  final JobGalleryViewModel? galleryProvider;
 
   /// Testler sahte açıcı geçiyor; verilmezse `url_launcher`.
   final Future<bool> Function(Uri url)? openExternalUrl;

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_job_gallery_section.dart';
 import 'package:koala/product/models/gallery_image.dart';
-import 'package:koala/product/providers/job_gallery_provider.dart';
+import 'package:koala/product/viewmodels/job_gallery_viewmodel.dart';
 import 'package:koala/product/services/job_gallery_service.dart';
 import 'package:koala/product/widgets/app_bottom_sheet.dart';
 import 'package:koala/product/widgets/gallery_strip.dart';
@@ -18,7 +18,7 @@ Map<String, dynamic> _gallery(List<String> ids, {String? cover}) => {
   ],
 };
 
-Future<(FakeApi, JobGalleryProvider)> _loadedProvider(
+Future<(FakeApi, JobGalleryViewModel)> _loadedProvider(
   WidgetTester tester, {
   List<String> ids = const ['img_1', 'img_2'],
   String? cover = 'img_1',
@@ -33,7 +33,7 @@ Future<(FakeApi, JobGalleryProvider)> _loadedProvider(
           : _gallery(writeIds ?? ids, cover: writeCover ?? cover),
     ),
   );
-  final provider = JobGalleryProvider(
+  final provider = JobGalleryViewModel(
     service: JobGalleryService.withClient(api.client),
   );
   await tester.runAsync(() => provider.load('job_1'));

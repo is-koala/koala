@@ -18,7 +18,7 @@ import 'package:koala/employee/features/home/services/job_service.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/transport/services/transport_service.dart';
-import 'package:koala/product/providers/job_gallery_provider.dart';
+import 'package:koala/product/viewmodels/job_gallery_viewmodel.dart';
 import 'package:koala/product/services/job_gallery_service.dart';
 import 'package:provider/provider.dart';
 
@@ -150,7 +150,7 @@ Future<void> _pumpPage(
         ),
         builder: (context, viewModel) => BJobDetailPage(
           viewModel: viewModel,
-          galleryProvider: JobGalleryProvider(
+          galleryProvider: JobGalleryViewModel(
             service: JobGalleryService.withClient(emptyListApi.client),
           ),
         ),

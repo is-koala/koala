@@ -8,7 +8,7 @@ import 'package:koala/product/models/canonical_address.dart';
 import 'package:koala/product/models/confirmed_address.dart';
 import 'package:koala/product/models/reference_location.dart';
 import 'package:koala/product/network/api_exception.dart';
-import 'package:koala/product/providers/address_autocomplete_controller.dart';
+import 'package:koala/product/viewmodels/address_autocomplete_controller.dart';
 import 'package:koala/product/services/address_search_service.dart';
 import 'package:koala/product/services/device_location_source.dart';
 import 'package:koala/product/services/reference_location_service.dart';

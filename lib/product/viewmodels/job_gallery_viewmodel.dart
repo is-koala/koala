@@ -6,8 +6,8 @@ import 'package:koala/product/services/job_gallery_service.dart';
 
 /// Tek ilanın galerisi. Her başarılı istekte liste sunucu yanıtıyla değişir;
 /// istemci kapak kararını tahmin etmez.
-class JobGalleryProvider extends ChangeNotifier {
-  JobGalleryProvider({JobGalleryService? service})
+class JobGalleryViewModel extends ChangeNotifier {
+  JobGalleryViewModel({JobGalleryService? service})
     : _service = service ?? JobGalleryService();
 
   final JobGalleryService _service;
