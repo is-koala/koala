@@ -5,7 +5,7 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_profile_v
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_profile_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
@@ -86,7 +86,7 @@ void main() {
             child: ViewModelHost(
               create: (context) => BProfileViewModel(
                 users: context.read<UserRepository>(),
-                companies: context.read<BCompanyProvider>(),
+                companies: context.read<BCompanyRepository>(),
                 identityReview: context.read<IdentityReviewRepository>(),
               ),
               builder: (context, viewModel) =>
@@ -115,7 +115,7 @@ void main() {
                 UserRepository(userService: UserService.withClient(api.client)),
           ),
           ChangeNotifierProvider(
-            create: (_) => BCompanyProvider(
+            create: (_) => BCompanyRepository(
               service: BCompanyService.withClient(api.client),
               companyService: CompanyService.withClient(api.client),
             ),

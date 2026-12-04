@@ -8,7 +8,7 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_job_detai
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_job_detail_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/repositories/b_talent_pool_repository.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
@@ -302,7 +302,7 @@ pumpPage(
         ),
       ),
       ChangeNotifierProvider(
-        create: (_) => BCompanyProvider(
+        create: (_) => BCompanyRepository(
           service: BCompanyService.withClient(assignmentApi.client),
           companyService: CompanyService.withClient(assignmentApi.client),
         ),
@@ -319,7 +319,7 @@ pumpPage(
       create: (context) => BJobDetailViewModel(
         jobId: 'job-1',
         jobs: context.read<BJobsProvider>(),
-        companies: context.read<BCompanyProvider>(),
+        companies: context.read<BCompanyRepository>(),
         users: context.read<UserRepository>(),
         templates:
             Provider.of<BJobTemplatesRepository?>(context, listen: false) ??

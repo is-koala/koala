@@ -1,5 +1,6 @@
-import 'package:flutter/foundation.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:koala/product/utils/result.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/services/b_gallery_upload_validator.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/models/gallery_image.dart';
@@ -7,7 +8,7 @@ import 'package:koala/product/models/gallery_image.dart';
 /// Galeri eyleminin sonucu; ekran mesajı bildirime çevirir.
 typedef GalleryActionResult = ({bool succeeded, String message});
 
-/// Şirket galerisi. Galeri [BCompanyProvider]'daki şirketin parçası; denetimler
+/// Şirket galerisi. Galeri [BCompanyRepository]'daki şirketin parçası; denetimler
 /// yalnız `ADMIN`'de, çünkü sunucu yetkisize `404` döndürüyor.
 class BCompanyGalleryViewModel extends ChangeNotifier {
   BCompanyGalleryViewModel({required this._users, required this._company}) {
@@ -18,7 +19,7 @@ class BCompanyGalleryViewModel extends ChangeNotifier {
   static const String _adminRole = 'ADMIN';
 
   final UserRepository _users;
-  final BCompanyProvider _company;
+  final BCompanyRepository _company;
   bool _disposed = false;
 
   /// Sunucu yanıtına kadar gösterilen sıra; yoksa liste eski sıraya dönüp sonra
@@ -30,19 +31,31 @@ class BCompanyGalleryViewModel extends ChangeNotifier {
   /// Rol `/users/me`'deki üyelikte.
   bool get canManage => _users.user?.primaryCompany?.role == _adminRole;
 
-  bool get isLoading => _company.isLoading;
+  bool get isLoading => _isLoading;
+  bool _isLoading = false;
 
-  String? get errorMessage => _company.errorMessage;
+  String? get errorMessage => _errorMessage;
+  String? _errorMessage;
 
   bool get hasCompany => _company.company != null;
 
-  bool get isGalleryBusy => _company.isGalleryBusy;
+  bool get isGalleryBusy => _isGalleryBusy;
+  bool _isGalleryBusy = false;
 
   bool get canAddGalleryImage => _company.canAddGalleryImage;
 
-  void reload({bool force = false}) {
+  Future<void> reload({bool force = false}) async {
     final user = _users.user;
-    if (user != null) _company.loadFor(user, force: force);
+    if (user == null || _isLoading) return;
+    _set(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    final outcome = await _company.loadFor(user, force: force);
+    _set(() {
+      _isLoading = false;
+      _errorMessage = outcome.companyError?.message;
+    });
   }
 
   /// Uzantı ve boyut istemcide de kontrol ediliyor; dosya ham gönderiliyor.
@@ -89,21 +102,31 @@ class BCompanyGalleryViewModel extends ChangeNotifier {
   );
 
   Future<GalleryActionResult> _run(
-    Future<bool> Function() action, {
+    Future<Result<void>> Function() action, {
     required String successMessage,
   }) async {
-    final succeeded = await action();
+    if (_isGalleryBusy) {
+      return (succeeded: false, message: 'Önceki işlem sürüyor');
+    }
+    _set(() => _isGalleryBusy = true);
+    final result = await action();
 
     // Sunucunun listesi tek kaynak.
-    _pendingOrder = null;
-    if (!_disposed) notifyListeners();
+    _set(() {
+      _pendingOrder = null;
+      _isGalleryBusy = false;
+    });
 
-    return (
-      succeeded: succeeded,
-      message: succeeded
-          ? successMessage
-          : _company.galleryErrorMessage ?? 'İşlem tamamlanamadı',
-    );
+    return switch (result) {
+      Ok() => (succeeded: true, message: successMessage),
+      Failure(:final error) => (succeeded: false, message: error.message),
+    };
+  }
+
+  void _set(VoidCallback change) {
+    if (_disposed) return;
+    change();
+    notifyListeners();
   }
 
   @override

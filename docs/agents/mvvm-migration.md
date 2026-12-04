@@ -95,6 +95,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 
 | Sağlayıcı | Durum | Not |
 | --- | --- | --- |
+| `BCompanyProvider` | bitti | `BCompanyRepository` (`business/features/home/repositories/`); `load` şirket ve istatistik hatasını ayrı döndürür, yazmalar `Result` |
 | `BTalentPoolProvider` | bitti | `BTalentPoolRepository` (`business/features/home/repositories/`); `ensureMembership` ve değişiklikler `Result` döndürür |
 | `BJobTemplatesProvider` | bitti | `BJobTemplatesRepository` (`business/features/home/repositories/`); `load`/`createFromJob`/`delete` `Result` döndürür |
 | `NotificationProvider` | bitti | `NotificationRepository` (`product/repositories/`); gösterge ve hata `NotificationsViewModel`'de |

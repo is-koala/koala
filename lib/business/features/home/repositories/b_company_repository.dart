@@ -8,12 +8,17 @@ import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/product/constants/upload_limits.dart';
 import 'package:koala/product/models/confirmed_address.dart';
 import 'package:koala/product/network/api_exception.dart';
+import 'package:koala/product/utils/result.dart';
+
+/// Şirket ve istatistik yüklemesinin sonucu; ikisi ayrı düşebilir, sayıların
+/// gelmemesi profili gizlememeli.
+typedef BCompanyLoad = ({ApiException? companyError, ApiException? statsError});
 
 /// İşverenin şirketi ve özet sayıları; profil, ayarlar ve firma bilgileri aynı
-/// kaydı okuyor. Kimlikleri çağıran veriyor ki provider'lar birbirine
-/// bağlanmasın.
-class BCompanyProvider extends ChangeNotifier {
-  BCompanyProvider({BCompanyService? service, CompanyService? companyService})
+/// kaydı okuyor. Kimlikleri çağıran veriyor ki depolar birbirine bağlanmasın.
+/// Yükleniyor/hata durumu ekranındır.
+class BCompanyRepository extends ChangeNotifier {
+  BCompanyRepository({BCompanyService? service, CompanyService? companyService})
     : _service = service ?? BCompanyService(),
       _companyService = companyService ?? CompanyService();
 
@@ -24,96 +29,79 @@ class BCompanyProvider extends ChangeNotifier {
   Company? _company;
   EmployerStats? _stats;
 
-  bool _isLoading = false;
-  String? _errorMessage;
-  String? _statsErrorMessage;
-
-  /// Oturum değişince eldeki veri geçersiz olsun.
+  /// Oturum değişince eldeki veri geçersiz olsun; yalnız iki istek de
+  /// başarılıysa yazılır, düşen yarı bir sonraki açılışta yeniden denenir.
   String? _loadedKey;
+  Future<BCompanyLoad>? _loading;
 
   /// Çıkıştan sonra dönen istekler yeni oturuma yazmasın.
   int _generation = 0;
+
+  static const BCompanyLoad _loaded = (companyError: null, statsError: null);
 
   /// Bireysel işverende `null`; hata değil.
   Company? get company => _company;
 
   EmployerStats? get stats => _stats;
 
-  bool get isLoading => _isLoading;
-
-  String? get errorMessage => _errorMessage;
-
-  /// Ayrı tutuluyor: sayıların gelmemesi profili gizlememeli.
-  String? get statsErrorMessage => _statsErrorMessage;
-
   bool get hasLoaded => _loadedKey != null;
 
   /// [companyId] `null` ise yalnız istatistikler. [isApproved] `/users/me`'den,
-  /// çünkü `CompanyDto` onay bilgisini döndürmüyor.
-  Future<void> load({
+  /// çünkü `CompanyDto` onay bilgisini döndürmüyor. Süren yükleme varsa onu
+  /// bekler.
+  Future<BCompanyLoad> load({
     required String userId,
     String? companyId,
     bool isApproved = false,
     bool force = false,
-  }) async {
+  }) {
     final key = '$userId|$companyId';
-    if (_isLoading) return;
-    if (!force && _loadedKey == key && _errorMessage == null) return;
+    if (!force && _loadedKey == key) return Future.value(_loaded);
+    final pending = _loading;
+    if (pending != null) return pending;
 
+    late final Future<BCompanyLoad> loading;
+    loading = _fetch(key, userId, companyId, isApproved).whenComplete(() {
+      if (identical(_loading, loading)) _loading = null;
+    });
+    return _loading = loading;
+  }
+
+  Future<BCompanyLoad> _fetch(
+    String key,
+    String userId,
+    String? companyId,
+    bool isApproved,
+  ) async {
     final generation = _generation;
-    _isLoading = true;
-    _errorMessage = null;
-    _statsErrorMessage = null;
-    notifyListeners();
-
     // Paralel: biri düşerse öteki yine gelir.
-    await Future.wait([
-      _loadCompany(companyId, isApproved: isApproved, generation: generation),
-      _loadStats(userId, generation: generation),
-    ]);
+    final (company, stats) = await (
+      companyId == null
+          ? Future.value(const Result<Company?>.ok(null))
+          : Result.guard<Company?>(
+              () => _companyService.fetchCompany(companyId),
+            ),
+      Result.guard(() => _service.fetchEmployerStats(userId)),
+    ).wait;
+    if (generation != _generation) {
+      return (
+        companyError: ApiException.sessionChanged,
+        statsError: ApiException.sessionChanged,
+      );
+    }
 
-    if (generation != _generation) return;
-    _isLoading = false;
-    _loadedKey = key;
+    _company = company.valueOrNull?.copyWith(isApproved: isApproved);
+    _stats = stats.valueOrNull;
+    final outcome = (
+      companyError: company.errorOrNull,
+      statsError: stats.errorOrNull,
+    );
+    _loadedKey = outcome == _loaded ? key : null;
     notifyListeners();
+    return outcome;
   }
 
-  Future<void> _loadCompany(
-    String? companyId, {
-    required bool isApproved,
-    required int generation,
-  }) async {
-    if (companyId == null) {
-      if (generation == _generation) _company = null;
-      return;
-    }
-
-    try {
-      final company = await _companyService.fetchCompany(companyId);
-      if (generation != _generation) return;
-      _company = company.copyWith(isApproved: isApproved);
-    } on ApiException catch (error) {
-      if (generation == _generation) {
-        _company = null;
-        _errorMessage = error.message;
-      }
-    }
-  }
-
-  Future<void> _loadStats(String userId, {required int generation}) async {
-    try {
-      final stats = await _service.fetchEmployerStats(userId);
-      if (generation != _generation) return;
-      _stats = stats;
-    } on ApiException catch (error) {
-      if (generation == _generation) {
-        _stats = null;
-        _statsErrorMessage = error.message;
-      }
-    }
-  }
-
-  Future<void> loadFor(CurrentUser user, {bool force = false}) {
+  Future<BCompanyLoad> loadFor(CurrentUser user, {bool force = false}) {
     final membership = user.primaryCompany;
 
     return load(
@@ -125,7 +113,7 @@ class BCompanyProvider extends ChangeNotifier {
   }
 
   /// Firma bilgilerini günceller (adres [updateAddress] ile ayrı).
-  Future<bool> updateCompany({
+  Future<Result<void>> updateCompany({
     String? name,
     String? email,
     String? phoneNumber,
@@ -133,7 +121,7 @@ class BCompanyProvider extends ChangeNotifier {
     String? description,
   }) async {
     final current = _company;
-    if (current == null) return false;
+    if (current == null) return const Result.failure(_noCompany);
 
     return _replaceCompany(
       () => _service.updateCompany(
@@ -165,20 +153,19 @@ class BCompanyProvider extends ChangeNotifier {
     _company = updated.copyWith(
       isApproved: updated.isApproved || current.isApproved,
     );
-    _errorMessage = null;
     notifyListeners();
   }
 
-  Future<bool> updateLogo(String filePath) {
+  Future<Result<void>> updateLogo(String filePath) {
     final current = _company;
-    if (current == null) return Future.value(false);
+    if (current == null) return Future.value(const Result.failure(_noCompany));
 
     return _replaceCompany(() => _service.updateLogo(current.id, filePath));
   }
 
-  Future<bool> removeLogo() {
+  Future<Result<void>> removeLogo() {
     final current = _company;
-    if (current == null) return Future.value(false);
+    if (current == null) return Future.value(const Result.failure(_noCompany));
 
     return _replaceCompany(() => _service.removeLogo(current.id));
   }
@@ -192,102 +179,77 @@ class BCompanyProvider extends ChangeNotifier {
   bool get canAddGalleryImage =>
       _company != null && galleryImages.length < UploadLimits.maxGalleryImages;
 
-  bool get isGalleryBusy => _isGalleryBusy;
-
-  /// Şirketin hatasından ayrı: yükleme düştü diye ekran boşalmamalı.
-  String? get galleryErrorMessage => _galleryErrorMessage;
-
-  bool _isGalleryBusy = false;
-  String? _galleryErrorMessage;
-
   /// Uzantı ve boyut denetimi çağıranda.
-  Future<bool> addGalleryImage(String filePath) {
+  Future<Result<void>> addGalleryImage(String filePath) {
     return _replaceGallery(
       (companyId) => _service.addCompanyImage(companyId, filePath),
     );
   }
 
   /// [images] galerinin **tamamı** olmalı.
-  Future<bool> replaceGallery(List<GalleryImage> images) {
+  Future<Result<void>> replaceGallery(List<GalleryImage> images) {
     return _replaceGallery(
       (companyId) => _service.replaceCompanyGallery(companyId, images),
     );
   }
 
-  Future<bool> removeGalleryImage(String imageId) {
+  Future<Result<void>> removeGalleryImage(String imageId) {
     return _replaceGallery(
       (companyId) => _service.removeCompanyImage(companyId, imageId),
     );
   }
 
   /// Yanıt `List<GalleryImageDto>` olduğu için yalnız galeri değişiyor.
-  Future<bool> _replaceGallery(
+  Future<Result<void>> _replaceGallery(
     Future<List<GalleryImage>> Function(String companyId) call,
-  ) async {
-    final current = _company;
-    if (current == null || _isGalleryBusy) return false;
-
-    final generation = _generation;
-    _isGalleryBusy = true;
-    _galleryErrorMessage = null;
-    notifyListeners();
-
-    try {
+  ) {
+    return _write((current) async {
       final images = await call(current.id);
-      if (generation != _generation || _company?.id != current.id) {
-        return false;
-      }
-      _company = current.copyWith(images: images);
-      return true;
-    } on ApiException catch (error) {
-      if (generation == _generation && _company?.id == current.id) {
-        _galleryErrorMessage = error.message;
-      }
-      return false;
-    } finally {
-      if (generation == _generation) {
-        _isGalleryBusy = false;
-        notifyListeners();
-      }
-    }
+      return current.copyWith(images: images);
+    });
   }
 
   /// Onay bilgisi yanıtlarda gelmeyebiliyor; eldeki korunur.
-  Future<bool> _replaceCompany(Future<Company> Function() call) async {
-    final current = _company;
-    if (current == null) return false;
-
-    final generation = _generation;
-    _errorMessage = null;
-
-    try {
+  Future<Result<void>> _replaceCompany(Future<Company> Function() call) {
+    return _write((current) async {
       final updated = await call();
-      if (generation != _generation || _company?.id != current.id) {
-        return false;
-      }
-      _company = updated.copyWith(
+      return updated.copyWith(
         isApproved: updated.isApproved || current.isApproved,
       );
-      notifyListeners();
-      return true;
-    } on ApiException catch (error) {
-      if (generation == _generation && _company?.id == current.id) {
-        _errorMessage = error.message;
+    });
+  }
+
+  Future<Result<void>> _write(
+    Future<Company> Function(Company current) call,
+  ) async {
+    final current = _company;
+    if (current == null) return const Result.failure(_noCompany);
+
+    final generation = _generation;
+    final result = await Result.guard(() => call(current));
+    if (generation != _generation || _company?.id != current.id) {
+      return const Result.failure(ApiException.sessionChanged);
+    }
+    switch (result) {
+      case Ok(value: final updated):
+        _company = updated;
         notifyListeners();
-      }
-      return false;
+        return const Result.ok(null);
+      case Failure(:final error):
+        return Result.failure(error);
     }
   }
+
+  static const ApiException _noCompany = ApiException(
+    message: 'Şirket bilgisi yüklenmedi.',
+    type: ApiErrorType.unknown,
+  );
 
   void clear() {
     _generation++;
     _company = null;
     _stats = null;
-    _isLoading = false;
-    _isGalleryBusy = false;
-    _errorMessage = null;
-    _statsErrorMessage = null;
-    _galleryErrorMessage = null;
+    _loading = null;
     _loadedKey = null;
     notifyListeners();
   }

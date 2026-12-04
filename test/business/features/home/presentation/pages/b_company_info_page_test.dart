@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:koala/business/features/home/presentation/pages/b_company_address_page.dart';
 import 'package:koala/business/features/home/presentation/pages/b_company_info_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/employee/features/auth/presentation/registration_routes.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
@@ -214,7 +214,7 @@ Future<_Server> _pumpCompanyInfo(
           child: ViewModelHost(
             create: (context) => BCompanyInfoViewModel(
               users: context.read<UserRepository>(),
-              companies: context.read<BCompanyProvider>(),
+              companies: context.read<BCompanyRepository>(),
             ),
             builder: (context, viewModel) =>
                 BCompanyInfoPage(viewModel: viewModel),
@@ -273,7 +273,7 @@ Future<_Server> _pumpCompanyInfo(
         providers: [
           ChangeNotifierProvider.value(value: userProvider),
           ChangeNotifierProvider(
-            create: (_) => BCompanyProvider(
+            create: (_) => BCompanyRepository(
               service: BCompanyService.withClient(server.api.client),
               companyService: CompanyService.withClient(server.api.client),
             ),

@@ -5,7 +5,7 @@ import 'package:koala/business/features/home/repositories/b_job_templates_reposi
 import 'package:koala/business/features/home/presentation/viewmodels/b_payment_result_viewmodel.dart';
 import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
 import 'package:koala/product/features/transport/presentation/viewmodels/boarding_link_viewmodel.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/creating_password_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/register_viewmodel.dart';
@@ -366,7 +366,7 @@ class RouterManager {
           ViewModelHost(
             create: (context) => CompanyInformationsViewModel(
               users: context.read<UserRepository>(),
-              companies: context.read<BCompanyProvider>(),
+              companies: context.read<BCompanyRepository>(),
             ),
             builder: (context, viewModel) =>
                 CompanyInformationsPage(viewModel: viewModel),
@@ -697,7 +697,7 @@ class RouterManager {
               child: ViewModelHost(
                 create: (context) => BProfileViewModel(
                   users: context.read<UserRepository>(),
-                  companies: context.read<BCompanyProvider>(),
+                  companies: context.read<BCompanyRepository>(),
                   identityReview: context.read<IdentityReviewRepository>(),
                 ),
                 builder: (context, viewModel) =>
@@ -759,7 +759,7 @@ class RouterManager {
           ViewModelHost(
             create: (context) => BCompanyInfoViewModel(
               users: context.read<UserRepository>(),
-              companies: context.read<BCompanyProvider>(),
+              companies: context.read<BCompanyRepository>(),
             ),
             builder: (context, viewModel) =>
                 BCompanyInfoPage(viewModel: viewModel),
@@ -795,7 +795,7 @@ class RouterManager {
           ViewModelHost(
             create: (context) => BCompanyGalleryViewModel(
               users: context.read<UserRepository>(),
-              company: context.read<BCompanyProvider>(),
+              company: context.read<BCompanyRepository>(),
             ),
             builder: (context, viewModel) =>
                 BCompanyGalleryPage(viewModel: viewModel),

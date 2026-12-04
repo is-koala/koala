@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/product/utils/result.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
 import 'package:koala/employee/features/auth/models/company_membership.dart';
@@ -12,7 +13,7 @@ import 'package:koala/product/models/confirmed_address.dart';
 import 'package:koala/product/models/reference_location.dart';
 import 'package:koala/product/network/api_exception.dart';
 
-import '../../../../../support/fake_api.dart';
+import '../../../../support/fake_api.dart';
 
 Map<String, dynamic> companyJson({String id = 'comp_1'}) => {
   'id': id,
@@ -62,7 +63,7 @@ FakeApi buildApi({
   );
 }
 
-BCompanyProvider providerFor(FakeApi api) => BCompanyProvider(
+BCompanyRepository providerFor(FakeApi api) => BCompanyRepository(
   service: BCompanyService.withClient(api.client),
   // Şirketin okunması iki uygulamanın ortak servisinde.
   companyService: CompanyService.withClient(api.client),
@@ -92,7 +93,6 @@ void main() {
       expect(paths, contains('/users/user_1/employer-stats'));
       expect(provider.company?.name, 'Kahve Durağı');
       expect(provider.stats?.jobsPosted, 12);
-      expect(provider.errorMessage, isNull);
     });
 
     test('şirketi olmayan işverende yalnızca istatistik isteniyor', () async {
@@ -104,7 +104,6 @@ void main() {
       expect(api.requests.single.path, '/users/user_1/employer-stats');
       // Şirketsizlik hata değil: bireysel işveren de ilan açabiliyor.
       expect(provider.company, isNull);
-      expect(provider.errorMessage, isNull);
       expect(provider.stats, isNotNull);
     });
 
@@ -124,19 +123,25 @@ void main() {
     test('istatistik düşerse şirket yine de geliyor', () async {
       final provider = providerFor(buildApi(statsStatus: 500));
 
-      await provider.load(userId: 'user_1', companyId: 'comp_1');
+      final outcome = await provider.load(
+        userId: 'user_1',
+        companyId: 'comp_1',
+      );
 
       expect(provider.company, isNotNull);
-      expect(provider.errorMessage, isNull);
-      expect(provider.statsErrorMessage, 'İstatistik alınamadı');
+      expect(outcome.companyError, isNull);
+      expect(outcome.statsError?.message, 'İstatistik alınamadı');
     });
 
     test('şirket düşerse mesaj taşınıyor ama istatistik geliyor', () async {
       final provider = providerFor(buildApi(companyStatus: 500));
 
-      await provider.load(userId: 'user_1', companyId: 'comp_1');
+      final outcome = await provider.load(
+        userId: 'user_1',
+        companyId: 'comp_1',
+      );
 
-      expect(provider.errorMessage, 'Şirket alınamadı');
+      expect(outcome.companyError?.message, 'Şirket alınamadı');
       expect(provider.company, isNull);
       expect(provider.stats, isNotNull);
     });
@@ -232,7 +237,7 @@ void main() {
 
       final saved = await provider.updateCompany(name: 'Yeni Ad');
 
-      expect(saved, isTrue);
+      expect(saved, isA<Ok<void>>());
       expect(provider.company?.name, 'Yeni Ad');
       // Onay bilgisi yanıtta yok; eldeki değer korunmalı.
       expect(provider.company?.isApproved, isTrue);
@@ -244,7 +249,7 @@ void main() {
       await provider.load(userId: 'user_1');
       final before = api.requests.length;
 
-      expect(await provider.updateCompany(name: 'X'), isFalse);
+      expect(await provider.updateCompany(name: 'X'), isA<Failure<void>>());
       expect(api.requests, hasLength(before));
     });
 
@@ -271,8 +276,8 @@ void main() {
       final provider = providerFor(api);
       await provider.load(userId: 'user_1', companyId: 'comp_1');
 
-      expect(await provider.updateCompany(email: 'bozuk'), isFalse);
-      expect(provider.errorMessage, 'E-posta geçersiz');
+      final result = await provider.updateCompany(email: 'bozuk');
+      expect(result.errorOrNull?.message, 'E-posta geçersiz');
       expect(provider.company?.name, 'Kahve Durağı');
     });
 
@@ -312,9 +317,8 @@ void main() {
         ),
       );
 
-      expect(await accountAResult, isFalse);
+      expect(await accountAResult, isA<Failure<void>>());
       expect(provider.company?.id, 'hesap_b');
-      expect(provider.errorMessage, isNull);
     });
   });
 
@@ -396,7 +400,6 @@ void main() {
       expect((patch.data as Map)['address'], moda.toWrite().toJson());
       expect(provider.company?.address?.districtName, 'KADIKÖY');
       expect(provider.company?.isApproved, isTrue, reason: 'onay korunur');
-      expect(provider.errorMessage, isNull);
       expect(notified, 1);
     });
 
@@ -522,7 +525,7 @@ void main() {
         tempImage('koala_gallery_add.png'),
       );
 
-      expect(added, isTrue);
+      expect(added, isA<Ok<void>>());
       expect(provider.galleryImages.map((image) => image.id), [
         'img_1',
         'img_2',
@@ -562,12 +565,11 @@ void main() {
       );
       await provider.load(userId: 'user_1', companyId: 'comp_1');
 
-      expect(
-        await provider.addGalleryImage(tempImage('koala_gallery_409.png')),
-        isFalse,
+      final result = await provider.addGalleryImage(
+        tempImage('koala_gallery_409.png'),
       );
       expect(
-        provider.galleryErrorMessage,
+        result.errorOrNull?.message,
         'Galeri için izin verilen görsel sayısına ulaşıldı.',
       );
     });
@@ -590,7 +592,7 @@ void main() {
         provider.galleryImages.reversed.toList(),
       );
 
-      expect(saved, isTrue);
+      expect(saved, isA<Ok<void>>());
       final write = api.requests.last;
       expect(write.method, 'PUT');
       expect((write.data as Map)['images'], hasLength(2));
@@ -611,7 +613,7 @@ void main() {
 
       final removed = await provider.removeGalleryImage('img_1');
 
-      expect(removed, isTrue);
+      expect(removed, isA<Ok<void>>());
       expect(api.requests.last.method, 'DELETE');
       expect(api.requests.last.path, '/companies/comp_1/images/img_1');
       expect(provider.galleryImages.single.isCover, isTrue);
@@ -623,7 +625,7 @@ void main() {
       await provider.load(userId: 'user_1');
       final before = api.requests.length;
 
-      expect(await provider.removeGalleryImage('img_1'), isFalse);
+      expect(await provider.removeGalleryImage('img_1'), isA<Failure<void>>());
       expect(api.requests, hasLength(before));
     });
 
@@ -659,10 +661,8 @@ void main() {
         ),
       );
 
-      expect(await accountAResult, isFalse);
+      expect(await accountAResult, isA<Failure<void>>());
       expect(provider.company?.id, 'hesap_b');
-      expect(provider.galleryErrorMessage, isNull);
-      expect(provider.isGalleryBusy, isFalse);
     });
   });
 
@@ -725,10 +725,7 @@ void main() {
 
     expect(provider.company, isNull);
     expect(provider.stats, isNull);
-    expect(provider.isLoading, isTrue);
     expect(provider.hasLoaded, isFalse);
-    expect(provider.errorMessage, isNull);
-    expect(provider.statsErrorMessage, isNull);
 
     accountBCompany.complete(
       FakeApiResponse(
@@ -749,9 +746,6 @@ void main() {
 
     expect(provider.company?.id, 'hesap_b');
     expect(provider.stats?.jobsPosted, 22);
-    expect(provider.isLoading, isFalse);
     expect(provider.hasLoaded, isTrue);
-    expect(provider.errorMessage, isNull);
-    expect(provider.statsErrorMessage, isNull);
   });
 }

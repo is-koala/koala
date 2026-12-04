@@ -1,7 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/company_detail/models/company.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
@@ -29,7 +30,7 @@ class BCompanyInfoViewModel extends ChangeNotifier {
   }
 
   final UserRepository _users;
-  final BCompanyProvider _companies;
+  final BCompanyRepository _companies;
 
   bool _disposed = false;
 
@@ -41,9 +42,11 @@ class BCompanyInfoViewModel extends ChangeNotifier {
 
   Company? get company => _companies.company;
 
-  bool get isCompanyLoading => _companies.isLoading;
+  bool get isCompanyLoading => _isCompanyLoading;
+  bool _isCompanyLoading = false;
 
-  String? get companyErrorMessage => _companies.errorMessage;
+  String? get companyErrorMessage => _companyErrorMessage;
+  String? _companyErrorMessage;
 
   bool get isLogoBusy => _isLogoBusy;
   bool _isLogoBusy = false;
@@ -65,7 +68,15 @@ class BCompanyInfoViewModel extends ChangeNotifier {
     }
     final user = result.valueOrNull;
     if (user == null) return;
-    await _companies.loadFor(user, force: force);
+    _set(() {
+      _isCompanyLoading = true;
+      _companyErrorMessage = null;
+    });
+    final outcome = await _companies.loadFor(user, force: force);
+    _set(() {
+      _isCompanyLoading = false;
+      _companyErrorMessage = outcome.companyError?.message;
+    });
   }
 
   /// Uzantı ve boyut istemcide de kontrol ediliyor. Dosya olduğu gibi gider:
@@ -97,18 +108,13 @@ class BCompanyInfoViewModel extends ChangeNotifier {
   }
 
   Future<CompanyInfoOutcome> _runLogoAction(
-    Future<bool> Function() action, {
+    Future<Result<void>> Function() action, {
     required String successMessage,
   }) async {
     _set(() => _isLogoBusy = true);
-    final succeeded = await action();
+    final result = await action();
     _set(() => _isLogoBusy = false);
-    return succeeded
-        ? (succeeded: true, message: successMessage)
-        : (
-            succeeded: false,
-            message: _companies.errorMessage ?? 'İşlem tamamlanamadı',
-          );
+    return _outcome(result, successMessage);
   }
 
   /// Meşgulse `null`. Boş alan `null` gider; boş metin değeri silerdi.
@@ -121,7 +127,7 @@ class BCompanyInfoViewModel extends ChangeNotifier {
     }
 
     _set(() => _isSaving = true);
-    final saved = await _companies.updateCompany(
+    final result = await _companies.updateCompany(
       name: name,
       email: _trimmedOrNull(form.email),
       phoneNumber: _trimmedOrNull(form.phoneNumber),
@@ -130,12 +136,14 @@ class BCompanyInfoViewModel extends ChangeNotifier {
     );
     _set(() => _isSaving = false);
 
-    return saved
-        ? (succeeded: true, message: 'Firma bilgileri güncellendi')
-        : (
-            succeeded: false,
-            message: _companies.errorMessage ?? 'Güncelleme başarısız',
-          );
+    return _outcome(result, 'Firma bilgileri güncellendi');
+  }
+
+  static CompanyInfoOutcome _outcome(Result<void> result, String success) {
+    return switch (result) {
+      Ok() => (succeeded: true, message: success),
+      Failure(:final error) => (succeeded: false, message: error.message),
+    };
   }
 
   static String? _trimmedOrNull(String text) {

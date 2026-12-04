@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_settings_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/repositories/b_talent_pool_repository.dart';
@@ -89,7 +89,7 @@ void main() {
             ChangeNotifierProvider(create: (_) => IdentityReviewRepository()),
             ChangeNotifierProvider(create: (_) => AvailabilityRepository()),
             ChangeNotifierProvider(create: (_) => BJobsProvider()),
-            ChangeNotifierProvider(create: (_) => BCompanyProvider()),
+            ChangeNotifierProvider(create: (_) => BCompanyRepository()),
             ChangeNotifierProvider(create: (_) => BJobTemplatesRepository()),
             ChangeNotifierProvider(create: (_) => BTalentPoolRepository()),
             ChangeNotifierProvider.value(value: reviews),

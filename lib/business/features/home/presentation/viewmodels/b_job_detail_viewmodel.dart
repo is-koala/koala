@@ -8,7 +8,7 @@ import 'package:koala/business/features/home/models/b_payment_attempt.dart';
 import 'package:koala/business/features/home/models/job_applicant.dart';
 import 'package:koala/business/features/home/models/worker_identity.dart';
 import 'package:koala/business/features/home/models/worker_identity_error_codes.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/services/b_payment_browser.dart';
@@ -48,7 +48,7 @@ BJobDetailViewModel bJobDetailViewModel(
   return BJobDetailViewModel(
     jobId: jobId,
     jobs: context.read<BJobsProvider>(),
-    companies: context.read<BCompanyProvider>(),
+    companies: context.read<BCompanyRepository>(),
     users: context.read<UserRepository>(),
     templates: context.read<BJobTemplatesRepository>(),
     reviews: context.read<ReviewRepository>(),
@@ -94,7 +94,7 @@ class BJobDetailViewModel extends ChangeNotifier with WidgetsBindingObserver {
   final String jobId;
 
   final BJobsProvider _jobs;
-  final BCompanyProvider _companies;
+  final BCompanyRepository _companies;
   final UserRepository _users;
   final BJobTemplatesRepository _templates;
   final ReviewRepository _reviews;

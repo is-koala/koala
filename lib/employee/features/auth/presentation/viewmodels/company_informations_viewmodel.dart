@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/employee/features/company_detail/models/company.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
@@ -28,7 +28,7 @@ class CompanyInformationsViewModel extends ChangeNotifier {
        _address = initialAddress;
 
   final UserRepository _users;
-  final BCompanyProvider _companies;
+  final BCompanyRepository _companies;
   final BCompanyService _service;
   bool _disposed = false;
 

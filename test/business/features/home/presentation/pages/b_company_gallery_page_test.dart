@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/business/features/home/presentation/pages/b_company_gallery_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
@@ -105,7 +105,7 @@ Future<void> _pumpGallery(
       providers: [
         ChangeNotifierProvider.value(value: userProvider),
         ChangeNotifierProvider(
-          create: (_) => BCompanyProvider(
+          create: (_) => BCompanyRepository(
             service: BCompanyService.withClient(api.client),
             companyService: CompanyService.withClient(api.client),
           ),
@@ -116,7 +116,7 @@ Future<void> _pumpGallery(
         home: ViewModelHost(
           create: (context) => BCompanyGalleryViewModel(
             users: context.read<UserRepository>(),
-            company: context.read<BCompanyProvider>(),
+            company: context.read<BCompanyRepository>(),
           ),
           builder: (context, viewModel) =>
               BCompanyGalleryPage(viewModel: viewModel),
