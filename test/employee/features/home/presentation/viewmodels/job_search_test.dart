@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/home/models/job_search_query.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_search_provider.dart';
+import 'package:koala/employee/features/home/presentation/viewmodels/job_search.dart';
 import 'package:koala/employee/features/home/services/job_service.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -55,12 +55,12 @@ FakeApi _pagedApi(Map<int, Map<String, dynamic>> pages) {
   );
 }
 
-JobSearchProvider _providerFor(FakeApi api) {
-  return JobSearchProvider(service: JobService.withClient(api.client));
+JobSearch _providerFor(FakeApi api) {
+  return JobSearch(service: JobService.withClient(api.client));
 }
 
 void main() {
-  group('JobSearchProvider.load', () {
+  group('JobSearch.load', () {
     test('ilk sayfa listeye yazılıyor', () async {
       final api = _pagedApi({
         0: _page(ids: ['a', 'b'], page: 0, last: false),
@@ -121,7 +121,7 @@ void main() {
     });
   });
 
-  group('JobSearchProvider.loadMore', () {
+  group('JobSearch.loadMore', () {
     test('ikinci sayfa listeye ekleniyor, silmiyor', () async {
       final api = _pagedApi({
         0: _page(ids: ['a', 'b'], page: 0, last: false),
@@ -230,7 +230,7 @@ void main() {
     });
   });
 
-  group('JobSearchProvider.applyQuery', () {
+  group('JobSearch.applyQuery', () {
     test('süzgeç sunucuya gidiyor ve liste baştan kuruluyor', () async {
       final api = _pagedApi({
         0: _page(ids: ['a'], page: 0, last: true),
@@ -295,7 +295,7 @@ void main() {
 
   // Haritada jeton baştan vardı, listede yoktu: uçan bir istek varken gelen
   // süzgeç `_query`'ye yazılıyor ama istek sessizce düşüyordu.
-  group('JobSearchProvider yarış jetonu', () {
+  group('JobSearch yarış jetonu', () {
     test('uçan istek varken yeni süzgeç sessizce düşmüyor', () async {
       final first = Completer<FakeApiResponse>();
       var call = 0;

@@ -5,8 +5,9 @@ import 'package:koala/employee/features/home/services/job_service.dart';
 import 'package:koala/product/network/api_exception.dart';
 
 /// Keşfet'in sunucu taraflı araması: sorgu, sayfalar, sonsuz kaydırma.
-class JobSearchProvider extends ChangeNotifier {
-  JobSearchProvider({JobService? service}) : _service = service ?? JobService();
+/// Tek ekranın durumu; [ListExploreViewModel] kurar ve kapatır.
+class JobSearch extends ChangeNotifier {
+  JobSearch({JobService? service}) : _service = service ?? JobService();
 
   final JobService _service;
 

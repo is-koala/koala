@@ -7,7 +7,7 @@ import 'package:koala/employee/features/home/models/job_filter_selection.dart';
 import 'package:koala/employee/features/home/models/job_search_query.dart';
 import 'package:koala/employee/features/home/models/job_start_on.dart';
 import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_search_provider.dart';
+import 'package:koala/employee/features/home/presentation/viewmodels/job_search.dart';
 
 /// Cihaz konumunu okur; izin yoksa ya da alınamazsa `null`.
 typedef ExplorePositionReader = Future<Position?> Function();
@@ -16,19 +16,20 @@ typedef ExplorePositionReader = Future<Position?> Function();
 typedef ExplorePermissionRequester = Future<bool> Function();
 
 /// Keşfet listesinin durumu: süzgeç seçimi, arama metni ve konumdan sunucu
-/// sorgusu kurulur; sayfalar ve sonsuz kaydırma [JobSearchProvider]'da.
+/// sorgusu kurulur; sayfalar ve sonsuz kaydırma kendi [JobSearch]'ünde.
 class ListExploreViewModel extends ChangeNotifier {
   ListExploreViewModel({
-    required this._search,
+    JobSearch? search,
     required this._categories,
     ExplorePositionReader? readPosition,
     ExplorePermissionRequester? requestPermission,
-  }) : _readPosition = readPosition ?? _devicePosition,
+  }) : _search = search ?? JobSearch(),
+       _readPosition = readPosition ?? _devicePosition,
        _requestPermission = requestPermission ?? _requestDevicePermission {
     _search.addListener(notifyListeners);
   }
 
-  final JobSearchProvider _search;
+  final JobSearch _search;
   final JobCategoryRepository _categories;
   final ExplorePositionReader _readPosition;
   final ExplorePermissionRequester _requestPermission;
@@ -165,6 +166,7 @@ class ListExploreViewModel extends ChangeNotifier {
     _disposed = true;
     _searchTimer?.cancel();
     _search.removeListener(notifyListeners);
+    _search.dispose();
     super.dispose();
   }
 }

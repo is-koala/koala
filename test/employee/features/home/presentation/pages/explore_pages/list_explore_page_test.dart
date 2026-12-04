@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/home/models/job_search_query.dart';
 import 'package:koala/employee/features/home/presentation/pages/explore_pages/list_explore_page.dart';
 import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_search_provider.dart';
+import 'package:koala/employee/features/home/presentation/viewmodels/job_search.dart';
 import 'package:koala/employee/features/home/presentation/viewmodels/list_explore_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/home/services/job_category_service.dart';
@@ -83,10 +83,6 @@ Future<void> pumpPage(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) =>
-              JobSearchProvider(service: JobService.withClient(api.client)),
-        ),
-        ChangeNotifierProvider(
           create: (_) => JobCategoryRepository(
             service: JobCategoryService.withClient(api.client),
           ),
@@ -95,7 +91,7 @@ Future<void> pumpPage(
       child: ViewModelHost(
         key: UniqueKey(),
         create: (context) => ListExploreViewModel(
-          search: context.read<JobSearchProvider>(),
+          search: JobSearch(service: JobService.withClient(api.client)),
           categories: context.read<JobCategoryRepository>(),
         ),
         builder: (context, viewModel) => ListExplorePage(viewModel: viewModel),
