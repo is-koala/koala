@@ -19,7 +19,7 @@ import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/chat/services/chat_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
 import 'package:koala/employee/features/home/services/job_service.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
@@ -310,7 +310,7 @@ pumpPage(
       ChangeNotifierProvider.value(value: userProvider),
       ChangeNotifierProvider(create: (_) => BTalentPoolProvider()),
       ChangeNotifierProvider(
-        create: (_) => ReviewProvider(
+        create: (_) => ReviewRepository(
           service: ReviewService.withClient(reviewClient.client),
         ),
       ),
@@ -325,8 +325,8 @@ pumpPage(
             Provider.of<BJobTemplatesProvider?>(context, listen: false) ??
             BJobTemplatesProvider(),
         reviews:
-            Provider.of<ReviewProvider?>(context, listen: false) ??
-            ReviewProvider(),
+            Provider.of<ReviewRepository?>(context, listen: false) ??
+            ReviewRepository(),
         jobService: JobService.withClient(detailApi.client),
         employerJobService: EmployerJobService.withClient(employerApi.client),
         assignmentService: AssignmentService.withClient(assignmentApi.client),

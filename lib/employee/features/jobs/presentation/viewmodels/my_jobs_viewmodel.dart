@@ -6,7 +6,7 @@ import 'package:koala/employee/features/jobs/models/assignment.dart';
 import 'package:koala/employee/features/jobs/models/my_job.dart';
 import 'package:koala/employee/features/jobs/models/work_session.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/work_actions.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
@@ -38,7 +38,7 @@ class MyJobsViewModel extends ChangeNotifier {
   }
 
   final ApplyProvider _applications;
-  final ReviewProvider _reviews;
+  final ReviewRepository _reviews;
   final AssignmentService _assignmentService;
 
   /// Satır eylemleri; İşlerim bir eylemden sonra bütün listeyi tazeler, çünkü

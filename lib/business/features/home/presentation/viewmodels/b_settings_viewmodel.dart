@@ -3,7 +3,7 @@ import 'package:koala/business/features/home/presentation/providers/b_company_pr
 import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
@@ -14,7 +14,7 @@ import 'package:koala/product/viewmodels/settings_viewmodel.dart';
 import 'package:provider/provider.dart';
 
 /// İşveren ayarlarının modeli; çıkışta işveren tarafının sağlayıcılarını
-/// temizler. İşveren de değerlendirme bıraktığı için `ReviewProvider` da
+/// temizler. İşveren de değerlendirme bıraktığı için `ReviewRepository` da
 /// siliniyor. [signOut] testte çıkışı ağ olmadan sürmek için.
 SettingsViewModel bSettingsViewModel(
   BuildContext context, {
@@ -35,7 +35,7 @@ SettingsViewModel bSettingsViewModel(
       context.read<BCompanyProvider>().clear,
       context.read<BJobTemplatesProvider>().clear,
       context.read<BTalentPoolProvider>().clear,
-      context.read<ReviewProvider>().clear,
+      context.read<ReviewRepository>().clear,
     ],
   );
 }

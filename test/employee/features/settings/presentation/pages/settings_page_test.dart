@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
 import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/repositories/saved_jobs_repository.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
@@ -126,6 +126,6 @@ List<SingleChildWidget> _sessionProviders(NotificationProvider notifications) {
     ChangeNotifierProvider(create: (_) => ApplyProvider()),
     ChangeNotifierProvider(create: (_) => SavedJobsRepository()),
     ChangeNotifierProvider(create: (_) => JobAlertsRepository()),
-    ChangeNotifierProvider(create: (_) => ReviewProvider()),
+    ChangeNotifierProvider(create: (_) => ReviewRepository()),
   ];
 }

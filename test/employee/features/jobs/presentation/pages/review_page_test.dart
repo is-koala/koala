@@ -5,7 +5,7 @@ import 'package:koala/employee/features/jobs/models/assignment.dart';
 import 'package:koala/employee/features/jobs/models/review.dart'
     show Review, ReviewSide, ReviewSubject;
 import 'package:koala/employee/features/jobs/presentation/pages/review_page.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/review_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
@@ -46,11 +46,11 @@ Future<FakeApi> pumpReview(
     tester,
     ChangeNotifierProvider(
       create: (_) =>
-          ReviewProvider(service: ReviewService.withClient(api.client)),
+          ReviewRepository(service: ReviewService.withClient(api.client)),
       child: ViewModelHost(
         create: (context) => ReviewViewModel(
           subject: subject,
-          reviews: context.read<ReviewProvider>(),
+          reviews: context.read<ReviewRepository>(),
         ),
         builder: (context, viewModel) => ReviewPage(viewModel: viewModel),
       ),
@@ -168,7 +168,7 @@ void main() {
     expect(find.byType(ReviewPage), findsOneWidget);
     final provider = tester
         .element(find.byType(ReviewPage))
-        .read<ReviewProvider>();
+        .read<ReviewRepository>();
     // Eski sunucu (`myReview` yok): 409'un kodu oturumluk işaret.
     final assignment = Assignment.fromJson(assignmentJson(status: 'COMPLETED'));
     expect(provider.hasReviewed(assignment), isTrue);

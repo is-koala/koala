@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/employee/features/jobs/models/review.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/employee/features/jobs/models/assignment.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../../../support/fake_api.dart';
-import '../../../../../support/review_fixtures.dart';
-import '../../../../../support/work_test_support.dart';
+import '../../../../support/fake_api.dart';
+import '../../../../support/review_fixtures.dart';
+import '../../../../support/work_test_support.dart';
 
 FakeApi createdApi({String? jobAssignmentId}) => FakeApi(
   handler: (request) {
@@ -27,8 +29,8 @@ FakeApi alreadyReviewedApi() =>
 FakeApi workNotCompletedApi() =>
     FakeApi(handler: (_) => reviewWorkNotCompletedResponse());
 
-ReviewProvider providerWith(FakeApi api) =>
-    ReviewProvider(service: ReviewService.withClient(api.client));
+ReviewRepository providerWith(FakeApi api) =>
+    ReviewRepository(service: ReviewService.withClient(api.client));
 
 /// Sunucudan gelmiş bir atama; [myReview] verilirse sunucu "değerlendirdin"
 /// diyor.
@@ -52,7 +54,7 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  group('ReviewProvider sunucu durumu', () {
+  group('ReviewRepository sunucu durumu', () {
     // Kaynak sunucu: `myReview` doluysa değerlendirilmiş, içerik oradan.
     test('myReview dolu atama değerlendirilmiş, içerik sunucudan', () {
       final provider = providerWith(createdApi());
@@ -84,7 +86,7 @@ void main() {
     });
   });
 
-  group('ReviewProvider.submitReview', () {
+  group('ReviewRepository.submitReview', () {
     test(
       'başarılı gönderim atamayı oturumluk işaretler, içerik yanıttan',
       () async {
@@ -96,8 +98,7 @@ void main() {
           comment: 'Dakik ve titiz.',
         );
 
-        expect(sent, isTrue);
-        expect(provider.errorMessage, isNull);
+        expect(sent, isA<Ok<Review>>());
         // Liste henüz tazelenmedi (`myReview` yok); provider boşluğu kapatıyor.
         final stale = assignmentWith();
         expect(provider.hasReviewed(stale), isTrue);
@@ -143,8 +144,10 @@ void main() {
         rating: 5,
       );
 
-      expect(sent, isFalse);
-      expect(provider.errorMessage, 'Bu iş için zaten değerlendirme yaptınız.');
+      expect(
+        sent.errorOrNull?.message,
+        'Bu iş için zaten değerlendirme yaptınız.',
+      );
       expect(provider.hasReviewed(assignmentWith()), isTrue);
       expect(provider.ownReviewFor(assignmentWith()), isNull);
     });
@@ -157,10 +160,10 @@ void main() {
         rating: 5,
       );
 
-      expect(sent, isFalse);
+      expect(sent, isA<Failure<Review>>());
       expect(provider.hasReviewed(assignmentWith()), isFalse);
       expect(
-        provider.errorMessage,
+        sent.errorOrNull?.message,
         'İş tamamlanmadan değerlendirme yapılamaz.',
       );
     });
@@ -219,11 +222,10 @@ void main() {
 
       expect(provider.hasReviewed(assignmentWith()), isFalse);
       expect(provider.ownReviewFor(assignmentWith()), isNull);
-      expect(provider.errorMessage, isNull);
     });
   });
 
-  group('ReviewProvider.purgeLegacyCache', () {
+  group('ReviewRepository.purgeLegacyCache', () {
     // Önceki sürümlerin kimliksiz ve kullanıcı anahtarlı kayıtları bir kez
     // siliniyor; başka anahtarlara dokunulmuyor.
     test('eski önbellek anahtarlarını siler, diğerlerine dokunmaz', () async {
@@ -235,14 +237,14 @@ void main() {
         'seen_onboarding': true,
       });
 
-      await ReviewProvider.purgeLegacyCache();
+      await ReviewRepository.purgeLegacyCache();
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getKeys(), {'seen_onboarding'});
     });
 
     test('silinecek bir şey yoksa sessizce biter', () async {
-      await ReviewProvider.purgeLegacyCache();
+      await ReviewRepository.purgeLegacyCache();
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getKeys(), isEmpty);

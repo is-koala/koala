@@ -7,7 +7,7 @@ import 'package:koala/business/features/home/presentation/providers/b_job_templa
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
 import 'package:koala/employee/features/jobs/models/assignment.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
@@ -37,7 +37,7 @@ void main() {
       // İşveren de değerlendirme bırakıyor (#185): çıkışta oturum belleği
       // de silinmeli, yoksa aynı cihazdaki sonraki hesap öncekinin "az önce
       // gönderdim" kaydını görürdü.
-      final reviews = ReviewProvider(
+      final reviews = ReviewRepository(
         service: ReviewService.withClient(reviewApi().client),
       );
       await tester.runAsync(

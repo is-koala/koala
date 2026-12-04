@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/core/widgets/employer_type_badge.dart';
 import 'package:koala/employee/core/widgets/job_location_card.dart';
@@ -17,7 +18,7 @@ import 'package:koala/employee/features/jobs/models/review.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/work_detail_page.dart';
 import 'package:koala/employee/features/jobs/presentation/widgets/work_transport_card.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/work_detail_viewmodel.dart';
@@ -225,7 +226,7 @@ Future<Harness> pumpDetail(
             create: (context) => WorkDetailViewModel(
               job: job,
               applications: context.read<ApplyProvider>(),
-              reviews: context.read<ReviewProvider>(),
+              reviews: context.read<ReviewRepository>(),
               users: context.read<UserRepository>(),
               boardingQueue: context.read<BoardingQueueProvider?>(),
               timesheetQueue: context.read<TimesheetQueueProvider?>(),
@@ -310,7 +311,7 @@ Future<Harness> pumpDetail(
         ),
         ChangeNotifierProvider(
           create: (_) =>
-              ReviewProvider(service: ReviewService.withClient(api.client)),
+              ReviewRepository(service: ReviewService.withClient(api.client)),
         ),
       ],
       child: MaterialApp.router(
@@ -1683,7 +1684,7 @@ void main() {
         await tester.scrollUntilVisible(button, 200);
         expect(button, findsOneWidget);
 
-        final provider = tester.element(button).read<ReviewProvider>();
+        final provider = tester.element(button).read<ReviewRepository>();
         // Sahte HTTP gerçek olay döngüsünde; test zamanında beklense
         // tamamlanmaz.
         final sent = await tester.runAsync(
@@ -1695,7 +1696,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(sent, isTrue);
+        expect(sent, isA<Ok<Object?>>());
         expect(find.text('Değerlendirdiniz: ★5 · "Harika"'), findsOneWidget);
         expect(button, findsNothing);
         expect(badge, findsNothing);

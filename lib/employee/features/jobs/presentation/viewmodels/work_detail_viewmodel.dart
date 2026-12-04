@@ -14,7 +14,7 @@ import 'package:koala/employee/features/jobs/models/review.dart';
 import 'package:koala/employee/features/jobs/models/work_session.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/work_actions.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
@@ -59,7 +59,7 @@ class WorkDetailViewModel extends ChangeNotifier {
   }
 
   final ApplyProvider _applications;
-  final ReviewProvider _reviews;
+  final ReviewRepository _reviews;
   final UserRepository _users;
   final BoardingQueueProvider? _boardingQueue;
   final AssignmentService _assignmentService;

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
 import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/repositories/saved_jobs_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
@@ -32,7 +32,7 @@ SettingsViewModel employeeSettingsViewModel(
       context.read<ApplyProvider>().clear,
       context.read<SavedJobsRepository>().clear,
       context.read<JobAlertsRepository>().clear,
-      context.read<ReviewProvider>().clear,
+      context.read<ReviewRepository>().clear,
     ],
   );
 }

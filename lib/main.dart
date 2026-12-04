@@ -13,7 +13,7 @@ import 'package:koala/employee/features/jobs/presentation/providers/boarding_que
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
 import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
@@ -54,8 +54,8 @@ void main() {
         // önbelleğini temizler (#189).
         ChangeNotifierProvider(
           create: (_) {
-            unawaited(ReviewProvider.purgeLegacyCache());
-            return ReviewProvider();
+            unawaited(ReviewRepository.purgeLegacyCache());
+            return ReviewRepository();
           },
         ),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),

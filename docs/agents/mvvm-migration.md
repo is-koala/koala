@@ -95,6 +95,7 @@ Durum: `bitti` · `sırada` · `gerekmez`
 
 | Sağlayıcı | Durum | Not |
 | --- | --- | --- |
+| `ReviewProvider` | bitti | `ReviewRepository` (`jobs/repositories/`); `submitReview` `Result` döndürür, gönderme göstergesi `ReviewViewModel`'de |
 | `JobSearchProvider` | bitti | gerekmez: tek ekranın durumu; `JobSearch` (`home/presentation/viewmodels/`) `ListExploreViewModel`'in, global değil |
 | `JobAlertsProvider` | bitti | `JobAlertsRepository` (`jobs/repositories/`); kaydet/sil `Result` döndürür, hata metni sonuçta |
 | `UserProvider` | bitti | `UserRepository` (`profile/repositories/`); bayrak yok, her çağrı `Result`, `ensure()` eldekini verir |

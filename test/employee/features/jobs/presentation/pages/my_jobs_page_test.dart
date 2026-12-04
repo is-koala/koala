@@ -7,7 +7,7 @@ import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/jobs/models/my_job.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/my_jobs_page.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/viewmodels/my_jobs_viewmodel.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
@@ -89,7 +89,7 @@ Future<Harness> pumpPage(
           child: ViewModelHost(
             create: (context) => MyJobsViewModel(
               applications: context.read<ApplyProvider>(),
-              reviews: context.read<ReviewProvider>(),
+              reviews: context.read<ReviewRepository>(),
               users: context.read<UserRepository>(),
               timesheetQueue: context.read<TimesheetQueueProvider>(),
               assignmentService: AssignmentService.withClient(
@@ -117,7 +117,7 @@ Future<Harness> pumpPage(
           ),
         ),
         ChangeNotifierProvider(
-          create: (_) => ReviewProvider(
+          create: (_) => ReviewRepository(
             service: ReviewService.withClient(assignmentApi.client),
           ),
         ),

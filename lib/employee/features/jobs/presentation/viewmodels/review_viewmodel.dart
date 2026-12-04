@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/employee/features/jobs/models/review.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 
-/// Tamamlanmış işi değerlendirme. Gönderilen değerlendirme [ReviewProvider]'a
+/// Tamamlanmış işi değerlendirme. Gönderilen değerlendirme [ReviewRepository]'a
 /// yazılır; İşlerim satırı "Değerlendirdiniz"i oradan okuyor.
 class ReviewViewModel extends ChangeNotifier {
   ReviewViewModel({required this.subject, required this._reviews});
 
   final ReviewSubject subject;
-  final ReviewProvider _reviews;
+  final ReviewRepository _reviews;
 
   static const int maxRating = 5;
 
@@ -36,7 +36,7 @@ class ReviewViewModel extends ChangeNotifier {
 
     _set(() => _isSubmitting = true);
     final trimmed = comment.trim();
-    final sent = await _reviews.submitReview(
+    final result = await _reviews.submitReview(
       assignmentId: assignmentId,
       rating: _rating,
       comment: trimmed.isEmpty ? null : trimmed,
@@ -45,8 +45,7 @@ class ReviewViewModel extends ChangeNotifier {
     _set(() => _isSubmitting = false);
 
     // `409` "zaten değerlendirilmiş" de buraya; sunucunun mesajı yeterli.
-    if (!sent) return _reviews.errorMessage ?? 'Değerlendirme gönderilemedi';
-    return null;
+    return result.errorOrNull?.message;
   }
 
   void _set(VoidCallback change) {
