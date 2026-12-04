@@ -5,6 +5,7 @@ import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/home/models/job_detail.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/product/network/api_exception.dart';
+import 'package:koala/product/utils/result.dart';
 
 /// İşverenin ilanları ve başvuruları.
 ///
@@ -15,8 +16,10 @@ import 'package:koala/product/network/api_exception.dart';
 /// açtığı ilk sayfayı getiriyor, sunucu ise şirket ilanının başvurularını her
 /// yetkiliye açıyor. İlan detayı bunları [adoptJob] ile benimsiyor; benimsenen
 /// ilan liste ve sayaçlarda görünmez.
-class BJobsProvider extends ChangeNotifier {
-  BJobsProvider({EmployerJobService? service})
+///
+/// Yükleniyor/hata durumu ekranındır; ilan başına başvuran durumu [BJobPost]'ta.
+class BJobsRepository extends ChangeNotifier {
+  BJobsRepository({EmployerJobService? service})
     : _service = service ?? EmployerJobService();
 
   final EmployerJobService _service;
@@ -26,9 +29,8 @@ class BJobsProvider extends ChangeNotifier {
   /// Benimsenen ilanlar; ayrı, çünkü [load] listeyi baştan kurup bunları
   /// düşürürdü.
   final Map<String, BJobPost> _adoptedPosts = {};
-  bool _isLoading = false;
   bool _hasLoaded = false;
-  String? _errorMessage;
+  Future<Result<void>>? _loading;
   int _nextLoadRequestId = 0;
   int? _latestLoadRequestId;
 
@@ -43,67 +45,65 @@ class BJobsProvider extends ChangeNotifier {
   List<BJobPost> get pastPosts =>
       _jobPosts.where((post) => !post.isActive).toList();
 
-  bool get isLoading => _isLoading;
-
-  /// Hata da olsa `true`; tekrar denemek çağıranın kararı.
+  /// Liste sunucudan en az bir kez alındı.
   bool get hasLoaded => _hasLoaded;
-
-  String? get errorMessage => _errorMessage;
-
-  /// Boş liste arıza değil.
-  bool get isEmpty => _hasLoaded && _jobPosts.isEmpty && _errorMessage == null;
 
   /// Aktif ilanlara gelen toplam; yanıtlanmışlar dâhil.
   int get totalApplicantCount =>
       activePosts.fold<int>(0, (sum, post) => sum + post.job.applicationCount);
 
   /// İlan listesini çeker; daha önce çekildiyse [force] olmadan ağa çıkmaz.
-  Future<void> load({bool force = false}) async {
-    if (_isLoading && !force) return;
-    if (_hasLoaded && !force && _errorMessage == null) return;
+  /// [force] süren yüklemeyi beklemez, yenisini atar; en son atılanın yanıtı
+  /// yazılır.
+  Future<Result<void>> load({bool force = false}) {
+    if (_hasLoaded && !force) return Future.value(const Result.ok(null));
+    final pending = _loading;
+    if (pending != null && !force) return pending;
 
+    late final Future<Result<void>> loading;
+    loading = _fetch().whenComplete(() {
+      if (identical(_loading, loading)) _loading = null;
+    });
+    return _loading = loading;
+  }
+
+  Future<Result<void>> _fetch() async {
     final generation = _generation;
     final requestId = ++_nextLoadRequestId;
     _latestLoadRequestId = requestId;
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
 
-    try {
-      final page = await _service.fetchMyJobs();
-      if (generation != _generation || _latestLoadRequestId != requestId) {
-        return;
-      }
+    final result = await Result.guard(_service.fetchMyJobs);
+    if (generation != _generation) {
+      return const Result.failure(ApiException.sessionChanged);
+    }
+    // Daha yeni bir yükleme atıldı; listeyi o yazar.
+    if (_latestLoadRequestId != requestId) return const Result.ok(null);
 
-      // Başvuran isteği listeden sonra bitmiş olabilir; yanıt anındaki durum
-      // birleştirilir.
-      final currentPosts = {
-        ..._adoptedPosts,
-        for (final post in _jobPosts) post.job.id: post,
-      };
-      _jobPosts = [
-        for (final job in page.jobs)
-          currentPosts[job.id]?.withJob(job) ?? BJobPost(job: job),
-      ];
-      // Liste ilanı kendisi getiriyorsa benimsenmiş kopya ikinci kayıt
-      // kalmasın.
-      final listedJobIds = {for (final post in _jobPosts) post.job.id};
-      _adoptedPosts.removeWhere((jobId, _) => listedJobIds.contains(jobId));
-      final retainedJobIds = {...listedJobIds, ..._adoptedPosts.keys};
-      _pendingApplicantRequests.removeWhere(
-        (jobId, _) => !retainedJobIds.contains(jobId),
-      );
-    } on ApiException catch (error) {
-      if (generation != _generation || _latestLoadRequestId != requestId) {
-        return;
-      }
-      _errorMessage = error.message;
-    } finally {
-      if (generation == _generation && _latestLoadRequestId == requestId) {
-        _isLoading = false;
+    switch (result) {
+      case Ok(value: final page):
+        // Başvuran isteği listeden sonra bitmiş olabilir; yanıt anındaki durum
+        // birleştirilir.
+        final currentPosts = {
+          ..._adoptedPosts,
+          for (final post in _jobPosts) post.job.id: post,
+        };
+        _jobPosts = [
+          for (final job in page.jobs)
+            currentPosts[job.id]?.withJob(job) ?? BJobPost(job: job),
+        ];
+        // Liste ilanı kendisi getiriyorsa benimsenmiş kopya ikinci kayıt
+        // kalmasın.
+        final listedJobIds = {for (final post in _jobPosts) post.job.id};
+        _adoptedPosts.removeWhere((jobId, _) => listedJobIds.contains(jobId));
+        final retainedJobIds = {...listedJobIds, ..._adoptedPosts.keys};
+        _pendingApplicantRequests.removeWhere(
+          (jobId, _) => !retainedJobIds.contains(jobId),
+        );
         _hasLoaded = true;
         notifyListeners();
-      }
+        return const Result.ok(null);
+      case Failure(:final error):
+        return Result.failure(error);
     }
   }
 
@@ -186,83 +186,66 @@ class BJobsProvider extends ChangeNotifier {
 
   /// Başarıda açılan ilan döner; ulaşım planı ilanın kimliğiyle ayrı yazılıyor
   /// (#197).
-  Future<JobDetail?> createJobPost(
+  Future<Result<JobDetail>> createJobPost(
     CreateJobRequest request, {
     String? companyId,
-  }) async {
-    JobDetail? created;
-    final ok = await _mutate(() async {
-      created = await _service.createJob(request, companyId: companyId);
-    });
-    return ok ? created : null;
+  }) {
+    return _mutate(() => _service.createJob(request, companyId: companyId));
   }
 
-  Future<bool> closePost(String jobId) {
+  Future<Result<void>> closePost(String jobId) {
     return _mutate(() => _service.closeJob(jobId));
   }
 
-  /// Devam eden atama varsa sunucu reddeder; mesaj [errorMessage]'da.
-  Future<bool> cancelPost(String jobId) {
+  /// Devam eden atama varsa sunucu reddeder; mesaj sonuçta.
+  Future<Result<void>> cancelPost(String jobId) {
     return _mutate(() => _service.cancelJob(jobId));
   }
 
-  Future<bool> _mutate(Future<void> Function() call) async {
+  /// Başarıdan sonra liste yenilenir; yenileme düşerse değişiklik yine
+  /// yapılmıştır, sonuç başarılı kalır.
+  Future<Result<T>> _mutate<T>(
+    Future<T> Function() call, {
+    String? refreshApplicantsOf,
+  }) async {
     final generation = _generation;
-    _errorMessage = null;
-
-    try {
-      await call();
-      if (generation != _generation) return false;
-      await load(force: true);
-      return generation == _generation;
-    } on ApiException catch (error) {
-      if (generation == _generation) {
-        _errorMessage = error.message;
-        notifyListeners();
-      }
-      return false;
+    final result = await Result.guard(call);
+    if (generation != _generation) {
+      return const Result.failure(ApiException.sessionChanged);
     }
+    if (result is Failure) return result;
+    await load(force: true);
+    if (refreshApplicantsOf != null && generation == _generation) {
+      await ensureApplicants(refreshApplicantsOf, force: true);
+    }
+    if (generation != _generation) {
+      return const Result.failure(ApiException.sessionChanged);
+    }
+    return result;
   }
 
   /// Kabul bir atama açar ve çalışanın onayını bekler; ilan kapanmaz. [jobId]
   /// yalnız başvuranları tazelemek için.
-  Future<bool> approveApplicant({
+  Future<Result<void>> approveApplicant({
     required String jobId,
     required String applicationId,
   }) {
-    return _respond(jobId, () => _service.acceptApplication(applicationId));
+    return _mutate(
+      () => _service.acceptApplication(applicationId),
+      refreshApplicantsOf: jobId,
+    );
   }
 
   /// [reason] çalışanın gördüğü gerekçe.
-  Future<bool> rejectApplicant({
+  Future<Result<void>> rejectApplicant({
     required String jobId,
     required String applicationId,
     String? reason,
   }) {
-    return _respond(
-      jobId,
+    return _mutate(
       () => _service.rejectApplication(applicationId, reason: reason),
+      refreshApplicantsOf: jobId,
     );
-  }
-
-  Future<bool> _respond(String jobId, Future<void> Function() call) async {
-    final generation = _generation;
-    _errorMessage = null;
-
-    try {
-      await call();
-      if (generation != _generation) return false;
-      await load(force: true);
-      if (generation != _generation) return false;
-      await ensureApplicants(jobId, force: true);
-      return generation == _generation;
-    } on ApiException catch (error) {
-      if (generation == _generation) {
-        _errorMessage = error.message;
-        notifyListeners();
-      }
-      return false;
-    }
   }
 
   /// Listedeki kayıt benimsenmiş kopyadan önce gelir.
@@ -278,9 +261,8 @@ class BJobsProvider extends ChangeNotifier {
     _jobPosts = const [];
     _adoptedPosts.clear();
     _latestLoadRequestId = null;
-    _isLoading = false;
+    _loading = null;
     _pendingApplicantRequests.clear();
-    _errorMessage = null;
     _hasLoaded = false;
     notifyListeners();
   }

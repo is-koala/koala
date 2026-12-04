@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_create_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_selection_field.dart';
 import 'package:koala/business/features/home/services/b_payment_service.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
@@ -260,7 +260,7 @@ Future<Harness> _pumpCreate(
           ),
         ),
         ChangeNotifierProvider(
-          create: (_) => BJobsProvider(
+          create: (_) => BJobsRepository(
             service: EmployerJobService.withClient(jobsApi.client),
           ),
         ),

@@ -2,13 +2,14 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/product/utils/result.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/employee/features/home/models/job_detail.dart';
 import 'package:koala/employee/features/jobs/models/job_application.dart';
 
-import '../../../../../support/fake_api.dart';
-import '../../services/employer_job_service_test.dart' show buildRequest;
+import '../../../../support/fake_api.dart';
+import '../services/employer_job_service_test.dart' show buildRequest;
 
 /// `PageDto<JobSummaryDto>` biçiminde tek ilan.
 Map<String, dynamic> jobJson(
@@ -97,8 +98,8 @@ JobDetail detailOf(
   'company': ?(companyId == null ? null : {'id': companyId, 'name': 'Acme'}),
 });
 
-BJobsProvider providerFor(FakeApi api) =>
-    BJobsProvider(service: EmployerJobService.withClient(api.client));
+BJobsRepository providerFor(FakeApi api) =>
+    BJobsRepository(service: EmployerJobService.withClient(api.client));
 
 void main() {
   group('load', () {
@@ -255,8 +256,6 @@ void main() {
 
         await provider.load();
         await provider.ensureApplicants('a');
-
-        expect(provider.errorMessage, isNull);
         expect(provider.applicantErrorFor('a'), 'Başvurular alınamadı');
         expect(provider.getPostByJobId('a')!.applicantsLoaded, isFalse);
         expect(provider.getPostByJobId('a')!.applicants, isEmpty);
@@ -362,10 +361,10 @@ void main() {
     test('boş liste hata değil', () async {
       final provider = providerFor(buildApi(jobs: const []));
 
-      await provider.load();
+      final result = await provider.load();
 
-      expect(provider.isEmpty, isTrue);
-      expect(provider.errorMessage, isNull);
+      expect(provider.allPosts, isEmpty);
+      expect(result, isA<Ok<void>>());
     });
 
     test('başvuru ucundaki 200 boş liste gerçek boş başarıdır', () async {
@@ -575,11 +574,11 @@ void main() {
       );
       final provider = providerFor(api);
 
-      await provider.load();
+      final result = await provider.load();
 
-      expect(provider.errorMessage, 'Sunucu hatası');
+      expect(result.errorOrNull?.message, 'Sunucu hatası');
       expect(provider.allPosts, isEmpty);
-      expect(provider.isEmpty, isFalse);
+      expect(provider.hasLoaded, isFalse);
     });
   });
 
@@ -592,7 +591,7 @@ void main() {
 
       final created = await provider.createJobPost(buildRequest());
 
-      expect(created, isNotNull);
+      expect(created.valueOrNull, isNotNull);
       final paths = api.requests.skip(before).map((r) => r.path);
       expect(paths, contains('/users/me/jobs'));
     });
@@ -603,7 +602,7 @@ void main() {
 
       final closed = await provider.closePost('a');
 
-      expect(closed, isTrue);
+      expect(closed, isA<Ok<void>>());
       expect(api.requests.map((r) => r.path), contains('/jobs/a/close'));
     });
 
@@ -616,7 +615,7 @@ void main() {
         applicationId: 'app_1',
       );
 
-      expect(approved, isTrue);
+      expect(approved, isA<Ok<void>>());
       final paths = api.requests.map((r) => r.path).toList();
       expect(paths, contains('/job-applications/app_1/respond'));
       // Liste yenileniyor ve o ilanın başvuranları yeniden çekiliyor;
@@ -673,7 +672,7 @@ void main() {
         );
 
         final post = provider.getPostByJobId('a')!;
-        expect(approved, isTrue);
+        expect(approved, isA<Ok<void>>());
         expect(post.applicantsLoaded, isTrue);
         expect(post.applicants.single.id, 'app_1');
         expect(provider.applicantErrorFor('a'), 'Başvurular yenilenemedi');
@@ -828,9 +827,8 @@ void main() {
         const FakeApiResponse(statusCode: 200, body: {'success': true}),
       );
 
-      expect(await accountAResult, isFalse);
+      expect(await accountAResult, isA<Failure<void>>());
       expect(provider.allPosts.map((post) => post.job.id), ['hesap_b']);
-      expect(provider.errorMessage, isNull);
       expect(api.requests, hasLength(2));
     });
 
@@ -864,8 +862,7 @@ void main() {
           applicationId: 'app_1',
         );
 
-        expect(approved, isFalse);
-        expect(provider.errorMessage, 'Bu başvuru zaten cevaplanmış');
+        expect(approved.errorOrNull?.message, 'Bu başvuru zaten cevaplanmış');
       },
     );
   });
@@ -914,9 +911,7 @@ void main() {
     await accountALoad;
 
     expect(provider.allPosts, isEmpty);
-    expect(provider.isLoading, isTrue);
     expect(provider.hasLoaded, isFalse);
-    expect(provider.errorMessage, isNull);
 
     accountBResponse.complete(
       FakeApiResponse(
@@ -932,9 +927,7 @@ void main() {
     await accountBLoad;
 
     expect(provider.allPosts.map((post) => post.job.id), ['hesap_b']);
-    expect(provider.isLoading, isFalse);
     expect(provider.hasLoaded, isTrue);
-    expect(provider.errorMessage, isNull);
   });
   group('listeden bağımsız ilan', () {
     // Liste yalnız kullanıcının açtığı ilanları getiriyor; başka yetkilinin
@@ -978,7 +971,6 @@ void main() {
       expect(provider.activePosts.map((p) => p.job.id), ['benim']);
       expect(provider.pastPosts, isEmpty);
       expect(provider.totalApplicantCount, 2);
-      expect(provider.isEmpty, isFalse);
     });
 
     test('liste yenilenince benimsenen ilan ve başvuranları düşmez', () async {
@@ -1049,7 +1041,7 @@ void main() {
         applicationId: 'app_1',
       );
 
-      expect(approved, isTrue);
+      expect(approved, isA<Ok<void>>());
       final paths = api.requests.map((r) => r.path).toList();
       expect(paths, contains('/job-applications/app_1/respond'));
       expect(applicantCalls, 2, reason: 'Kabulden sonra başvuranlar tazelenir');
@@ -1076,7 +1068,7 @@ void main() {
         reason: 'Uygun değil',
       );
 
-      expect(rejected, isTrue);
+      expect(rejected, isA<Ok<void>>());
       expect(provider.getPostByJobId('sirket')!.applicantsLoaded, isTrue);
     });
 

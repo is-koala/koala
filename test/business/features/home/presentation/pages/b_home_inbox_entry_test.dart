@@ -4,7 +4,7 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_home_view
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_home_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
@@ -44,7 +44,7 @@ Future<void> _pumpHome(WidgetTester tester, Brightness brightness) async {
             body: {'success': true, 'data': <Object>[]},
           ),
   );
-  final jobsProvider = BJobsProvider(
+  final jobsProvider = BJobsRepository(
     service: EmployerJobService.withClient(jobsApi.client),
   );
   await tester.runAsync(jobsProvider.load);
@@ -63,7 +63,7 @@ Future<void> _pumpHome(WidgetTester tester, Brightness brightness) async {
         builder: (context, state) => ViewModelHost(
           create: (context) => BHomeViewModel(
             users: context.read<UserRepository>(),
-            jobs: context.read<BJobsProvider>(),
+            jobs: context.read<BJobsRepository>(),
           ),
           builder: (context, viewModel) => BHomePage(viewModel: viewModel),
         ),

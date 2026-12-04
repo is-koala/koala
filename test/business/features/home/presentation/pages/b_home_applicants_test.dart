@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/business/features/home/presentation/viewmodels/b_home_viewmodel.dart';
 import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/presentation/pages/b_home_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
@@ -67,7 +67,7 @@ void main() {
             );
           },
         );
-        final jobsProvider = BJobsProvider(
+        final jobsProvider = BJobsRepository(
           service: EmployerJobService.withClient(jobsApi.client),
         );
         await tester.runAsync(jobsProvider.load);
@@ -97,7 +97,7 @@ void main() {
             child: ViewModelHost(
               create: (context) => BHomeViewModel(
                 users: context.read<UserRepository>(),
-                jobs: context.read<BJobsProvider>(),
+                jobs: context.read<BJobsRepository>(),
               ),
               builder: (context, viewModel) => BHomePage(viewModel: viewModel),
             ),

@@ -6,7 +6,7 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_payment_r
 import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
 import 'package:koala/product/features/transport/presentation/viewmodels/boarding_link_viewmodel.dart';
 import 'package:koala/business/features/home/repositories/b_company_repository.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/creating_password_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/viewmodels/register_viewmodel.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
@@ -636,7 +636,7 @@ class RouterManager {
               child: ViewModelHost(
                 create: (context) => BHomeViewModel(
                   users: context.read<UserRepository>(),
-                  jobs: context.read<BJobsProvider>(),
+                  jobs: context.read<BJobsRepository>(),
                 ),
                 builder: (context, viewModel) =>
                     BHomePage(viewModel: viewModel),
@@ -657,7 +657,7 @@ class RouterManager {
               child: ViewModelHost(
                 create: (context) => BPostsViewModel(
                   users: context.read<UserRepository>(),
-                  jobs: context.read<BJobsProvider>(),
+                  jobs: context.read<BJobsRepository>(),
                 ),
                 builder: (context, viewModel) =>
                     BPostsPage(viewModel: viewModel),
@@ -839,7 +839,7 @@ class RouterManager {
           ViewModelHost(
             create: (context) => BApplicationsViewModel(
               users: context.read<UserRepository>(),
-              jobs: context.read<BJobsProvider>(),
+              jobs: context.read<BJobsRepository>(),
             ),
             builder: (context, viewModel) =>
                 BApplicationsPage(viewModel: viewModel),

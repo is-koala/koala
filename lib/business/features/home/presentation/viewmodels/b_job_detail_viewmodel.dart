@@ -10,7 +10,7 @@ import 'package:koala/business/features/home/models/worker_identity.dart';
 import 'package:koala/business/features/home/models/worker_identity_error_codes.dart';
 import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/business/features/home/services/b_payment_browser.dart';
 import 'package:koala/business/features/home/services/b_payment_service.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
@@ -47,7 +47,7 @@ BJobDetailViewModel bJobDetailViewModel(
 }) {
   return BJobDetailViewModel(
     jobId: jobId,
-    jobs: context.read<BJobsProvider>(),
+    jobs: context.read<BJobsRepository>(),
     companies: context.read<BCompanyRepository>(),
     users: context.read<UserRepository>(),
     templates: context.read<BJobTemplatesRepository>(),
@@ -56,7 +56,7 @@ BJobDetailViewModel bJobDetailViewModel(
 }
 
 /// İşverenin ilan detayı: ilan `GET /jobs/{id}`'den, başvurular
-/// [BJobsProvider]'dan; seçili atama, mesai, uyuşmazlık, ödeme denemeleri,
+/// [BJobsRepository]'dan; seçili atama, mesai, uyuşmazlık, ödeme denemeleri,
 /// ulaşım planı ve sigorta için açılan kimlik burada.
 ///
 /// Diyaloglar, gezinme ve toast'lar ekranda; ekran her diyalogdan sonra
@@ -93,7 +93,7 @@ class BJobDetailViewModel extends ChangeNotifier with WidgetsBindingObserver {
 
   final String jobId;
 
-  final BJobsProvider _jobs;
+  final BJobsRepository _jobs;
   final BCompanyRepository _companies;
   final UserRepository _users;
   final BJobTemplatesRepository _templates;
@@ -118,11 +118,14 @@ class BJobDetailViewModel extends ChangeNotifier with WidgetsBindingObserver {
 
   BJobPost? get post => _jobs.getPostByJobId(jobId);
 
-  String? get jobsError => _jobs.errorMessage;
+  String? get jobsError => _jobsError;
+  String? _jobsError;
 
-  bool get jobsLoading => _jobs.isLoading;
+  bool get jobsLoading => _jobsLoading;
+  bool _jobsLoading = false;
 
-  bool get jobsHaveLoaded => _jobs.hasLoaded;
+  /// Hata da olsa `true`; panel hatayı gösterir.
+  bool get jobsHaveLoaded => _jobs.hasLoaded || _jobsError != null;
 
   List<GalleryImage> get companyImages =>
       _companies.company?.images ?? const [];
@@ -322,7 +325,7 @@ class BJobDetailViewModel extends ChangeNotifier with WidgetsBindingObserver {
   /// başvuranlar ve atama ondan sonra.
   Future<void> start() async {
     final user = _users.user;
-    await _jobs.load();
+    await _loadJobs();
     if (_disposed) return;
     if (user != null) await _companies.loadFor(user);
     if (_disposed) return;
@@ -410,17 +413,29 @@ class BJobDetailViewModel extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// İlan listede olmayabilir (başka yetkilinin şirket ilanı ya da eski ilan);
-  /// sunucu başvuruları yine açıyor. [BJobsProvider.adoptJob] ile benimsenir.
+  /// sunucu başvuruları yine açıyor. [BJobsRepository.adoptJob] ile benimsenir.
   Future<void> _adoptIfOutsideList(JobDetail detail) async {
     if (_jobs.adoptJob(detail, viewerId: _users.user?.id)) {
       await _jobs.ensureApplicants(detail.id);
     }
   }
 
+  Future<void> _loadJobs({bool force = false}) async {
+    _set(() {
+      _jobsLoading = true;
+      _jobsError = null;
+    });
+    final result = await _jobs.load(force: force);
+    _set(() {
+      _jobsLoading = false;
+      _jobsError = result.errorOrNull?.message;
+    });
+  }
+
   /// Önce ilan özetini, sonra başvuranları yeniler.
   Future<void> retryApplicants() async {
     if (_jobs.getPostByJobId(jobId) == null) {
-      await _jobs.load(force: true);
+      await _loadJobs(force: true);
       if (_disposed || _jobs.getPostByJobId(jobId) == null) return;
     }
     await _jobs.ensureApplicants(jobId, force: true);
@@ -877,7 +892,7 @@ class BJobDetailViewModel extends ChangeNotifier with WidgetsBindingObserver {
     if (_respondingApplicationId != null) return null;
     _set(() => _respondingApplicationId = applicant.id);
 
-    final succeeded = approve
+    final result = approve
         ? await _jobs.approveApplicant(
             jobId: jobId,
             applicationId: applicant.id,
@@ -889,11 +904,8 @@ class BJobDetailViewModel extends ChangeNotifier with WidgetsBindingObserver {
           );
 
     _set(() => _respondingApplicationId = null);
-    if (!succeeded) {
-      return (
-        succeeded: false,
-        message: _jobs.errorMessage ?? 'İşlem tamamlanamadı',
-      );
+    if (result case Failure(:final error)) {
+      return (succeeded: false, message: error.message);
     }
     await loadDetail();
     return (

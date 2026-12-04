@@ -5,7 +5,7 @@ import 'package:koala/business/features/home/models/b_pricing_breakdown.dart';
 import 'package:koala/business/features/home/models/create_job_request.dart';
 import 'package:koala/business/features/home/models/job_template.dart';
 import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/business/features/home/services/b_payment_service.dart';
 import 'package:koala/business/features/transport/models/transport_plan_draft.dart';
 import 'package:koala/employee/features/home/models/job.dart';
@@ -56,7 +56,7 @@ BCreateViewModel bCreateViewModel(
   return BCreateViewModel(
     users: context.read<UserRepository>(),
     categories: context.read<JobCategoryRepository>(),
-    jobs: context.read<BJobsProvider>(),
+    jobs: context.read<BJobsRepository>(),
     templates: context.read<BJobTemplatesRepository>(),
     paymentService: paymentService,
     transportService: transportService,
@@ -96,7 +96,7 @@ class BCreateViewModel extends ChangeNotifier {
 
   final UserRepository _users;
   final JobCategoryRepository _categories;
-  final BJobsProvider _jobs;
+  final BJobsRepository _jobs;
   final BJobTemplatesRepository _templates;
   final BPaymentService _paymentService;
   final TransportService _transportService;
@@ -391,14 +391,15 @@ class BCreateViewModel extends ChangeNotifier {
     }
 
     _set(() => _isSubmitting = true);
-    final created = await _jobs.createJobPost(
+    final result = await _jobs.createJobPost(
       request,
       companyId: _users.user?.activeCompany?.companyId,
     );
+    final created = result.valueOrNull;
     if (created == null) {
       _set(() => _isSubmitting = false);
       return (
-        error: _jobs.errorMessage ?? 'İlan oluşturulamadı',
+        error: result.errorOrNull?.message ?? 'İlan oluşturulamadı',
         jobId: null,
         transportError: null,
       );

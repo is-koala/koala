@@ -8,7 +8,7 @@ import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/models/job_applicant.dart';
 import 'package:koala/business/features/home/presentation/pages/b_applications_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/business/features/home/services/received_application_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
@@ -103,7 +103,7 @@ Future<_Harness> _pump(
       },
     ),
   );
-  final jobsProvider = BJobsProvider(
+  final jobsProvider = BJobsRepository(
     service: EmployerJobService.withClient(jobsApi.client),
   );
   await tester.runAsync(jobsProvider.load);
@@ -116,7 +116,7 @@ Future<_Harness> _pump(
         builder: (context, state) => ViewModelHost(
           create: (context) => BApplicationsViewModel(
             users: context.read<UserRepository>(),
-            jobs: context.read<BJobsProvider>(),
+            jobs: context.read<BJobsRepository>(),
             service: ReceivedApplicationService.withClient(api.client),
           ),
           builder: (context, viewModel) =>

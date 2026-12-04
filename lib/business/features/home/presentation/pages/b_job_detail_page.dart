@@ -9,7 +9,7 @@ import 'package:koala/business/features/home/models/b_job_post.dart';
 import 'package:koala/business/features/home/models/b_pricing_breakdown.dart';
 import 'package:koala/business/features/home/models/job_applicant.dart';
 import 'package:koala/business/features/home/models/worker_identity.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_job_gallery_section.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_talent_pool_button.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_payment_attempts_section.dart';
@@ -56,7 +56,7 @@ import 'package:koala/business/features/home/presentation/viewmodels/b_job_detai
 import 'package:url_launcher/url_launcher.dart';
 
 /// İşverenin ilan detayı ve başvurular: ilan `GET /jobs/{id}`'den, başvurular
-/// [BJobsProvider]'dan.
+/// [BJobsRepository]'dan.
 class BJobDetailPage extends StatefulWidget {
   const BJobDetailPage({
     super.key,

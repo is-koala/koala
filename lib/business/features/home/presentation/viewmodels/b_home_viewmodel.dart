@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:koala/business/features/home/models/b_job_post.dart';
 import 'package:koala/business/features/home/models/job_applicant.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 
 /// "Son Başvurular" satırı: başvuran ve başvurduğu ilan.
@@ -20,7 +20,7 @@ class BHomeViewModel extends ChangeNotifier {
   static const int previewCount = 3;
 
   final UserRepository _users;
-  final BJobsProvider _jobs;
+  final BJobsRepository _jobs;
 
   String get welcomeName {
     final user = _users.user;

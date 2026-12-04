@@ -323,7 +323,7 @@ void main() {
       expect(fresh.hiredCount, 2);
     });
 
-    // BJobsProvider.adoptJob: listede olmayan ilan, detaydan liste satırı
+    // BJobsRepository.adoptJob: listede olmayan ilan, detaydan liste satırı
     // biçimine çevriliyor.
     test('toSummary liste satırı alanlarını detaydan taşır', () {
       final detail = JobDetail.fromJson({
