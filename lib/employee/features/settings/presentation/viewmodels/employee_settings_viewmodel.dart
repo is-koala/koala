@@ -1,0 +1,38 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
+import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
+import 'package:koala/employee/features/jobs/repositories/saved_jobs_repository.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
+import 'package:koala/product/theme/theme_provider.dart';
+import 'package:koala/product/viewmodels/settings_viewmodel.dart';
+import 'package:provider/provider.dart';
+
+/// Çalışan ayarlarının modeli; çıkışta çalışan tarafının sağlayıcılarını
+/// temizler. [signOut] testte çıkışı ağ olmadan sürmek için.
+SettingsViewModel employeeSettingsViewModel(
+  BuildContext context, {
+  Future<void> Function()? signOut,
+}) {
+  return SettingsViewModel(
+    theme: context.read<ThemeProvider>(),
+    notifications: context.read<NotificationRepository>(),
+    timesheetQueue: signOut == null
+        ? context.read<TimesheetQueueProvider>()
+        : null,
+    signOut: signOut,
+    sessionResets: [
+      context.read<UserRepository>().clear,
+      context.read<IdentityReviewRepository>().clear,
+      context.read<AvailabilityRepository>().clear,
+      context.read<ApplyRepository>().clear,
+      context.read<SavedJobsRepository>().clear,
+      context.read<JobAlertsRepository>().clear,
+      context.read<ReviewRepository>().clear,
+    ],
+  );
+}

@@ -4,13 +4,15 @@ import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
 import 'package:koala/employee/features/profile/presentation/pages/profile_page.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/profile_viewmodel.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/product/services/availability_service.dart';
 import 'package:koala/product/theme/theme.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -83,14 +85,14 @@ void main() {
     );
   }
 
-  Future<IdentityReviewProvider> pumpProfile(
+  Future<IdentityReviewRepository> pumpProfile(
     WidgetTester tester,
     FakeApi api, {
-    IdentityReviewProvider? reviews,
+    IdentityReviewRepository? reviews,
   }) async {
     final reviewProvider =
         reviews ??
-        IdentityReviewProvider(
+        IdentityReviewRepository(
           service: IdentityDocumentService.withClient(api.client),
         );
     final router = GoRouter(
@@ -98,8 +100,17 @@ void main() {
       routes: [
         GoRoute(
           path: '/profile',
-          builder: (context, state) =>
-              ProfilePage(reviewService: ReviewService.withClient(api.client)),
+          builder: (context, state) => ViewModelHost(
+            create: (context) => ProfileViewModel(
+              users: context.read<UserRepository>(),
+              availability: context.read<AvailabilityRepository>(),
+              identityReview: context.read<IdentityReviewRepository>(),
+            ),
+            builder: (context, viewModel) => ProfilePage(
+              viewModel: viewModel,
+              reviewService: ReviewService.withClient(api.client),
+            ),
+          ),
         ),
         GoRoute(
           path: '/identity-verification',
@@ -112,16 +123,16 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider<UserProvider>(
+          ChangeNotifierProvider<UserRepository>(
             create: (_) =>
-                UserProvider(userService: UserService.withClient(api.client)),
+                UserRepository(userService: UserService.withClient(api.client)),
           ),
-          ChangeNotifierProvider<AvailabilityProvider>(
-            create: (_) => AvailabilityProvider(
+          ChangeNotifierProvider<AvailabilityRepository>(
+            create: (_) => AvailabilityRepository(
               service: AvailabilityService.withClient(api.client),
             ),
           ),
-          ChangeNotifierProvider<IdentityReviewProvider>.value(
+          ChangeNotifierProvider<IdentityReviewRepository>.value(
             value: reviewProvider,
           ),
         ],
@@ -138,10 +149,10 @@ void main() {
     // her açılışta provider'ı tazelediği için rozet REJECTED gösteriyor.
     var status = 'PENDING';
     final api = serverWith(() => identityReviewResponse(status: status));
-    final stale = IdentityReviewProvider(
+    final stale = IdentityReviewRepository(
       service: IdentityDocumentService.withClient(api.client),
     );
-    await tester.runAsync(() => stale.load(silent: true));
+    await tester.runAsync(() => stale.load());
     expect(stale.review?.isPending, isTrue);
 
     status = 'REJECTED';

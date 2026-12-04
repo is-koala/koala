@@ -4,21 +4,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/core/widgets/employer_type_badge.dart';
 import 'package:koala/product/widgets/messaging_gate_note.dart';
-import 'package:koala/employee/features/chat/services/chat_service.dart';
 import 'package:koala/employee/features/home/models/job_start_on.dart';
 import 'package:koala/employee/features/jobs/models/my_job.dart';
 import 'package:koala/employee/features/jobs/models/review.dart';
 import 'package:koala/employee/features/jobs/models/timesheet_event.dart';
 import 'package:koala/employee/features/jobs/models/work_session.dart';
-import 'package:koala/employee/features/jobs/services/assignment_service.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/pages/work_actions_pagemodel.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/my_jobs_viewmodel.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/work_actions.dart';
+import 'package:koala/employee/features/jobs/presentation/widgets/work_actions_view.dart';
 import 'package:koala/employee/features/jobs/presentation/widgets/timesheet_queue_status.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
-import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
@@ -28,25 +24,57 @@ import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/notification_bell.dart';
-import 'package:provider/provider.dart';
-
-part 'my_jobs_pagemodel.dart';
 
 enum _AssignmentAction { cancel, dispute }
 
 enum _ApplicationAction { withdraw }
 
 class MyJobsPage extends StatefulWidget {
-  const MyJobsPage({super.key, this.assignmentService, this.chatService});
+  const MyJobsPage({super.key, required this.viewModel});
 
-  final AssignmentService? assignmentService;
-  final ChatService? chatService;
+  final MyJobsViewModel viewModel;
 
   @override
   State<MyJobsPage> createState() => _MyJobsPageState();
 }
 
-class _MyJobsPageState extends MyJobsPagemodel {
+class _MyJobsPageState extends State<MyJobsPage>
+    with WorkActionsView<MyJobsPage> {
+  MyJobsViewModel get _viewModel => widget.viewModel;
+
+  WorkActions get _actions => _viewModel.actions;
+
+  @override
+  WorkActions get workActions => _actions;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.afterRouteTransition(_viewModel.load);
+      unawaited(startWorkActions());
+    });
+  }
+
+  @override
+  void dispose() {
+    stopWorkActions();
+    super.dispose();
+  }
+
+  /// Detayda durum değişmiş olabilir; dönüşte liste tazelenir.
+  Future<void> openDetail(MyJob job) async {
+    await context.push('/work-detail', extra: job);
+    if (mounted) await _viewModel.reload();
+  }
+
+  void navigateToCompany(MyJob job) {
+    final companyId = job.companyId;
+    if (companyId == null) return;
+    context.push('/company-detail', extra: companyId);
+  }
+
   static const double _inlineButtonHeight = 36;
 
   static const double _mutedAlpha = 0.5;
@@ -59,8 +87,15 @@ class _MyJobsPageState extends MyJobsPagemodel {
 
   @override
   Widget build(BuildContext context) {
-    final queuedEvents = context.watch<TimesheetQueueProvider>().events;
-    if (loading) {
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _page(),
+    );
+  }
+
+  Widget _page() {
+    final queuedEvents = _actions.queuedEvents;
+    if (_viewModel.loading) {
       return Scaffold(
         appBar: MyAppbar(
           title: 'İşlerim',
@@ -74,8 +109,8 @@ class _MyJobsPageState extends MyJobsPagemodel {
     }
 
     // "Hiç işim yok" ile "yüklenemedi" ayrılabilsin.
-    final error = errorMessage;
-    if (error != null && allJobs.isEmpty) {
+    final error = _viewModel.errorMessage;
+    if (error != null && _viewModel.assignments.isEmpty) {
       return Scaffold(
         appBar: MyAppbar(
           title: 'İşlerim',
@@ -86,34 +121,12 @@ class _MyJobsPageState extends MyJobsPagemodel {
       );
     }
 
-    final appliedJobs = context.watch<ApplyProvider>().appliedJobs;
-
-    final pendingJobs = jobsByStatus(
-      MyJobStatus.pending,
-      extraJobs: appliedJobs,
-    );
-    final inProgressJobs = jobsByStatus(
-      MyJobStatus.inProgress,
-      extraJobs: appliedJobs,
-    );
-    final awaitingJobs = jobsByStatus(
-      MyJobStatus.awaitingApproval,
-      extraJobs: appliedJobs,
-    );
-    final approvedJobs = jobsByStatus(
-      MyJobStatus.approved,
-      extraJobs: appliedJobs,
-    );
-    final completedJobs = jobsByStatus(
-      MyJobStatus.completed,
-      extraJobs: appliedJobs,
-    );
-    // Geçmiş: kapanmış her iş tek bölümde. Karar [MyJob.isClosed]'da; elle
-    // saymak yeni durumu derleyici uyarmadan düşürür. Atamalar önce.
-    final closedJobs = [
-      ...allJobs.where((job) => job.isClosed),
-      ...appliedJobs.where((job) => job.isClosed),
-    ];
+    final pendingJobs = _viewModel.jobsByStatus(MyJobStatus.pending);
+    final inProgressJobs = _viewModel.jobsByStatus(MyJobStatus.inProgress);
+    final awaitingJobs = _viewModel.jobsByStatus(MyJobStatus.awaitingApproval);
+    final approvedJobs = _viewModel.jobsByStatus(MyJobStatus.approved);
+    final completedJobs = _viewModel.jobsByStatus(MyJobStatus.completed);
+    final closedJobs = _viewModel.closedJobs;
 
     final isEmpty =
         pendingJobs.isEmpty &&
@@ -132,7 +145,7 @@ class _MyJobsPageState extends MyJobsPagemodel {
         ),
         body: queuedEvents.isEmpty
             ? RefreshIndicator(
-                onRefresh: reload,
+                onRefresh: _viewModel.reload,
                 child: const EmptyState(
                   icon: AppIcons.work,
                   title: 'Henüz bir işin yok',
@@ -152,7 +165,7 @@ class _MyJobsPageState extends MyJobsPagemodel {
         actions: const [NotificationBell(route: '/notifications')],
       ),
       body: RefreshIndicator(
-        onRefresh: reload,
+        onRefresh: _viewModel.reload,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           child: Padding(
@@ -217,7 +230,10 @@ class _MyJobsPageState extends MyJobsPagemodel {
               ),
             ),
             const SizedBox(height: AppSizes.spaceMedium),
-            OutlinedButton(onPressed: reload, child: const Text('Tekrar Dene')),
+            OutlinedButton(
+              onPressed: _viewModel.reload,
+              child: const Text('Tekrar Dene'),
+            ),
           ],
         ),
       ),
@@ -332,8 +348,6 @@ class _MyJobsPageState extends MyJobsPagemodel {
   }
 
   Widget _completedSection(List<MyJob> jobs) {
-    final reviewProvider = context.watch<ReviewProvider>();
-
     return _sectionCard(
       background: context.payoutSurface,
       foreground: context.textPrimary,
@@ -350,17 +364,17 @@ class _MyJobsPageState extends MyJobsPagemodel {
         foreground: context.textPrimary,
         itemBuilder: (job) => _completedTile(
           job,
-          alreadyReviewed: reviewProvider.hasReviewed(job.assignment),
+          alreadyReviewed: _viewModel.hasReviewed(job.assignment),
         ),
       ),
     );
   }
 
   Widget _pastJobsSection(List<MyJob> pastJobs) {
-    final visibleCount = showAllPastJobs
+    final visibleCount = _viewModel.showAllPastJobs
         ? pastJobs.length
-        : MyJobsPagemodel.collapsedPastJobCount;
-    final hiddenCount = pastJobs.length - MyJobsPagemodel.collapsedPastJobCount;
+        : MyJobsViewModel.collapsedPastJobCount;
+    final hiddenCount = pastJobs.length - MyJobsViewModel.collapsedPastJobCount;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -385,15 +399,15 @@ class _MyJobsPageState extends MyJobsPagemodel {
             child: Padding(
               padding: const EdgeInsets.only(top: AppSizes.spaceSmall),
               child: TextButton.icon(
-                onPressed: togglePastJobs,
+                onPressed: _viewModel.togglePastJobs,
                 icon: Icon(
-                  showAllPastJobs
+                  _viewModel.showAllPastJobs
                       ? Icons.keyboard_arrow_up
                       : Icons.keyboard_arrow_down,
                   color: context.accentColor,
                 ),
                 label: Text(
-                  showAllPastJobs
+                  _viewModel.showAllPastJobs
                       ? "Daha az göster"
                       : "Daha fazla göster ($hiddenCount daha)",
                   style: context.textTheme.bodyMedium?.copyWith(
@@ -591,12 +605,14 @@ class _MyJobsPageState extends MyJobsPagemodel {
             IconButton(
               key: ValueKey('job-chat-${job.jobId}'),
               tooltip: 'İşverenle mesajlaş',
-              onPressed: openingChatJobId != null ? null : () => openChat(job),
-              icon: openingChatJobId == job.jobId
+              onPressed: _actions.openingChatJobId != null
+                  ? null
+                  : () => openChat(job),
+              icon: _actions.openingChatJobId == job.jobId
                   ? const SizedBox.square(
                       dimension: AppSizes.iconSmall,
                       child: CircularProgressIndicator(
-                        strokeWidth: MyJobsPagemodel._spinnerStroke,
+                        strokeWidth: _spinnerStroke,
                       ),
                     )
                   : AppIcon(
@@ -660,7 +676,7 @@ class _MyJobsPageState extends MyJobsPagemodel {
     if (!canCancel && !canDispute) return null;
 
     return PopupMenuButton<_AssignmentAction>(
-      enabled: assignmentActionId == null,
+      enabled: _actions.assignmentActionId == null,
       icon: Icon(Icons.more_vert, color: foreground),
       onSelected: (action) => switch (action) {
         _AssignmentAction.cancel => cancelAssignment(job),
@@ -688,7 +704,7 @@ class _MyJobsPageState extends MyJobsPagemodel {
 
     return PopupMenuButton<_ApplicationAction>(
       // Provider tek isteği izliyor; geri çekme sürerken diğer menüler kapalı.
-      enabled: context.watch<ApplyProvider>().withdrawingId == null,
+      enabled: !_actions.withdrawing,
       icon: AppIcon(AppIcons.more, color: foreground),
       onSelected: (action) => switch (action) {
         _ApplicationAction.withdraw => withdrawApplication(job),
@@ -706,9 +722,9 @@ class _MyJobsPageState extends MyJobsPagemodel {
   /// kabulün yanında durmalı.
   Widget _awaitingTile(MyJob job) {
     final foreground = context.textPrimary;
-    final isResponding = respondingAssignmentId == job.assignmentId;
+    final isResponding = _actions.respondingAssignmentId == job.assignmentId;
     // Liste cevaptan sonra baştan çekiliyor; arada ikinci cevap tutarsız olur.
-    final isLocked = respondingAssignmentId != null;
+    final isLocked = _actions.respondingAssignmentId != null;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSizes.spaceSmall),
@@ -807,9 +823,7 @@ class _MyJobsPageState extends MyJobsPagemodel {
   /// Yalnız atama satırında; başvurunun mesaisi olamaz.
   Widget _approvedTile(MyJob job) {
     if (job.assignmentId == null) return _jobTile(job, AppColors.onAccent);
-    final queuedEvents = context
-        .watch<TimesheetQueueProvider>()
-        .eventsForAssignment(job.assignmentId!);
+    final queuedEvents = _actions.queuedEventsFor(job.assignmentId!);
     final lastQueuedAction = queuedEvents.lastOrNull?.action;
     final needsSupport = queuedEvents.any((event) => event.requiresSupport);
 
@@ -847,7 +861,7 @@ class _MyJobsPageState extends MyJobsPagemodel {
               width: double.infinity,
               height: _inlineButtonHeight,
               child: ElevatedButton.icon(
-                onPressed: timesheetBusyAssignmentId != null
+                onPressed: _actions.timesheetBusyAssignmentId != null
                     ? null
                     : () => lastQueuedAction == TimesheetEventAction.checkIn
                           ? checkOut(job)
@@ -877,12 +891,10 @@ class _MyJobsPageState extends MyJobsPagemodel {
 
   Widget _inProgressTile(MyJob job) {
     final foreground = context.textPrimary;
-    final session = openSessions[job.assignmentId];
+    final session = _viewModel.openSessionOf(job.assignmentId);
     final queuedEvents = job.assignmentId == null
         ? const <TimesheetEvent>[]
-        : context.watch<TimesheetQueueProvider>().eventsForAssignment(
-            job.assignmentId!,
-          );
+        : _actions.queuedEventsFor(job.assignmentId!);
     final lastQueuedAction = queuedEvents.lastOrNull?.action;
     final needsSupport = queuedEvents.any((event) => event.requiresSupport);
 
@@ -915,7 +927,7 @@ class _MyJobsPageState extends MyJobsPagemodel {
               width: double.infinity,
               height: _inlineButtonHeight,
               child: ElevatedButton.icon(
-                onPressed: timesheetBusyAssignmentId != null
+                onPressed: _actions.timesheetBusyAssignmentId != null
                     ? null
                     : () => checkOut(job),
                 icon: _timesheetIcon(
@@ -966,7 +978,7 @@ class _MyJobsPageState extends MyJobsPagemodel {
     required IconData icon,
     required Color color,
   }) {
-    if (timesheetBusyAssignmentId != job.assignmentId) {
+    if (_actions.timesheetBusyAssignmentId != job.assignmentId) {
       return Icon(icon, size: AppSizes.icon, color: color);
     }
 
@@ -1081,7 +1093,7 @@ class _MyJobsPageState extends MyJobsPagemodel {
     final canReview =
         job.status == MyJobStatus.past &&
         job.assignmentId != null &&
-        !context.watch<ReviewProvider>().hasReviewed(job.assignment);
+        !_viewModel.hasReviewed(job.assignment);
 
     if (canReview) {
       return Column(

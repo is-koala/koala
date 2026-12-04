@@ -1,3 +1,21 @@
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_boardings_viewmodel.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_scan_viewmodel.dart';
+import 'package:koala/business/features/home/repositories/b_talent_pool_repository.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_payment_result_viewmodel.dart';
+import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
+import 'package:koala/product/features/transport/presentation/viewmodels/boarding_link_viewmodel.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/creating_password_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/register_viewmodel.dart';
+import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
+import 'package:koala/product/services/maps_availability.dart';
+import 'package:koala/employee/features/settings/presentation/viewmodels/identity_documents_viewmodel.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
+import 'package:koala/employee/features/settings/presentation/viewmodels/identity_verification_viewmodel.dart';
+import 'package:koala/employee/features/settings/presentation/viewmodels/employee_settings_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_settings_viewmodel.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/core/b_shell_page.dart';
@@ -18,6 +36,7 @@ import 'package:koala/business/features/home/presentation/pages/b_user_profile_p
 import 'package:koala/business/features/home/presentation/pages/b_notifications_page.dart';
 import 'package:koala/business/features/home/presentation/pages/b_payment_result_page.dart';
 import 'package:koala/employee/features/home/presentation/pages/shared_job_page.dart';
+import 'package:koala/employee/features/home/presentation/viewmodels/shared_job_viewmodel.dart';
 import 'package:koala/employee/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:koala/employee/features/notifications/presentation/pages/company_invitation_page.dart';
 import 'package:koala/employee/features/profile/presentation/pages/followed_companies_page.dart';
@@ -43,6 +62,7 @@ import 'package:koala/employee/features/auth/presentation/pages/register_type_pa
 import 'package:koala/employee/features/jobs/presentation/pages/job_alerts_page.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/job_alert_form_page.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/earnings_page.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/earnings_viewmodel.dart';
 import 'package:koala/employee/features/jobs/models/job_alert.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/review_page.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/work_detail_page.dart';
@@ -54,6 +74,7 @@ import 'package:koala/employee/features/profile/presentation/pages/public_profil
 import 'package:koala/employee/features/profile/presentation/pages/availability_page.dart';
 import 'package:koala/employee/features/home/presentation/pages/shell_page.dart';
 import 'package:koala/employee/features/company_detail/presentation/pages/company_detail_page.dart';
+import 'package:koala/employee/features/company_detail/presentation/viewmodels/company_detail_viewmodel.dart';
 import 'package:koala/employee/features/settings/presentation/pages/settings_page.dart';
 import 'package:koala/employee/features/auth/presentation/pages/login_page.dart';
 import 'package:koala/employee/features/auth/presentation/pages/register_page.dart';
@@ -64,6 +85,57 @@ import 'package:koala/employee/features/auth/presentation/pages/employer_type_pa
 import 'package:koala/employee/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:koala/employee/features/auth/presentation/registration_routes.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/apply_page.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/work_detail_viewmodel.dart';
+import 'package:koala/employee/features/chat/presentation/viewmodels/chat_list_viewmodel.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/apply_viewmodel.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alerts_viewmodel.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alert_form_viewmodel.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/followed_companies_viewmodel.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/review_viewmodel.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/availability_viewmodel.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/public_profile_viewmodel.dart';
+import 'package:koala/employee/features/profile/models/public_profile_args.dart';
+import 'package:koala/product/features/transport/presentation/viewmodels/boarding_qr_viewmodel.dart';
+import 'package:koala/product/features/transport/services/transport_service.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_qr_viewmodel.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/worker_boarding_scan_viewmodel.dart';
+import 'package:koala/employee/features/jobs/services/worker_boarding_submitter.dart';
+import 'package:koala/employee/features/notifications/presentation/viewmodels/company_invitation_viewmodel.dart';
+import 'package:koala/employee/features/chat/presentation/viewmodels/chat_viewmodel.dart';
+import 'package:koala/product/viewmodels/notifications_viewmodel.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
+import 'package:koala/employee/features/settings/presentation/viewmodels/identity_chip_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/register_type_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/onboarding_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/splash_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/forgot_password_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/reset_password_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/login_viewmodel.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/company_informations_viewmodel.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_stop_editor_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_job_templates_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_talent_pool_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_company_contacts_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_company_gallery_viewmodel.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_editor_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_job_detail_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_create_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_home_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_posts_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_company_info_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_user_profile_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_profile_viewmodel.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_applications_viewmodel.dart';
+import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
+import 'package:provider/provider.dart';
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/settings/presentation/pages/identity_chip_page.dart';
 import 'package:koala/employee/features/settings/presentation/pages/identity_documents_page.dart';
@@ -180,25 +252,48 @@ class RouterManager {
         routes: [
           GoRoute(
             path: 'login',
-            pageBuilder: (context, state) => _page(state, const LoginPage()),
+            pageBuilder: (context, state) => _page(
+              state,
+              ViewModelHost(
+                create: (context) => LoginViewModel(),
+                builder: (context, viewModel) =>
+                    LoginPage(viewModel: viewModel),
+              ),
+            ),
           ),
           GoRoute(
             path: 'forgot-password',
-            pageBuilder: (context, state) =>
-                _page(state, const ForgotPasswordPage()),
+            pageBuilder: (context, state) => _page(
+              state,
+              ViewModelHost(
+                create: (context) => ForgotPasswordViewModel(),
+                builder: (context, viewModel) =>
+                    ForgotPasswordPage(viewModel: viewModel),
+              ),
+            ),
           ),
           GoRoute(
             path: 'register-type',
-            pageBuilder: (context, state) =>
-                _page(state, const RegisterTypePage()),
+            pageBuilder: (context, state) => _page(
+              state,
+              ViewModelHost(
+                create: (context) => RegisterTypeViewModel(),
+                builder: (context, viewModel) =>
+                    RegisterTypePage(viewModel: viewModel),
+              ),
+            ),
             routes: [
               GoRoute(
                 path: 'register',
                 pageBuilder: (context, state) => _page(
                   state,
-                  RegisterPage(
-                    isBusiness:
-                        state.uri.queryParameters['isBusiness'] == 'true',
+                  ViewModelHost(
+                    create: (context) => RegisterViewModel(
+                      isBusiness:
+                          state.uri.queryParameters['isBusiness'] == 'true',
+                    ),
+                    builder: (context, viewModel) =>
+                        RegisterPage(viewModel: viewModel),
                   ),
                 ),
                 routes: [
@@ -217,8 +312,12 @@ class RouterManager {
                     path: 'creating-password',
                     pageBuilder: (context, state) => _page(
                       state,
-                      CreatingPasswordPage(
-                        token: state.uri.queryParameters['token'],
+                      ViewModelHost(
+                        create: (context) => CreatingPasswordViewModel(
+                          token: state.uri.queryParameters['token'],
+                        ),
+                        builder: (context, viewModel) =>
+                            CreatingPasswordPage(viewModel: viewModel),
                       ),
                     ),
                   ),
@@ -235,7 +334,13 @@ class RouterManager {
         path: '/reset-password',
         pageBuilder: (context, state) => _page(
           state,
-          ResetPasswordPage(token: state.uri.queryParameters['token'] ?? ''),
+          ViewModelHost(
+            create: (context) => ResetPasswordViewModel(
+              token: state.uri.queryParameters['token'] ?? '',
+            ),
+            builder: (context, viewModel) =>
+                ResetPasswordPage(viewModel: viewModel),
+          ),
         ),
       ),
 
@@ -256,24 +361,62 @@ class RouterManager {
 
       GoRoute(
         path: RegistrationRoutes.companyInformations,
-        pageBuilder: (context, state) =>
-            _page(state, const CompanyInformationsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => CompanyInformationsViewModel(
+              users: context.read<UserRepository>(),
+              companies: context.read<BCompanyRepository>(),
+            ),
+            builder: (context, viewModel) =>
+                CompanyInformationsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: splashLocation,
-        pageBuilder: (context, state) => _page(state, const SplashPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => SplashViewModel(
+              maps: context.read<MapsAvailability>(),
+              pages: context.read<PageProvider>(),
+              identityReview: context.read<IdentityReviewRepository>(),
+              notifications: context.read<NotificationRepository>(),
+              users: context.read<UserRepository>(),
+            ),
+            builder: (context, viewModel) => SplashPage(viewModel: viewModel),
+          ),
+        ),
       ),
       GoRoute(
         path: '/onboarding',
-        pageBuilder: (context, state) => _page(state, const OnboardingPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => OnboardingViewModel(),
+            builder: (context, viewModel) =>
+                OnboardingPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/chat-detail',
         pageBuilder: (context, state) {
           final chatData = state.extra as Conversation;
-          return _page(state, ChatPage(chat: chatData));
+          return _page(
+            state,
+            ViewModelHost(
+              create: (context) => ChatViewModel(
+                chat: chatData,
+                asEmployer: false,
+                users: context.read<UserRepository>(),
+              ),
+              builder: (context, viewModel) => ChatPage(viewModel: viewModel),
+            ),
+          );
         },
       ),
 
@@ -281,7 +424,14 @@ class RouterManager {
         path: '/company-detail',
         pageBuilder: (context, state) {
           final companyId = state.extra as String;
-          return _page(state, CompanyDetailPage(companyId: companyId));
+          return _page(
+            state,
+            ViewModelHost(
+              create: (_) => CompanyDetailViewModel(companyId: companyId),
+              builder: (context, viewModel) =>
+                  CompanyDetailPage(viewModel: viewModel),
+            ),
+          );
         },
       ),
 
@@ -289,7 +439,16 @@ class RouterManager {
         path: '/review',
         pageBuilder: (context, state) {
           final subject = state.extra as ReviewSubject;
-          return _page(state, ReviewPage(subject: subject));
+          return _page(
+            state,
+            ViewModelHost(
+              create: (context) => ReviewViewModel(
+                subject: subject,
+                reviews: context.read<ReviewRepository>(),
+              ),
+              builder: (context, viewModel) => ReviewPage(viewModel: viewModel),
+            ),
+          );
         },
       ),
 
@@ -297,7 +456,17 @@ class RouterManager {
         path: '/apply',
         pageBuilder: (context, state) {
           final job = state.extra as Job;
-          return _page(state, ApplyPage(job: job));
+          return _page(
+            state,
+            ViewModelHost(
+              create: (context) => ApplyViewModel(
+                job: job,
+                users: context.read<UserRepository>(),
+                applications: context.read<ApplyRepository>(),
+              ),
+              builder: (context, viewModel) => ApplyPage(viewModel: viewModel),
+            ),
+          );
         },
       ),
 
@@ -308,43 +477,93 @@ class RouterManager {
           final args = WorkDetailArgs.fromExtra(state.extra);
           return _page(
             state,
-            WorkDetailPage(job: args.job, seatDropped: args.seatDropped),
+            ViewModelHost(
+              create: (context) => WorkDetailViewModel(
+                job: args.job,
+                applications: context.read<ApplyRepository>(),
+                reviews: context.read<ReviewRepository>(),
+                users: context.read<UserRepository>(),
+                boardingQueue: context.read<BoardingQueueProvider?>(),
+                timesheetQueue: context.read<TimesheetQueueProvider?>(),
+              ),
+              builder: (context, viewModel) => WorkDetailPage(
+                viewModel: viewModel,
+                seatDropped: args.seatDropped,
+              ),
+            ),
           );
         },
       ),
 
       GoRoute(
         path: '/settings',
-        pageBuilder: (context, state) => _page(state, const SettingsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: employeeSettingsViewModel,
+            builder: (context, viewModel) => SettingsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/job-alerts',
-        pageBuilder: (context, state) => _page(state, const JobAlertsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) =>
+                JobAlertsViewModel(alerts: context.read<JobAlertsRepository>()),
+            builder: (context, viewModel) =>
+                JobAlertsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/job-alerts/form',
         pageBuilder: (context, state) => _page(
           state,
-          JobAlertFormPage(
-            alert: state.extra is JobAlert ? state.extra as JobAlert : null,
+          ViewModelHost(
+            create: (context) => JobAlertFormViewModel(
+              alert: state.extra is JobAlert ? state.extra as JobAlert : null,
+              alerts: context.read<JobAlertsRepository>(),
+              categories: context.read<JobCategoryRepository>(),
+            ),
+            builder: (context, viewModel) =>
+                JobAlertFormPage(viewModel: viewModel),
           ),
         ),
       ),
 
       GoRoute(
         path: '/availability',
-        pageBuilder: (context, state) => _page(state, const AvailabilityPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => AvailabilityViewModel(
+              users: context.read<UserRepository>(),
+              availability: context.read<AvailabilityRepository>(),
+            ),
+            builder: (context, viewModel) =>
+                AvailabilityPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/identity-verification',
         pageBuilder: (context, state) => _page(
           state,
-          const CurrentUserGate(
+          CurrentUserGate(
             title: IdentityVerificationPage.title,
-            child: IdentityVerificationPage(),
+            child: ViewModelHost(
+              create: (context) => IdentityVerificationViewModel(
+                users: context.read<UserRepository>(),
+                identityReview: context.read<IdentityReviewRepository>(),
+              ),
+              builder: (context, viewModel) =>
+                  IdentityVerificationPage(viewModel: viewModel),
+            ),
           ),
         ),
       ),
@@ -352,7 +571,14 @@ class RouterManager {
       // Çip okuma: kanıt üretip kapanır; kanıtsız kapanması da meşru.
       GoRoute(
         path: '/identity-chip',
-        pageBuilder: (context, state) => _page(state, const IdentityChipPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => IdentityChipViewModel(),
+            builder: (context, viewModel) =>
+                IdentityChipPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       // Fotoğraflı inceleme: dört kare + beyan, sonra personel onayı. `true`
@@ -361,9 +587,16 @@ class RouterManager {
         path: '/identity-documents',
         pageBuilder: (context, state) => _page(
           state,
-          const CurrentUserGate(
+          CurrentUserGate(
             title: IdentityDocumentsPage.title,
-            child: IdentityDocumentsPage(),
+            child: ViewModelHost(
+              create: (context) => IdentityDocumentsViewModel(
+                users: context.read<UserRepository>(),
+                identityReview: context.read<IdentityReviewRepository>(),
+              ),
+              builder: (context, viewModel) =>
+                  IdentityDocumentsPage(viewModel: viewModel),
+            ),
           ),
         ),
       ),
@@ -376,8 +609,12 @@ class RouterManager {
           final initial = state.extra;
           return _page(
             state,
-            MapFirstAddressPage(
-              initialAddress: initial is ConfirmedAddress ? initial : null,
+            ViewModelHost(
+              create: (context) => MapFirstAddressViewModel(
+                initialAddress: initial is ConfirmedAddress ? initial : null,
+              ),
+              builder: (context, viewModel) =>
+                  MapFirstAddressPage(viewModel: viewModel),
             ),
           );
         },
@@ -396,7 +633,14 @@ class RouterManager {
             path: '/business/home',
             pageBuilder: (context, state) => CustomTransitionPage(
               key: state.pageKey,
-              child: BHomePage(),
+              child: ViewModelHost(
+                create: (context) => BHomeViewModel(
+                  users: context.read<UserRepository>(),
+                  jobs: context.read<BJobsRepository>(),
+                ),
+                builder: (context, viewModel) =>
+                    BHomePage(viewModel: viewModel),
+              ),
               transitionsBuilder: (
                 context,
                 animation,
@@ -410,7 +654,14 @@ class RouterManager {
             path: '/business/posts',
             pageBuilder: (context, state) => CustomTransitionPage(
               key: state.pageKey,
-              child: const BPostsPage(),
+              child: ViewModelHost(
+                create: (context) => BPostsViewModel(
+                  users: context.read<UserRepository>(),
+                  jobs: context.read<BJobsRepository>(),
+                ),
+                builder: (context, viewModel) =>
+                    BPostsPage(viewModel: viewModel),
+              ),
               transitionsBuilder: (
                 context,
                 animation,
@@ -424,7 +675,12 @@ class RouterManager {
             path: '/business/chat',
             pageBuilder: (context, state) => CustomTransitionPage(
               key: state.pageKey,
-              child: const BChatListPage(),
+              child: ViewModelHost(
+                create: (context) =>
+                    ChatListViewModel(users: context.read<UserRepository>()),
+                builder: (context, viewModel) =>
+                    BChatListPage(viewModel: viewModel),
+              ),
               transitionsBuilder: (
                 context,
                 animation,
@@ -438,7 +694,15 @@ class RouterManager {
             path: '/business/profile',
             pageBuilder: (context, state) => CustomTransitionPage(
               key: state.pageKey,
-              child: BProfilePage(),
+              child: ViewModelHost(
+                create: (context) => BProfileViewModel(
+                  users: context.read<UserRepository>(),
+                  companies: context.read<BCompanyRepository>(),
+                  identityReview: context.read<IdentityReviewRepository>(),
+                ),
+                builder: (context, viewModel) =>
+                    BProfilePage(viewModel: viewModel),
+              ),
               transitionsBuilder: (
                 context,
                 animation,
@@ -455,25 +719,52 @@ class RouterManager {
         path: '/payment-result',
         pageBuilder: (context, state) => _page(
           state,
-          BPaymentResultPage(
-            assignmentId: state.uri.queryParameters['assignmentId'] ?? '',
+          ViewModelHost(
+            create: (context) => BPaymentResultViewModel(
+              assignmentId: state.uri.queryParameters['assignmentId'] ?? '',
+            ),
+            builder: (context, viewModel) =>
+                BPaymentResultPage(viewModel: viewModel),
           ),
         ),
       ),
 
       GoRoute(
         path: '/business/create',
-        pageBuilder: (context, state) => _page(state, const BCreatePage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => bCreateViewModel(context),
+            builder: (context, viewModel) => BCreatePage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/business/settings',
-        pageBuilder: (context, state) => _page(state, const BSettingsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: bSettingsViewModel,
+            builder: (context, viewModel) =>
+                BSettingsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/business/company-info',
-        pageBuilder: (context, state) => _page(state, const BCompanyInfoPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => BCompanyInfoViewModel(
+              users: context.read<UserRepository>(),
+              companies: context.read<BCompanyRepository>(),
+            ),
+            builder: (context, viewModel) =>
+                BCompanyInfoPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       // Şirket adresi: harita ekranının `PATCH /companies/{id}`'e bağlı hâli.
@@ -485,39 +776,89 @@ class RouterManager {
 
       GoRoute(
         path: '/business/company-contacts',
-        pageBuilder: (context, state) =>
-            _page(state, const BCompanyContactsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => BCompanyContactsViewModel(
+              users: context.read<UserRepository>(),
+            ),
+            builder: (context, viewModel) =>
+                BCompanyContactsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/business/company-gallery',
-        pageBuilder: (context, state) =>
-            _page(state, const BCompanyGalleryPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => BCompanyGalleryViewModel(
+              users: context.read<UserRepository>(),
+              company: context.read<BCompanyRepository>(),
+            ),
+            builder: (context, viewModel) =>
+                BCompanyGalleryPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/business/job-templates',
-        pageBuilder: (context, state) =>
-            _page(state, const BJobTemplatesPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => BJobTemplatesViewModel(
+              templates: context.read<BJobTemplatesRepository>(),
+            ),
+            builder: (context, viewModel) =>
+                BJobTemplatesPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/business/talent-pool',
-        pageBuilder: (context, state) => _page(state, const BTalentPoolPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => BTalentPoolViewModel(
+              pool: context.read<BTalentPoolRepository>(),
+            ),
+            builder: (context, viewModel) =>
+                BTalentPoolPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       // Navbar'ın üstünü kapladığı için shell dışında.
       GoRoute(
         path: BusinessRoutes.applications,
-        pageBuilder: (context, state) =>
-            _page(state, const BApplicationsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => BApplicationsViewModel(
+              users: context.read<UserRepository>(),
+              jobs: context.read<BJobsRepository>(),
+            ),
+            builder: (context, viewModel) =>
+                BApplicationsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/business/job-detail',
         pageBuilder: (context, state) {
           final jobId = state.extra as String;
-          return _page(state, BJobDetailPage(jobId: jobId));
+          return _page(
+            state,
+            ViewModelHost(
+              create: (context) => bJobDetailViewModel(context, jobId: jobId),
+              builder: (context, viewModel) =>
+                  BJobDetailPage(viewModel: viewModel),
+            ),
+          );
         },
       ),
 
@@ -527,26 +868,56 @@ class RouterManager {
         path: BusinessRoutes.transportPlan,
         pageBuilder: (context, state) => _page(
           state,
-          BTransportPlanPage(args: state.extra as BTransportPlanArgs),
+          ViewModelHost(
+            create: (context) =>
+                (state.extra as BTransportPlanArgs).createViewModel(),
+            builder: (context, viewModel) => BTransportPlanPage(
+              args: state.extra as BTransportPlanArgs,
+              viewModel: viewModel,
+            ),
+          ),
         ),
       ),
       GoRoute(
         path: BusinessRoutes.transportShuttle,
         pageBuilder: (context, state) => _page(
           state,
-          BShuttleEditorPage(args: state.extra as BShuttleEditorArgs),
+          ViewModelHost(
+            create: (context) => BShuttleEditorViewModel(
+              shuttle: (state.extra as BShuttleEditorArgs).shuttle,
+              jobStart: (state.extra as BShuttleEditorArgs).jobStart,
+            ),
+            builder: (context, viewModel) =>
+                BShuttleEditorPage(viewModel: viewModel),
+          ),
         ),
       ),
       GoRoute(
         path: BusinessRoutes.transportStop,
-        pageBuilder: (context, state) =>
-            _page(state, BStopEditorPage(args: state.extra as BStopEditorArgs)),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => BStopEditorViewModel(
+              stop: (state.extra as BStopEditorArgs).stop,
+              jobStart: (state.extra as BStopEditorArgs).jobStart,
+            ),
+            builder: (context, viewModel) =>
+                BStopEditorPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: BusinessRoutes.userProfile,
         pageBuilder: (context, state) {
-          return _page(state, BUserProfilePage.fromExtra(state.extra));
+          return _page(
+            state,
+            ViewModelHost(
+              create: (context) => BUserProfileViewModel.fromExtra(state.extra),
+              builder: (context, viewModel) =>
+                  BUserProfilePage(viewModel: viewModel),
+            ),
+          );
         },
       ),
 
@@ -556,34 +927,69 @@ class RouterManager {
         path: EmployeeRoutes.publicProfilePattern,
         pageBuilder: (context, state) => _page(
           state,
-          PublicProfilePage.fromRoute(
-            userId: state.pathParameters['userId']!,
-            extra: state.extra,
+          ViewModelHost(
+            create: (context) => PublicProfileViewModel(
+              args: PublicProfileArgs.fromRoute(
+                userId: state.pathParameters['userId']!,
+                extra: state.extra,
+              ),
+              currentUserId: context.read<UserRepository>().user?.id,
+            ),
+            builder: (context, viewModel) =>
+                PublicProfilePage(viewModel: viewModel),
           ),
         ),
       ),
 
       GoRoute(
         path: '/followed-companies',
-        pageBuilder: (context, state) =>
-            _page(state, const FollowedCompaniesPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => FollowedCompaniesViewModel(),
+            builder: (context, viewModel) =>
+                FollowedCompaniesPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/earnings',
-        pageBuilder: (context, state) => _page(state, const EarningsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (_) => EarningsViewModel(),
+            builder: (context, viewModel) => EarningsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/notifications',
-        pageBuilder: (context, state) =>
-            _page(state, const NotificationsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => NotificationsViewModel(
+              notifications: context.read<NotificationRepository>(),
+            ),
+            builder: (context, viewModel) =>
+                NotificationsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       GoRoute(
         path: '/business/notifications',
-        pageBuilder: (context, state) =>
-            _page(state, const BNotificationsPage()),
+        pageBuilder: (context, state) => _page(
+          state,
+          ViewModelHost(
+            create: (context) => NotificationsViewModel(
+              notifications: context.read<NotificationRepository>(),
+            ),
+            builder: (context, viewModel) =>
+                BNotificationsPage(viewModel: viewModel),
+          ),
+        ),
       ),
 
       // Paylaşılan ilan; keşfette detay sheet'ini açar.
@@ -591,7 +997,13 @@ class RouterManager {
         path: '/shared-job',
         pageBuilder: (context, state) => _page(
           state,
-          SharedJobPage(jobId: state.uri.queryParameters['id'] ?? ''),
+          ViewModelHost(
+            create: (_) => SharedJobViewModel(
+              jobId: state.uri.queryParameters['id'] ?? '',
+            ),
+            builder: (context, viewModel) =>
+                SharedJobPage(viewModel: viewModel),
+          ),
         ),
       ),
 
@@ -605,15 +1017,30 @@ class RouterManager {
               SessionManager().userType == SessionManager.businessType;
           return _page(
             state,
-            BoardingLinkPage(
-              token: token,
-              acceptedKind: business
-                  ? BoardingTokenKind.worker
-                  : BoardingTokenKind.shuttle,
-              homeRoute: business ? '/business/home' : '/jobs',
-              submit: business
-                  ? BShuttleScanPage.submitFromLink
-                  : WorkerBoardingScanPage.submitFromLink,
+            ViewModelHost(
+              create: (context) => BoardingLinkViewModel(
+                token: token,
+                acceptedKind: business
+                    ? BoardingTokenKind.worker
+                    : BoardingTokenKind.shuttle,
+                // Sonuç tarafın tarama ekranının sağlayıcılarına yazılıyor;
+                // bağlam rota sayfası açık kaldıkça geçerli.
+                submit: (token, capturedAt) => business
+                    ? BShuttleScanPage.submitFromLink(
+                        context,
+                        token,
+                        capturedAt,
+                      )
+                    : WorkerBoardingScanPage.submitFromLink(
+                        context,
+                        token,
+                        capturedAt,
+                      ),
+              ),
+              builder: (context, viewModel) => BoardingLinkPage(
+                viewModel: viewModel,
+                homeRoute: business ? '/business/home' : '/jobs',
+              ),
             ),
           );
         },
@@ -623,13 +1050,22 @@ class RouterManager {
         path: EmployeeRoutes.boardingQr,
         pageBuilder: (context, state) {
           final query = state.uri.queryParameters;
+          final direction =
+              ShuttleDirection.fromCode(query['direction']) ??
+              ShuttleDirection.outbound;
           return _page(
             state,
-            WorkerBoardingQrPage(
-              assignmentId: query['assignmentId'] ?? '',
-              direction:
-                  ShuttleDirection.fromCode(query['direction']) ??
-                  ShuttleDirection.outbound,
+            ViewModelHost(
+              create: (_) => BoardingQrViewModel(
+                load: () => TransportService().fetchWorkerQr(
+                  query['assignmentId'] ?? '',
+                  direction: direction,
+                ),
+              ),
+              builder: (context, viewModel) => WorkerBoardingQrPage(
+                viewModel: viewModel,
+                direction: direction,
+              ),
             ),
           );
         },
@@ -640,10 +1076,18 @@ class RouterManager {
           final query = state.uri.queryParameters;
           return _page(
             state,
-            WorkerBoardingScanPage(
-              assignmentId: query['assignmentId'],
-              direction: ShuttleDirection.fromCode(query['direction']),
-              expectedShuttleId: query['shuttleId'],
+            ViewModelHost(
+              create: (context) => WorkerBoardingScanViewModel(
+                submitter: WorkerBoardingSubmitter(
+                  queue: context.read<BoardingQueueProvider>(),
+                  users: context.read<UserRepository>(),
+                ),
+                assignmentId: query['assignmentId'],
+                direction: ShuttleDirection.fromCode(query['direction']),
+                expectedShuttleId: query['shuttleId'],
+              ),
+              builder: (context, viewModel) =>
+                  WorkerBoardingScanPage(viewModel: viewModel),
             ),
           );
         },
@@ -654,9 +1098,13 @@ class RouterManager {
           final query = state.uri.queryParameters;
           return _page(
             state,
-            BShuttleBoardingsPage(
-              shuttleId: query['shuttleId'] ?? '',
-              shuttleName: query['name'],
+            ViewModelHost(
+              create: (context) => BShuttleBoardingsViewModel(
+                shuttleId: query['shuttleId'] ?? '',
+                shuttleName: query['name'],
+              ),
+              builder: (context, viewModel) =>
+                  BShuttleBoardingsPage(viewModel: viewModel),
             ),
           );
         },
@@ -667,9 +1115,13 @@ class RouterManager {
           final query = state.uri.queryParameters;
           return _page(
             state,
-            BShuttleQrPage(
-              shuttleId: query['shuttleId'] ?? '',
-              shuttleName: query['name'],
+            ViewModelHost(
+              create: (_) => BShuttleQrViewModel(
+                shuttleId: query['shuttleId'] ?? '',
+                shuttleName: query['name'],
+              ),
+              builder: (context, viewModel) =>
+                  BShuttleQrPage(viewModel: viewModel),
             ),
           );
         },
@@ -680,9 +1132,13 @@ class RouterManager {
           final query = state.uri.queryParameters;
           return _page(
             state,
-            BShuttleScanPage(
-              shuttleId: query['shuttleId'] ?? '',
-              shuttleName: query['name'],
+            ViewModelHost(
+              create: (context) => BShuttleScanViewModel(
+                shuttleId: query['shuttleId'] ?? '',
+                shuttleName: query['name'],
+              ),
+              builder: (context, viewModel) =>
+                  BShuttleScanPage(viewModel: viewModel),
             ),
           );
         },
@@ -692,8 +1148,13 @@ class RouterManager {
         path: '/company-invitation',
         pageBuilder: (context, state) => _page(
           state,
-          CompanyInvitationPage(
-            invitationId: state.uri.queryParameters['id'] ?? '',
+          ViewModelHost(
+            create: (context) => CompanyInvitationViewModel(
+              invitationId: state.uri.queryParameters['id'] ?? '',
+              users: context.read<UserRepository>(),
+            ),
+            builder: (context, viewModel) =>
+                CompanyInvitationPage(viewModel: viewModel),
           ),
         ),
       ),
@@ -702,7 +1163,17 @@ class RouterManager {
         path: '/business/chat-detail',
         pageBuilder: (context, state) {
           final chat = state.extra as Conversation;
-          return _page(state, BChatPage(chat: chat));
+          return _page(
+            state,
+            ViewModelHost(
+              create: (context) => ChatViewModel(
+                chat: chat,
+                asEmployer: true,
+                users: context.read<UserRepository>(),
+              ),
+              builder: (context, viewModel) => BChatPage(viewModel: viewModel),
+            ),
+          );
         },
       ),
 

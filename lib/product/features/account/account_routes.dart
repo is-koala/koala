@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:koala/employee/features/auth/models/pending_verification.dart';
 import 'package:koala/product/models/session_detail.dart';
 import 'package:koala/product/widgets/current_user_gate.dart';
@@ -13,16 +15,28 @@ import 'package:koala/product/features/account/presentation/pages/reports_page.d
 import 'package:koala/product/features/account/presentation/pages/session_detail_page.dart';
 import 'package:koala/product/features/account/presentation/pages/sessions_page.dart';
 import 'package:koala/product/features/account/presentation/pages/verification_code_page.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/blocked_users_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/reports_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/sessions_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/account_deletion_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/change_password_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/notification_preferences_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/session_detail_viewmodel.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/verification_code_viewmodel.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/account_info_viewmodel.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 
 /// Hesap modülünün rotaları. Hesap kullanıcıya ait, tarafına değil; yollar
 /// `/business/` öneki taşımıyor ki iki tarafa da açık olsun.
 class AccountRoutes {
   const AccountRoutes._();
 
-  /// Kullanıcıyı `UserProvider`'dan okur; [CurrentUserGate] yükler.
+  /// Kullanıcıyı `UserRepository`'dan okur; [CurrentUserGate] yükler.
   static const String accountInfo = '/account-info';
 
-  /// Kendi adres; mevcut adresi `UserProvider`'dan okur.
+  /// Kendi adres; mevcut adresi `UserRepository`'dan okur.
   static const String address = '/address';
 
   static const String changePassword = '/change-password';
@@ -55,9 +69,16 @@ class AccountRoutes {
         path: accountInfo,
         pageBuilder: (context, state) => page(
           state,
-          const CurrentUserGate(
+          CurrentUserGate(
             title: AccountInfoPage.title,
-            child: AccountInfoPage(),
+            child: ViewModelHost(
+              create: (context) => AccountInfoViewModel(
+                users: context.read<UserRepository>(),
+                identityReview: context.read<IdentityReviewRepository>(),
+              ),
+              builder: (context, viewModel) =>
+                  AccountInfoPage(viewModel: viewModel),
+            ),
           ),
         ),
       ),
@@ -67,37 +88,86 @@ class AccountRoutes {
       ),
       GoRoute(
         path: changePassword,
-        pageBuilder: (context, state) =>
-            page(state, const ChangePasswordPage()),
+        pageBuilder: (context, state) => page(
+          state,
+          ViewModelHost(
+            create: (context) => ChangePasswordViewModel(),
+            builder: (context, viewModel) =>
+                ChangePasswordPage(viewModel: viewModel),
+          ),
+        ),
       ),
       GoRoute(
         path: sessions,
-        pageBuilder: (context, state) => page(state, const SessionsPage()),
+        pageBuilder: (context, state) => page(
+          state,
+          ViewModelHost(
+            create: (context) => SessionsViewModel(),
+            builder: (context, viewModel) => SessionsPage(viewModel: viewModel),
+          ),
+        ),
       ),
       GoRoute(
         path: sessionDetail,
         pageBuilder: (context, state) {
           final detail = state.extra as SessionDetail;
-          return page(state, SessionDetailPage(initial: detail));
+          return page(
+            state,
+            ViewModelHost(
+              create: (context) => SessionDetailViewModel(initial: detail),
+              builder: (context, viewModel) =>
+                  SessionDetailPage(viewModel: viewModel),
+            ),
+          );
         },
       ),
       GoRoute(
         path: notificationPreferences,
-        pageBuilder: (context, state) =>
-            page(state, const NotificationPreferencesPage()),
+        pageBuilder: (context, state) => page(
+          state,
+          ViewModelHost(
+            create: (context) => NotificationPreferencesViewModel(),
+            builder: (context, viewModel) =>
+                NotificationPreferencesPage(viewModel: viewModel),
+          ),
+        ),
       ),
       GoRoute(
         path: reports,
-        pageBuilder: (context, state) => page(state, const ReportsPage()),
+        pageBuilder: (context, state) => page(
+          state,
+          ViewModelHost(
+            create: (context) => ReportsViewModel(),
+            builder: (context, viewModel) => ReportsPage(viewModel: viewModel),
+          ),
+        ),
       ),
       GoRoute(
         path: blockedUsers,
-        pageBuilder: (context, state) => page(state, const BlockedUsersPage()),
+        pageBuilder: (context, state) => page(
+          state,
+          ViewModelHost(
+            create: (context) => BlockedUsersViewModel(),
+            builder: (context, viewModel) =>
+                BlockedUsersPage(viewModel: viewModel),
+          ),
+        ),
       ),
       GoRoute(
         path: accountDeletion,
-        pageBuilder: (context, state) =>
-            page(state, const AccountDeletionPage()),
+        pageBuilder: (context, state) => page(
+          state,
+          ViewModelHost(
+            create: (context) => AccountDeletionViewModel(
+              boardingQueue: Provider.of<BoardingQueueProvider?>(
+                context,
+                listen: false,
+              ),
+            ),
+            builder: (context, viewModel) =>
+                AccountDeletionPage(viewModel: viewModel),
+          ),
+        ),
       ),
       // E-posta/telefon değişince sunucu önce bu kodu bekliyor; `bool` sonucu
       // çağıranın sıradaki doğrulamaya geçip geçmeyeceğini belirler.
@@ -105,7 +175,17 @@ class AccountRoutes {
         path: verification,
         pageBuilder: (context, state) {
           final verification = state.extra as PendingVerification;
-          return page(state, VerificationCodePage(verification: verification));
+          return page(
+            state,
+            ViewModelHost(
+              create: (context) => VerificationCodeViewModel(
+                verification: verification,
+                users: context.read<UserRepository>(),
+              ),
+              builder: (context, viewModel) =>
+                  VerificationCodePage(viewModel: viewModel),
+            ),
+          );
         },
       ),
     ];

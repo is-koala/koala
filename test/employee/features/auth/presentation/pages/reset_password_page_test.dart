@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/reset_password_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:koala/employee/features/auth/services/auth_service.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -20,10 +22,15 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: lightTheme,
-        home: ResetPasswordPage(
-          token: 'reset-123',
-          authService: AuthService.withClient(api.client),
-          onCompleted: () => completed = true,
+        home: ViewModelHost(
+          create: (context) => ResetPasswordViewModel(
+            token: 'reset-123',
+            authService: AuthService.withClient(api.client),
+          ),
+          builder: (context, viewModel) => ResetPasswordPage(
+            viewModel: viewModel,
+            onCompleted: () => completed = true,
+          ),
         ),
       ),
     );
@@ -66,9 +73,13 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: brightness == Brightness.dark ? darkTheme : lightTheme,
-            home: ResetPasswordPage(
-              token: 'reset-123',
-              authService: AuthService.withClient(api.client),
+            home: ViewModelHost(
+              create: (context) => ResetPasswordViewModel(
+                token: 'reset-123',
+                authService: AuthService.withClient(api.client),
+              ),
+              builder: (context, viewModel) =>
+                  ResetPasswordPage(viewModel: viewModel),
             ),
           ),
         );

@@ -6,7 +6,7 @@ import 'package:koala/employee/features/chat/presentation/providers/chat_thread_
 import 'package:koala/employee/features/chat/presentation/widgets/blocked_notice.dart';
 import 'package:koala/employee/features/chat/presentation/widgets/message_textfield.dart';
 import 'package:koala/employee/features/chat/services/chat_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -66,9 +66,9 @@ void registerChatPageGateTests({
     final themeName = brightness == Brightness.light ? 'açık' : 'koyu';
 
     group('$role / $themeName tema / mesajlaşma kapısı', () {
-      Future<UserProvider> loadedUser(WidgetTester tester) async {
+      Future<UserRepository> loadedUser(WidgetTester tester) async {
         final provider = (await tester.runAsync(
-          () => _loadedUserProvider(
+          () => _loadedUserRepository(
             currentUserId: currentUserId,
             isEmployer: isEmployer,
           ),
@@ -205,7 +205,7 @@ void registerChatPageGateTests({
   }
 }
 
-Future<UserProvider> _loadedUserProvider({
+Future<UserRepository> _loadedUserRepository({
   required String currentUserId,
   required bool isEmployer,
 }) async {
@@ -224,7 +224,7 @@ Future<UserProvider> _loadedUserProvider({
       },
     ),
   );
-  final provider = UserProvider(
+  final provider = UserRepository(
     userService: UserService.withClient(api.client),
   );
   await provider.load();

@@ -1,44 +1,32 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/worker_boarding_scan_viewmodel.dart';
 import 'package:koala/employee/features/jobs/services/worker_boarding_submitter.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/features/transport/models/boarding.dart';
 import 'package:koala/product/features/transport/models/boarding_failure.dart';
-import 'package:koala/product/features/transport/models/transport_plan.dart';
 import 'package:koala/product/features/transport/presentation/widgets/boarding_result_panel.dart';
 import 'package:koala/product/features/transport/presentation/widgets/boarding_scanner.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_button.dart';
 import 'package:provider/provider.dart';
 
-part 'worker_boarding_scan_pagemodel.dart';
-
 /// İşçi servisteki QR'ı okutur (#217). Okutma kuyruğa gider (çevrimdışıyken
 /// saklanır); kayıtta kamera kapanır, retde açık kalır.
 class WorkerBoardingScanPage extends StatefulWidget {
   const WorkerBoardingScanPage({
     super.key,
-    this.assignmentId,
-    this.direction,
-    this.expectedShuttleId,
-    this.submitter,
+    required this.viewModel,
     this.cameraBuilder,
     this.permissionProbe,
     this.appScheme,
   });
 
-  final String? assignmentId;
-  final ShuttleDirection? direction;
-
-  /// Biliniyorsa yanlış servis çevrimdışıyken de hemen söylenir; son söz
-  /// sunucunun.
-  final String? expectedShuttleId;
-
-  final WorkerBoardingSubmitter? submitter;
+  final WorkerBoardingScanViewModel viewModel;
   final BoardingCameraBuilder? cameraBuilder;
   final CameraPermissionProbe? permissionProbe;
   final String? appScheme;
@@ -83,7 +71,7 @@ class WorkerBoardingScanPage extends StatefulWidget {
   ) async {
     final submitter = WorkerBoardingSubmitter(
       queue: context.read<BoardingQueueProvider>(),
-      users: context.read<UserProvider>(),
+      users: context.read<UserRepository>(),
     );
     try {
       return resultFor(
@@ -101,10 +89,42 @@ class WorkerBoardingScanPage extends StatefulWidget {
   State<WorkerBoardingScanPage> createState() => _WorkerBoardingScanPageState();
 }
 
-class _WorkerBoardingScanPageState extends WorkerBoardingScanPagemodel {
+class _WorkerBoardingScanPageState extends State<WorkerBoardingScanPage> {
+  WorkerBoardingScanViewModel get _viewModel => widget.viewModel;
+
+  BoardingResultPanel? get _lastResult {
+    switch (_viewModel.issue) {
+      case WorkerScanIssue.wrongShuttle:
+        return BoardingResultPanel(
+          tone: BoardingResultTone.failure,
+          message: BoardingFailure.wrongShuttle.message(BoardingActor.worker),
+        );
+      case WorkerScanIssue.notSaved:
+        return const BoardingResultPanel(
+          tone: BoardingResultTone.failure,
+          message: 'Biniş kaydedilemedi; yeniden deneyin.',
+        );
+      case null:
+        final rejected = _viewModel.rejected;
+        return rejected == null
+            ? null
+            : WorkerBoardingScanPage.resultFor(rejected);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final finished = finishedResult;
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _scaffold(),
+    );
+  }
+
+  Widget _scaffold() {
+    final submission = _viewModel.finished;
+    final finished = submission == null
+        ? null
+        : WorkerBoardingScanPage.resultFor(submission);
 
     return Scaffold(
       appBar: const MyAppbar(title: 'Servis QR\'ını okut'),
@@ -118,9 +138,9 @@ class _WorkerBoardingScanPageState extends WorkerBoardingScanPagemodel {
                   acceptedKind: BoardingTokenKind.shuttle,
                   instruction: WorkerBoardingScanPage.instruction,
                   unavailableHint: WorkerBoardingScanPage.unavailableHint,
-                  busy: busy,
-                  status: lastResult,
-                  onToken: onToken,
+                  busy: _viewModel.busy,
+                  status: _lastResult,
+                  onToken: _viewModel.onToken,
                   cameraBuilder: widget.cameraBuilder,
                   permissionProbe: widget.permissionProbe,
                   appScheme: widget.appScheme,

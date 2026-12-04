@@ -1,16 +1,16 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:provider/provider.dart';
 
-/// Oturum sahibine dayanan sayfanın kapısı: [UserProvider]'da kullanıcı yoksa
+/// Oturum sahibine dayanan sayfanın kapısı: [UserRepository]'da kullanıcı yoksa
 /// yükler, gelince [child]'ı kurar. İçerideki sayfa kullanıcıyı
-/// `UserProvider.requireUser` ile okur.
+/// `UserRepository.requireUser` ile okur.
 ///
 /// Kullanıcı rotayla (`extra`) taşınmaz: kopya, alt ekran (adres, kimlik)
-/// provider'ı tazeleyince bayatlıyor. Tek kaynak provider.
+/// depoyu tazeleyince bayatlıyor. Tek kaynak depo.
 class CurrentUserGate extends StatefulWidget {
   const CurrentUserGate({super.key, required this.title, required this.child});
 
@@ -25,31 +25,48 @@ class CurrentUserGate extends StatefulWidget {
 }
 
 class _CurrentUserGateState extends State<CurrentUserGate> {
+  bool _loading = false;
+  String? _error;
+
   @override
   void initState() {
     super.initState();
     // Kuruluşta bildirim "build içinde setState" ile düşürürdü.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final provider = context.read<UserProvider>();
-      if (provider.user == null) provider.load();
+      if (mounted && context.read<UserRepository>().user == null) _load();
+    });
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final result = await context.read<UserRepository>().load();
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _error = result.errorOrNull?.message;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<UserProvider>();
-    if (provider.user != null) return widget.child;
+    final hasUser = context.select<UserRepository, bool>(
+      (users) => users.user != null,
+    );
+    if (hasUser) return widget.child;
 
+    final error = _error;
     return Scaffold(
       appBar: MyAppbar(title: widget.title),
-      body: provider.hasError && !provider.isLoading
+      body: error != null && !_loading
           ? EmptyState(
               icon: AppIcons.user,
               title: 'Profil bilgisi alınamadı',
-              description: provider.errorMessage ?? 'Lütfen tekrar deneyin.',
+              description: error,
               action: TextButton(
-                onPressed: provider.load,
+                onPressed: _load,
                 child: const Text('Tekrar Dene'),
               ),
             )

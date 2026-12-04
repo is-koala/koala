@@ -3,24 +3,22 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/product/network/api_config.dart';
 import 'package:koala/business/features/home/presentation/providers/b_page_provider.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_search_provider.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
-import 'package:koala/employee/features/home/presentation/providers/search_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/saved_jobs_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
+import 'package:koala/employee/features/jobs/repositories/saved_jobs_repository.dart';
+import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
+import 'package:koala/business/features/home/repositories/b_talent_pool_repository.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/services/maps_availability.dart';
 import 'package:koala/product/theme/theme_provider.dart';
 import 'package:koala/product/app.dart';
@@ -36,14 +34,13 @@ void main() {
         // (#172).
         ChangeNotifierProvider(create: (_) => MapsAvailability()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
-        ChangeNotifierProvider(create: (_) => UserProvider()),
-        ChangeNotifierProvider(create: (_) => IdentityReviewProvider()),
-        ChangeNotifierProvider(create: (_) => AvailabilityProvider()),
-        ChangeNotifierProvider(create: (_) => JobCategoryProvider()),
-        ChangeNotifierProvider(create: (_) => JobSearchProvider()),
+        ChangeNotifierProvider(create: (_) => UserRepository()),
+        ChangeNotifierProvider(create: (_) => IdentityReviewRepository()),
+        ChangeNotifierProvider(create: (_) => AvailabilityRepository()),
+        ChangeNotifierProvider(create: (_) => JobCategoryRepository()),
         ChangeNotifierProvider(create: (_) => PageProvider()),
-        ChangeNotifierProvider(create: (_) => SavedJobsProvider()),
-        ChangeNotifierProvider(create: (_) => JobAlertsProvider()),
+        ChangeNotifierProvider(create: (_) => SavedJobsRepository()),
+        ChangeNotifierProvider(create: (_) => JobAlertsRepository()),
         ChangeNotifierProvider(
           create: (_) => TimesheetQueueProvider(),
           lazy: false,
@@ -57,18 +54,17 @@ void main() {
         // önbelleğini temizler (#189).
         ChangeNotifierProvider(
           create: (_) {
-            unawaited(ReviewProvider.purgeLegacyCache());
-            return ReviewProvider();
+            unawaited(ReviewRepository.purgeLegacyCache());
+            return ReviewRepository();
           },
         ),
-        ChangeNotifierProvider(create: (_) => NotificationProvider()),
-        ChangeNotifierProvider(create: (_) => ApplyProvider()),
-        ChangeNotifierProvider(create: (_) => SearchProvider()),
+        ChangeNotifierProvider(create: (_) => NotificationRepository()),
+        ChangeNotifierProvider(create: (_) => ApplyRepository()),
         ChangeNotifierProvider(create: (_) => BPageProvider()),
-        ChangeNotifierProvider(create: (_) => BJobsProvider()),
-        ChangeNotifierProvider(create: (_) => BCompanyProvider()),
-        ChangeNotifierProvider(create: (_) => BJobTemplatesProvider()),
-        ChangeNotifierProvider(create: (_) => BTalentPoolProvider()),
+        ChangeNotifierProvider(create: (_) => BJobsRepository()),
+        ChangeNotifierProvider(create: (_) => BCompanyRepository()),
+        ChangeNotifierProvider(create: (_) => BJobTemplatesRepository()),
+        ChangeNotifierProvider(create: (_) => BTalentPoolRepository()),
       ],
       child: App(),
     ),

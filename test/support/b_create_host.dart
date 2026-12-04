@@ -1,0 +1,43 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:koala/business/features/home/presentation/pages/b_create_page.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_create_viewmodel.dart';
+import 'package:koala/business/features/home/services/b_payment_service.dart';
+import 'package:koala/business/features/transport/models/transport_plan_draft.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/product/features/transport/services/transport_service.dart';
+import 'package:koala/product/models/confirmed_address.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:provider/provider.dart';
+
+/// İlan formunu kendi modeliyle kurar; `UserRepository` ve `JobCategoryRepository`
+/// üstte verilmiş olmalı. Yayınlamayan ya da şablon açmayan testler
+/// `BJobsRepository` / `BJobTemplatesRepository` vermeyebilir; o zaman boş birer
+/// örnek kullanılır. [initialAddress] harita ekranını, [initialTransport]
+/// düzenleyiciyi atlar.
+Widget bCreateHost({
+  BPaymentService? paymentService,
+  TransportService? transportService,
+  ConfirmedAddress? initialAddress,
+  TransportPlanDraft? initialTransport,
+}) {
+  return ViewModelHost(
+    create: (context) => BCreateViewModel(
+      users: context.read<UserRepository>(),
+      categories: context.read<JobCategoryRepository>(),
+      jobs:
+          Provider.of<BJobsRepository?>(context, listen: false) ??
+          BJobsRepository(),
+      templates:
+          Provider.of<BJobTemplatesRepository?>(context, listen: false) ??
+          BJobTemplatesRepository(),
+      paymentService: paymentService,
+      transportService: transportService,
+      initialAddress: initialAddress,
+      initialTransport: initialTransport,
+    ),
+    builder: (context, viewModel) => BCreatePage(viewModel: viewModel),
+  );
+}

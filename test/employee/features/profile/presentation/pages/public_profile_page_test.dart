@@ -9,6 +9,9 @@ import 'package:koala/employee/features/chat/models/chat_participant.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
 import 'package:koala/employee/features/profile/models/public_profile_args.dart';
 import 'package:koala/employee/features/profile/presentation/pages/public_profile_page.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/public_profile_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/router/employee_routes.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -163,11 +166,17 @@ Future<_Harness> _pump(
         path: '/',
         pageBuilder: (context, state) => MaterialPage<void>(
           key: state.pageKey,
-          child: PublicProfilePage(
-            args: args,
-            userService: UserService.withClient(api.client),
-            reviewService: ReviewService.withClient(api.client),
-            jobService: JobService.withClient(api.client),
+          child: ViewModelHost(
+            create: (context) => PublicProfileViewModel(
+              args: args,
+              currentUserId: context.read<UserRepository>().user?.id,
+              userService: UserService.withClient(api.client),
+              jobService: JobService.withClient(api.client),
+            ),
+            builder: (context, viewModel) => PublicProfilePage(
+              viewModel: viewModel,
+              reviewService: ReviewService.withClient(api.client),
+            ),
           ),
         ),
       ),
@@ -472,23 +481,23 @@ void main() {
   // Kimlik yol parametresi; `extra` yalnızca kapağı önceden doldurur ve
   // eksik ya da yanlış olması sayfayı açılmaktan alıkoymaz.
   test('rota: kimlik yol parametresinden, extra yalnız aynı kişiyse', () {
-    final bare = PublicProfilePage.fromRoute(userId: 'user-9');
-    expect(bare.args.userId, 'user-9');
-    expect(bare.args.name, isNull);
+    final bare = PublicProfileArgs.fromRoute(userId: 'user-9');
+    expect(bare.userId, 'user-9');
+    expect(bare.name, isNull);
 
     expect(
-      PublicProfilePage.fromRoute(userId: 'user-9', extra: ayse).args,
+      PublicProfileArgs.fromRoute(userId: 'user-9', extra: ayse),
       same(ayse),
     );
 
     // Başka kişinin extra'sı: kimlik de ad da yol parametresine uyuyor.
     const other = PublicProfileArgs(userId: 'user-1', name: 'Başkası');
-    final mismatched = PublicProfilePage.fromRoute(
+    final mismatched = PublicProfileArgs.fromRoute(
       userId: 'user-9',
       extra: other,
     );
-    expect(mismatched.args.userId, 'user-9');
-    expect(mismatched.args.name, isNull);
+    expect(mismatched.userId, 'user-9');
+    expect(mismatched.name, isNull);
 
     // Beklenmeyen türler fırlatmıyor.
     for (final extra in <Object?>[
@@ -497,9 +506,9 @@ void main() {
       'user-9',
       const {'a': 1},
     ]) {
-      final page = PublicProfilePage.fromRoute(userId: 'user-9', extra: extra);
-      expect(page.args.userId, 'user-9', reason: '$extra');
-      expect(page.args.name, isNull, reason: '$extra');
+      final page = PublicProfileArgs.fromRoute(userId: 'user-9', extra: extra);
+      expect(page.userId, 'user-9', reason: '$extra');
+      expect(page.name, isNull, reason: '$extra');
     }
   });
 

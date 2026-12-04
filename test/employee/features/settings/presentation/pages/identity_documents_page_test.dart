@@ -5,15 +5,17 @@ import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/employee/features/settings/presentation/viewmodels/identity_documents_viewmodel.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/models/identity_document_error.dart';
 import 'package:koala/employee/features/settings/models/identity_photo.dart';
 import 'package:koala/employee/features/settings/models/identity_photo_slot.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
 import 'package:koala/employee/features/settings/presentation/pages/identity_documents_page.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/presentation/widgets/identity_photo_tile.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/employee/features/settings/services/identity_photo_picker.dart';
@@ -63,8 +65,8 @@ class _Harness {
   final FakeApi api;
   final GoRouter router;
   final _FakePicker picker;
-  final IdentityReviewProvider reviews;
-  final UserProvider users;
+  final IdentityReviewRepository reviews;
+  final UserRepository users;
 
   /// Sayfanın `pop` sonucu; kapanmadıysa `null` kalır.
   bool? popped;
@@ -107,10 +109,10 @@ void main() {
     CurrentUser? user,
   }) async {
     final picker = _FakePicker(photos ?? writeIdentityPhotoCandidates());
-    final reviews = IdentityReviewProvider(
+    final reviews = IdentityReviewRepository(
       service: IdentityDocumentService.withClient(api.client),
     );
-    final users = UserProvider.withUser(
+    final users = UserRepository.withUser(
       user ?? _user,
       userService: UserService.withClient(api.client),
     );
@@ -126,9 +128,15 @@ void main() {
         ),
         GoRoute(
           path: '/identity-documents',
-          builder: (context, state) => IdentityDocumentsPage(
-            service: IdentityDocumentService.withClient(api.client),
-            picker: picker,
+          builder: (context, state) => ViewModelHost(
+            create: (context) => IdentityDocumentsViewModel(
+              users: context.read<UserRepository>(),
+              identityReview: context.read<IdentityReviewRepository>(),
+              service: IdentityDocumentService.withClient(api.client),
+              picker: picker,
+            ),
+            builder: (context, viewModel) =>
+                IdentityDocumentsPage(viewModel: viewModel),
           ),
         ),
       ],
@@ -144,8 +152,10 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider<IdentityReviewProvider>.value(value: reviews),
-          ChangeNotifierProvider<UserProvider>.value(value: users),
+          ChangeNotifierProvider<IdentityReviewRepository>.value(
+            value: reviews,
+          ),
+          ChangeNotifierProvider<UserRepository>.value(value: users),
         ],
         child: MaterialApp.router(
           theme: brightness == Brightness.dark ? darkTheme : lightTheme,

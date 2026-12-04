@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/company_detail/presentation/pages/company_detail_page.dart';
+import 'package:koala/employee/features/company_detail/presentation/viewmodels/company_detail_viewmodel.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
 import 'package:koala/employee/features/home/services/job_service.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 
 import '../../../../../support/fake_api.dart';
 import '../../../../../support/pump.dart';
@@ -62,10 +64,14 @@ void main() {
 
     await pumpInApp(
       tester,
-      CompanyDetailPage(
-        companyId: 'company-7',
-        companyService: CompanyService.withClient(client),
-        jobService: JobService.withClient(client),
+      ViewModelHost(
+        create: (_) => CompanyDetailViewModel(
+          companyId: 'company-7',
+          companyService: CompanyService.withClient(client),
+          jobService: JobService.withClient(client),
+        ),
+        builder: (context, viewModel) =>
+            CompanyDetailPage(viewModel: viewModel),
       ),
     );
     await tester.pumpAndSettle();
@@ -105,10 +111,14 @@ void main() {
 
     await pumpInApp(
       tester,
-      CompanyDetailPage(
-        companyId: 'company-7',
-        companyService: CompanyService.withClient(client),
-        jobService: JobService.withClient(client),
+      ViewModelHost(
+        create: (_) => CompanyDetailViewModel(
+          companyId: 'company-7',
+          companyService: CompanyService.withClient(client),
+          jobService: JobService.withClient(client),
+        ),
+        builder: (context, viewModel) =>
+            CompanyDetailPage(viewModel: viewModel),
       ),
     );
     await tester.pumpAndSettle();

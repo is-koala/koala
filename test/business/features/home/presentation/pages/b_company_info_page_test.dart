@@ -1,21 +1,22 @@
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_company_info_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:koala/business/features/home/presentation/pages/b_company_address_page.dart';
 import 'package:koala/business/features/home/presentation/pages/b_company_info_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
-import 'package:koala/employee/features/auth/presentation/pages/company_informations_page.dart';
 import 'package:koala/employee/features/auth/presentation/registration_routes.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/models/canonical_address.dart';
 import 'package:koala/product/models/confirmed_address.dart';
 import 'package:koala/product/models/reference_location.dart';
-import 'package:koala/product/providers/map_first_address_controller.dart';
+import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
 import 'package:koala/product/services/device_location_source.dart';
 import 'package:koala/product/services/reference_location_service.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -28,6 +29,7 @@ import '../../../../../support/fake_maps_availability.dart';
 import '../../../../../support/identity_gate_test_support.dart';
 import '../../../../../support/keyboard.dart';
 import '../../../../../support/finders.dart';
+import '../../../../../support/company_informations_host.dart';
 
 const _companyJson = {
   'id': 'company_1',
@@ -197,7 +199,7 @@ Future<_Server> _pumpCompanyInfo(
     companies: companies,
     withAddress: withAddress,
   )..meFailuresLeft = meFailures;
-  final userProvider = UserProvider(
+  final userProvider = UserRepository(
     userService: UserService.withClient(server.api.client),
   );
   if (preloadUser) await tester.runAsync(userProvider.load);
@@ -209,7 +211,14 @@ Future<_Server> _pumpCompanyInfo(
         path: '/business/company-info',
         pageBuilder: (context, state) => MaterialPage<void>(
           key: state.pageKey,
-          child: const BCompanyInfoPage(),
+          child: ViewModelHost(
+            create: (context) => BCompanyInfoViewModel(
+              users: context.read<UserRepository>(),
+              companies: context.read<BCompanyRepository>(),
+            ),
+            builder: (context, viewModel) =>
+                BCompanyInfoPage(viewModel: viewModel),
+          ),
         ),
       ),
       GoRoute(
@@ -218,7 +227,7 @@ Future<_Server> _pumpCompanyInfo(
           key: state.pageKey,
           // Gerçek form; adres haritada onaylanmış gibi hazır ki kayıt tek
           // ekranda bitsin.
-          child: CompanyInformationsPage(
+          child: companyInformationsHost(
             service: BCompanyService.withClient(server.api.client),
             initialAddress: const ConfirmedAddress(
               country: ReferenceLocation(id: 'country-1', name: 'TÜRKİYE'),
@@ -264,7 +273,7 @@ Future<_Server> _pumpCompanyInfo(
         providers: [
           ChangeNotifierProvider.value(value: userProvider),
           ChangeNotifierProvider(
-            create: (_) => BCompanyProvider(
+            create: (_) => BCompanyRepository(
               service: BCompanyService.withClient(server.api.client),
               companyService: CompanyService.withClient(server.api.client),
             ),
@@ -302,7 +311,7 @@ Future<void> _dropPin(WidgetTester tester, LatLng target) async {
   final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
   map.onCameraMove!(CameraPosition(target: target));
   map.onCameraIdle!();
-  await tester.pump(MapFirstAddressController.defaultReverseDebounce);
+  await tester.pump(MapFirstAddressViewModel.defaultReverseDebounce);
   await tester.pump();
 }
 

@@ -1,36 +1,65 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/jobs/models/job_alert.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alerts_viewmodel.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
-import 'package:koala/product/extensions/num_extensions.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/confirm_dialog.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
-import 'package:provider/provider.dart';
-
-part 'job_alerts_pagemodel.dart';
 
 class JobAlertsPage extends StatefulWidget {
-  const JobAlertsPage({super.key});
+  const JobAlertsPage({super.key, required this.viewModel});
+
+  final JobAlertsViewModel viewModel;
 
   @override
   State<JobAlertsPage> createState() => _JobAlertsPageState();
 }
 
-class _JobAlertsPageState extends JobAlertsPagemodel {
+class _JobAlertsPageState extends State<JobAlertsPage> {
+  JobAlertsViewModel get _viewModel => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _viewModel.load();
+    });
+  }
+
+  Future<void> _toggle(JobAlert alert) async {
+    final error = await _viewModel.toggle(alert);
+    if (error != null && mounted) AppToast.error(context, error);
+  }
+
+  Future<void> _delete(JobAlert alert) async {
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: 'Alarmı Sil',
+      message: '${alert.name} alarmı silinsin mi?',
+      actionLabel: 'Sil',
+    );
+    if (confirmed != true) return;
+
+    final error = await _viewModel.delete(alert);
+    if (error != null && mounted) AppToast.error(context, error);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const MyAppbar(title: 'İş Alarmlarım'),
-      body: Consumer<JobAlertsProvider>(
-        builder: (context, provider, child) {
+      body: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, child) {
+          final provider = _viewModel;
           if (provider.isLoading && provider.alerts.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -47,7 +76,7 @@ class _JobAlertsPageState extends JobAlertsPagemodel {
             );
           }
           return RefreshIndicator(
-            onRefresh: () => provider.load(force: true),
+            onRefresh: provider.refresh,
             child: ListView.separated(
               padding: AppPadding.primaryAll,
               itemCount: provider.alerts.length + 1,
@@ -63,9 +92,10 @@ class _JobAlertsPageState extends JobAlertsPagemodel {
           );
         },
       ),
-      floatingActionButton: Consumer<JobAlertsProvider>(
-        builder: (context, provider, child) => FloatingActionButton.extended(
-          onPressed: provider.canCreate
+      floatingActionButton: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, child) => FloatingActionButton.extended(
+          onPressed: _viewModel.canCreate
               ? () => context.push('/job-alerts/form')
               : null,
           icon: const AppIcon(AppIcons.plus),
@@ -75,7 +105,7 @@ class _JobAlertsPageState extends JobAlertsPagemodel {
     );
   }
 
-  Widget _errorState(BuildContext context, JobAlertsProvider provider) {
+  Widget _errorState(BuildContext context, JobAlertsViewModel provider) {
     return Center(
       child: Padding(
         padding: AppPadding.primaryAll,
@@ -89,7 +119,7 @@ class _JobAlertsPageState extends JobAlertsPagemodel {
             ),
             const SizedBox(height: AppSizes.spaceMedium),
             OutlinedButton(
-              onPressed: () => provider.load(force: true),
+              onPressed: provider.refresh,
               child: const Text('Tekrar Dene'),
             ),
           ],
@@ -100,7 +130,7 @@ class _JobAlertsPageState extends JobAlertsPagemodel {
 
   Widget _alertCard(
     BuildContext context,
-    JobAlertsProvider provider,
+    JobAlertsViewModel provider,
     JobAlert alert,
   ) {
     return Material(
@@ -116,14 +146,11 @@ class _JobAlertsPageState extends JobAlertsPagemodel {
                 Expanded(
                   child: Text(alert.name, style: context.textTheme.titleSmall),
                 ),
-                Switch(
-                  value: alert.isActive,
-                  onChanged: (_) => _toggle(context, provider, alert),
-                ),
+                Switch(value: alert.isActive, onChanged: (_) => _toggle(alert)),
               ],
             ),
             Text(
-              _criteria(alert),
+              JobAlertsViewModel.criteriaOf(alert),
               style: context.textTheme.bodySmall?.copyWith(
                 color: context.textSecondary,
               ),
@@ -139,7 +166,7 @@ class _JobAlertsPageState extends JobAlertsPagemodel {
                   label: const Text('Düzenle'),
                 ),
                 TextButton.icon(
-                  onPressed: () => _delete(context, provider, alert),
+                  onPressed: () => _delete(alert),
                   icon: const AppIcon(
                     AppIcons.delete,
                     size: AppSizes.iconSmall,
@@ -154,12 +181,12 @@ class _JobAlertsPageState extends JobAlertsPagemodel {
     );
   }
 
-  Widget _limitMessage(BuildContext context, JobAlertsProvider provider) {
+  Widget _limitMessage(BuildContext context, JobAlertsViewModel provider) {
     if (provider.canCreate) return const SizedBox.shrink();
     return Padding(
       padding: AppPadding.card,
       child: Text(
-        '${JobAlertsProvider.maximumAlertCount} alarm sınırına ulaştınız. '
+        '${JobAlertsRepository.maximumAlertCount} alarm sınırına ulaştınız. '
         'Yeni alarm için önce birini silin.',
         textAlign: TextAlign.center,
         style: context.textTheme.bodySmall?.copyWith(

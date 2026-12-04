@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/employee/features/home/models/job.dart';
-import 'package:koala/employee/features/home/presentation/providers/map_explore_controller.dart';
+import 'package:koala/employee/features/home/presentation/viewmodels/map_explore_viewmodel.dart';
 import 'package:koala/product/constants/app_icon_data.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -112,7 +112,7 @@ class MapExploreOverlay extends StatelessWidget {
         context,
         icon: AppIcons.alert,
         message:
-            'Bu alanda ${MapExploreController.mapPageSize} ilandan fazlası '
+            'Bu alanda ${MapExploreViewModel.mapPageSize} ilandan fazlası '
             'var; hepsini görmek için yaklaşın.',
       );
     }

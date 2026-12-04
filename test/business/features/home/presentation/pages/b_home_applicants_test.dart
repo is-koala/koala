@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_home_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/presentation/pages/b_home_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/services/notification_service.dart';
 import 'package:provider/provider.dart';
 
@@ -65,7 +67,7 @@ void main() {
             );
           },
         );
-        final jobsProvider = BJobsProvider(
+        final jobsProvider = BJobsRepository(
           service: EmployerJobService.withClient(jobsApi.client),
         );
         await tester.runAsync(jobsProvider.load);
@@ -82,17 +84,23 @@ void main() {
             providers: [
               ChangeNotifierProvider.value(value: jobsProvider),
               ChangeNotifierProvider(
-                create: (_) => UserProvider(
+                create: (_) => UserRepository(
                   userService: UserService.withClient(auxiliaryApi.client),
                 ),
               ),
               ChangeNotifierProvider(
-                create: (_) => NotificationProvider(
+                create: (_) => NotificationRepository(
                   service: NotificationService.withClient(auxiliaryApi.client),
                 ),
               ),
             ],
-            child: const BHomePage(),
+            child: ViewModelHost(
+              create: (context) => BHomeViewModel(
+                users: context.read<UserRepository>(),
+                jobs: context.read<BJobsRepository>(),
+              ),
+              builder: (context, viewModel) => BHomePage(viewModel: viewModel),
+            ),
           ),
           brightness: brightness,
         );

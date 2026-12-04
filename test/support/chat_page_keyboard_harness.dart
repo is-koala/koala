@@ -5,7 +5,7 @@ import 'package:koala/employee/features/chat/models/conversation.dart';
 import 'package:koala/employee/features/chat/presentation/providers/chat_thread_controller.dart';
 import 'package:koala/employee/features/chat/presentation/widgets/message_textfield.dart';
 import 'package:koala/employee/features/chat/services/chat_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:provider/provider.dart';
 
 import 'chat_page_retry_harness.dart';
@@ -75,7 +75,7 @@ void registerChatPageKeyboardTests({
         addTearDown(realtime.dispose);
         addTearDown(thread.dispose);
         final userProvider = (await tester.runAsync(
-          () => _loadedUserProvider(
+          () => _loadedUserRepository(
             currentUserId: currentUserId,
             isEmployer: isEmployer,
           ),
@@ -129,7 +129,7 @@ void registerChatPageKeyboardTests({
   }
 }
 
-Future<UserProvider> _loadedUserProvider({
+Future<UserRepository> _loadedUserRepository({
   required String currentUserId,
   required bool isEmployer,
 }) async {
@@ -148,7 +148,7 @@ Future<UserProvider> _loadedUserProvider({
       },
     ),
   );
-  final provider = UserProvider(
+  final provider = UserRepository(
     userService: UserService.withClient(api.client),
   );
   await provider.load();

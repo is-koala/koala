@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/business/features/home/models/job_template.dart';
-import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_job_templates_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_info_notice.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -14,56 +14,84 @@ import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/confirm_dialog.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
-import 'package:provider/provider.dart';
-
-part 'b_job_templates_pagemodel.dart';
 
 /// İlan şablonları; oluşturma ilan detayındaki "Şablon olarak kaydet"ten.
 class BJobTemplatesPage extends StatefulWidget {
-  const BJobTemplatesPage({super.key});
+  const BJobTemplatesPage({super.key, required this.viewModel});
+
+  final BJobTemplatesViewModel viewModel;
 
   @override
   State<BJobTemplatesPage> createState() => _BJobTemplatesPageState();
 }
 
-class _BJobTemplatesPageState extends BJobTemplatesPagemodel {
+class _BJobTemplatesPageState extends State<BJobTemplatesPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.viewModel.load();
+    });
+  }
+
+  /// Geri alınamadığı için onay ister.
+  Future<void> _delete(
+    BuildContext context,
+    BJobTemplatesViewModel viewModel,
+    JobTemplate template,
+  ) async {
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: 'Şablonu Sil',
+      message:
+          '"${template.templateName}" şablonu silinsin mi? '
+          'Bu işlem geri alınamaz.',
+      actionLabel: 'Sil',
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    final error = await viewModel.delete(template);
+    if (error != null && context.mounted) AppToast.error(context, error);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.backgroundColor,
       appBar: const MyAppbar(title: 'İlan Şablonlarım'),
-      body: Consumer<BJobTemplatesProvider>(
-        builder: (context, provider, child) => _body(context, provider),
+      body: ListenableBuilder(
+        listenable: widget.viewModel,
+        builder: (context, _) => _body(context, widget.viewModel),
       ),
     );
   }
 
   /// Yükleniyor, hata ve gerçekten boş ayrı.
-  Widget _body(BuildContext context, BJobTemplatesProvider provider) {
-    if (provider.isLoading && provider.templates.isEmpty) {
+  Widget _body(BuildContext context, BJobTemplatesViewModel viewModel) {
+    if (viewModel.isLoading && viewModel.templates.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final message = provider.errorMessage;
-    if (message != null && provider.templates.isEmpty) {
-      return _errorState(context, provider, message);
+    final message = viewModel.errorMessage;
+    if (message != null && viewModel.templates.isEmpty) {
+      return _errorState(context, viewModel, message);
     }
 
-    if (provider.templates.isEmpty) return _emptyState();
+    if (viewModel.templates.isEmpty) return _emptyState();
 
     return RefreshIndicator(
-      onRefresh: () => provider.load(force: true),
+      onRefresh: () => viewModel.load(force: true),
       child: ListView.separated(
         padding: AppPadding.primaryAll,
-        itemCount: provider.templates.length + 1,
+        itemCount: viewModel.templates.length + 1,
         separatorBuilder: (context, index) =>
             const SizedBox(height: AppSizes.spaceSmall),
         itemBuilder: (context, index) {
           if (index == 0) return _notice();
           return _templateCard(
             context,
-            provider,
-            provider.templates[index - 1],
+            viewModel,
+            viewModel.templates[index - 1],
           );
         },
       ),
@@ -90,7 +118,7 @@ class _BJobTemplatesPageState extends BJobTemplatesPagemodel {
 
   Widget _errorState(
     BuildContext context,
-    BJobTemplatesProvider provider,
+    BJobTemplatesViewModel viewModel,
     String message,
   ) {
     return Center(
@@ -112,7 +140,7 @@ class _BJobTemplatesPageState extends BJobTemplatesPagemodel {
             ),
             const SizedBox(height: AppSizes.spaceMedium),
             OutlinedButton(
-              onPressed: () => provider.load(force: true),
+              onPressed: () => viewModel.load(force: true),
               child: const Text('Tekrar Dene'),
             ),
           ],
@@ -123,7 +151,7 @@ class _BJobTemplatesPageState extends BJobTemplatesPagemodel {
 
   Widget _templateCard(
     BuildContext context,
-    BJobTemplatesProvider provider,
+    BJobTemplatesViewModel viewModel,
     JobTemplate template,
   ) {
     final createdAt = template.createdAt;
@@ -156,7 +184,7 @@ class _BJobTemplatesPageState extends BJobTemplatesPagemodel {
             ),
             const SizedBox(height: AppSizes.spaceTiny),
             Text(
-              _summary(template),
+              BJobTemplatesViewModel.summaryOf(template),
               style: context.textTheme.bodySmall?.copyWith(
                 color: context.textSecondary,
               ),
@@ -176,7 +204,7 @@ class _BJobTemplatesPageState extends BJobTemplatesPagemodel {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton.icon(
-                  onPressed: () => _delete(context, provider, template),
+                  onPressed: () => _delete(context, viewModel, template),
                   icon: const AppIcon(
                     AppIcons.delete,
                     size: AppSizes.iconSmall,

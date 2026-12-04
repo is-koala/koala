@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/home/models/job.dart';
-import 'package:koala/employee/features/home/presentation/providers/map_explore_controller.dart';
+import 'package:koala/employee/features/home/presentation/viewmodels/map_explore_viewmodel.dart';
 import 'package:koala/employee/features/home/presentation/widgets/map_explore_overlay.dart';
 
 import '../../../../../support/pump.dart';
@@ -84,7 +84,7 @@ void main() {
 
       expect(
         find.textContaining(
-          '${MapExploreController.mapPageSize} ilandan fazlası',
+          '${MapExploreViewModel.mapPageSize} ilandan fazlası',
         ),
         findsOneWidget,
       );
@@ -130,9 +130,7 @@ void main() {
     );
 
     expect(
-      find.textContaining(
-        '${MapExploreController.mapPageSize} ilandan fazlası',
-      ),
+      find.textContaining('${MapExploreViewModel.mapPageSize} ilandan fazlası'),
       findsOneWidget,
     );
     expect(find.text('İlan a'), findsOneWidget);

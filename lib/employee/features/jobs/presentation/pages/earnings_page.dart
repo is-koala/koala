@@ -1,14 +1,10 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/employee/features/jobs/models/assignment.dart';
 import 'package:koala/employee/features/jobs/models/my_job.dart';
 import 'package:koala/employee/features/jobs/models/payout.dart';
 import 'package:koala/employee/features/jobs/presentation/widgets/payout_detail_sheet.dart';
 import 'package:koala/employee/features/jobs/presentation/widgets/payout_status_badge.dart';
-import 'package:koala/employee/features/jobs/services/assignment_service.dart';
-import 'package:koala/employee/features/jobs/services/payout_service.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/earnings_viewmodel.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -18,45 +14,74 @@ import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/extensions/date_extensions.dart';
 import 'package:koala/product/formatters/turkish_money_formatter.dart';
 import 'package:koala/product/formatters/financial_failure_message.dart';
-import 'package:koala/product/network/api_exception.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 
-part 'earnings_pagemodel.dart';
-
 class EarningsPage extends StatefulWidget {
-  const EarningsPage({super.key, this.service, this.assignmentService});
+  const EarningsPage({super.key, required this.viewModel});
 
-  final PayoutService? service;
-  final AssignmentService? assignmentService;
+  final EarningsViewModel viewModel;
 
   @override
   State<EarningsPage> createState() => _EarningsPageState();
 }
 
-class _EarningsPageState extends EarningsPagemodel {
+class _EarningsPageState extends State<EarningsPage> {
   static const double _spinnerStroke = 2;
+
+  EarningsViewModel get _viewModel => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel.load();
+  }
+
+  Future<void> _openDetail(Payout payout) {
+    return PayoutDetailSheet.show(
+      context,
+      payout: payout,
+      jobTitle: _viewModel.assignmentOf(payout)?.job.title,
+      onOpenWork: () => _openWork(payout),
+    );
+  }
+
+  /// Atama çekilemezse toast.
+  Future<void> _openWork(Payout payout) async {
+    final result = await _viewModel.resolveAssignment(payout);
+    if (result == null || !mounted) return;
+    switch (result) {
+      case Ok(:final value):
+        await context.push('/work-detail', extra: MyJob.fromAssignment(value));
+      case Failure(:final error):
+        AppToast.error(context, error.message);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.backgroundColor,
       appBar: const MyAppbar(title: 'Kazançlarım'),
-      body: _body(),
+      body: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) => _body(),
+      ),
     );
   }
 
   Widget _body() {
-    if (_isLoading) {
+    if (_viewModel.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final error = _errorMessage;
+    final error = _viewModel.errorMessage;
     if (error != null) return _errorState(error);
 
-    if (_payouts.isEmpty) {
+    if (_viewModel.payouts.isEmpty) {
       return const EmptyState(
         icon: AppIcons.moneyBag,
         title: 'Henüz bir ödeme almadın.',
@@ -65,16 +90,16 @@ class _EarningsPageState extends EarningsPagemodel {
     }
 
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: _viewModel.load,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: AppPadding.primaryAll,
-        itemCount: _payouts.length + 1,
+        itemCount: _viewModel.payouts.length + 1,
         separatorBuilder: (context, index) =>
             const SizedBox(height: AppSizes.spaceSmall),
         itemBuilder: (context, index) {
           if (index == 0) return _summaryCard();
-          return _payoutCard(_payouts[index - 1]);
+          return _payoutCard(_viewModel.payouts[index - 1]);
         },
       ),
     );
@@ -93,7 +118,10 @@ class _EarningsPageState extends EarningsPagemodel {
               style: context.textTheme.bodyMedium,
             ),
             const SizedBox(height: AppSizes.spaceMedium),
-            OutlinedButton(onPressed: _load, child: const Text('Tekrar Dene')),
+            OutlinedButton(
+              onPressed: _viewModel.load,
+              child: const Text('Tekrar Dene'),
+            ),
           ],
         ),
       ),
@@ -112,18 +140,24 @@ class _EarningsPageState extends EarningsPagemodel {
         children: [
           Text('Kazanç Özeti', style: context.textTheme.titleMedium),
           const SizedBox(height: AppSizes.space),
-          _summaryRow('Tamamlanan', _totalsFor(const {PayoutStatus.completed})),
+          _summaryRow(
+            'Tamamlanan',
+            _viewModel.totalsFor(const {PayoutStatus.completed}),
+          ),
           const SizedBox(height: AppSizes.spaceSmall),
           _summaryRow(
             'Bekleyen / işlenen',
-            _totalsFor(const {PayoutStatus.pending, PayoutStatus.processing}),
+            _viewModel.totalsFor(const {
+              PayoutStatus.pending,
+              PayoutStatus.processing,
+            }),
           ),
         ],
       ),
     );
   }
 
-  Widget _summaryRow(String label, List<_CurrencyTotal> totals) {
+  Widget _summaryRow(String label, List<CurrencyTotal> totals) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -160,8 +194,8 @@ class _EarningsPageState extends EarningsPagemodel {
   /// `jobTitle`'ından, eski sunucuda atama listesinden; yoksa satır adsız ama
   /// yine tıklanabilir.
   Widget _payoutCard(Payout payout) {
-    final assignment = _assignments[payout.jobAssignmentId];
-    final isOpening = _openingPayoutId == payout.id;
+    final assignment = _viewModel.assignmentOf(payout);
+    final isOpening = _viewModel.openingPayoutId == payout.id;
 
     return Material(
       color: context.tileColor,
@@ -169,7 +203,9 @@ class _EarningsPageState extends EarningsPagemodel {
       child: InkWell(
         key: ValueKey('payout-${payout.id}'),
         borderRadius: AppRadius.innerCircular,
-        onTap: _openingPayoutId != null ? null : () => _openDetail(payout),
+        onTap: _viewModel.openingPayoutId != null
+            ? null
+            : () => _openDetail(payout),
         child: Padding(
           padding: AppPadding.card,
           child: _payoutBody(

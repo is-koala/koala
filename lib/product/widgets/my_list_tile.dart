@@ -95,9 +95,25 @@ class MyListTile extends StatelessWidget {
 /// [MyListTile]'ları tek kartta, aralarında ince çizgiyle toplar. [title]
 /// kartın üstünde küçük, sönük bir başlık.
 class MyListGroup extends StatelessWidget {
-  const MyListGroup({super.key, this.title, required this.children});
+  const MyListGroup({
+    super.key,
+    this.title,
+    this.header,
+    this.borderColor,
+    this.backgroundColor,
+    required this.children,
+  });
 
   final String? title;
+
+  /// Kartın içinde, ilk satırın üstünde duran parça (ör. uyarı metni).
+  final Widget? header;
+
+  /// Verilirse kart bu renkte çerçevelenir; uyarı kartı bunu kullanır.
+  final Color? borderColor;
+
+  /// Verilmezse [context.tileColor].
+  final Color? backgroundColor;
 
   final List<Widget> children;
 
@@ -108,6 +124,7 @@ class MyListGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = this.title;
+    final rows = [?header, ...children];
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSizes.spaceLarge),
       child: Column(
@@ -127,13 +144,18 @@ class MyListGroup extends StatelessWidget {
               ),
             ),
           Material(
-            color: context.tileColor,
-            borderRadius: AppRadius.innerCircular,
+            color: backgroundColor ?? context.tileColor,
+            shape: RoundedRectangleBorder(
+              borderRadius: AppRadius.innerCircular,
+              side: borderColor == null
+                  ? BorderSide.none
+                  : BorderSide(color: borderColor!),
+            ),
             clipBehavior: Clip.antiAlias,
             child: _MyListGroupScope(
               child: Column(
                 children: [
-                  for (var i = 0; i < children.length; i++) ...[
+                  for (var i = 0; i < rows.length; i++) ...[
                     if (i > 0)
                       Divider(
                         height: AppSizes.divider,
@@ -141,7 +163,7 @@ class MyListGroup extends StatelessWidget {
                         indent: _dividerIndent,
                         color: context.dividerColor,
                       ),
-                    children[i],
+                    rows[i],
                   ],
                 ],
               ),

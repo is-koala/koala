@@ -6,9 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/jobs/models/my_job.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/earnings_page.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/earnings_viewmodel.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
 import 'package:koala/employee/features/jobs/services/payout_service.dart';
 import 'package:koala/product/theme/theme.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 
 import '../../../../../support/fake_api.dart';
 import '../../../../../support/pump.dart';
@@ -26,10 +28,13 @@ Future<void> pumpPage(WidgetTester tester, FakeApi api) {
   );
   return pumpInApp(
     tester,
-    EarningsPage(
+    ViewModelHost(
       key: UniqueKey(),
-      service: PayoutService.withClient(api.client),
-      assignmentService: AssignmentService.withClient(assignmentsApi.client),
+      create: (_) => EarningsViewModel(
+        service: PayoutService.withClient(api.client),
+        assignmentService: AssignmentService.withClient(assignmentsApi.client),
+      ),
+      builder: (context, viewModel) => EarningsPage(viewModel: viewModel),
     ),
   );
 }
@@ -248,11 +253,15 @@ void main() {
             path: '/earnings',
             pageBuilder: (context, state) => MaterialPage<void>(
               key: state.pageKey,
-              child: EarningsPage(
-                service: PayoutService.withClient(payoutApi.client),
-                assignmentService: AssignmentService.withClient(
-                  assignmentsApi.client,
+              child: ViewModelHost(
+                create: (_) => EarningsViewModel(
+                  service: PayoutService.withClient(payoutApi.client),
+                  assignmentService: AssignmentService.withClient(
+                    assignmentsApi.client,
+                  ),
                 ),
+                builder: (context, viewModel) =>
+                    EarningsPage(viewModel: viewModel),
               ),
             ),
           ),

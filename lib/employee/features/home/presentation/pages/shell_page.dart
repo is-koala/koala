@@ -1,10 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/chat/presentation/pages/chat_list_page.dart';
+import 'package:koala/employee/features/chat/presentation/viewmodels/chat_list_viewmodel.dart';
 import 'package:koala/employee/features/home/presentation/pages/explore_pages/explore_page.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/jobs_page.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/profile/presentation/pages/profile_page.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/profile_viewmodel.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/product/constants/app_shadows.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -12,6 +17,7 @@ import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/widgets/navbar_item.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 
 class ShellPage extends StatefulWidget {
@@ -30,18 +36,37 @@ class _ShellPageState extends State<ShellPage> {
   int _selectedIndex = 0;
   late PageController _pageController;
 
-  // Sayfalar burada ki durumları korunsun.
-  static const List<Widget> _pages = [
-    ExplorePage(),
-    JobsPage(),
-    ChatListPage(),
-    ProfilePage(),
+  /// Bir kez kurulur; `PageView` sekmeleri canlı tutar, ViewModel'ler de
+  /// sekmeyle birlikte yaşar.
+  final List<Widget> _pages = [
+    const ExplorePage(),
+    const JobsPage(),
+    ViewModelHost(
+      create: (context) =>
+          ChatListViewModel(users: context.read<UserRepository>()),
+      builder: (context, viewModel) => ChatListPage(viewModel: viewModel),
+    ),
+    ViewModelHost(
+      create: (context) => ProfileViewModel(
+        users: context.read<UserRepository>(),
+        availability: context.read<AvailabilityRepository>(),
+        identityReview: context.read<IdentityReviewRepository>(),
+      ),
+      builder: (context, viewModel) => ProfilePage(viewModel: viewModel),
+    ),
   ];
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
+    // Başvuru, profil ve sohbet `/users/me`'ye dayanıyor; kabuk açılınca
+    // arkada yüklenir ki o ekranlar boş gösterge ile açılmasın.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final users = context.read<UserRepository?>();
+      if (users != null && users.user == null) users.load();
+    });
   }
 
   @override

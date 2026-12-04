@@ -6,7 +6,7 @@ import 'package:koala/product/network/api_config.dart';
 import 'package:koala/product/network/app_update_gate.dart';
 import 'package:koala/product/network/realtime_connection_keeper.dart';
 import 'package:koala/product/network/session_manager.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/router/app_link_coordinator.dart';
 import 'package:koala/product/router/router_manager.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -43,7 +43,7 @@ class _AppState extends State<App> {
 
   void _refreshBadge() {
     if (!mounted) return;
-    unawaited(context.read<NotificationProvider>().refreshQuietly());
+    unawaited(context.read<NotificationRepository>().refreshQuietly());
   }
 
   /// Backend'in ürettiği bağlantıları flavor şeması ve web hostlarıyla

@@ -8,7 +8,7 @@ import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/constants/upload_limits.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/models/gallery_image.dart';
-import 'package:koala/product/providers/job_gallery_provider.dart';
+import 'package:koala/product/viewmodels/job_gallery_viewmodel.dart';
 import 'package:koala/product/widgets/app_bottom_sheet.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/confirm_dialog.dart';
@@ -33,7 +33,7 @@ class BJobGallerySection extends StatefulWidget {
   final List<GalleryImage> companyImages;
 
   /// Verilmezse kendi provider'ını kurar.
-  final JobGalleryProvider? provider;
+  final JobGalleryViewModel? provider;
 
   final GalleryImageChooser? chooseImage;
 
@@ -42,7 +42,7 @@ class BJobGallerySection extends StatefulWidget {
 }
 
 class _BJobGallerySectionState extends State<BJobGallerySection> {
-  late final JobGalleryProvider _provider;
+  late final JobGalleryViewModel _provider;
   late final bool _ownsProvider;
   List<GalleryImage>? _pendingOrder;
 
@@ -55,7 +55,7 @@ class _BJobGallerySectionState extends State<BJobGallerySection> {
   void initState() {
     super.initState();
     _ownsProvider = widget.provider == null;
-    _provider = widget.provider ?? JobGalleryProvider();
+    _provider = widget.provider ?? JobGalleryViewModel();
     _provider.addListener(_onChanged);
     _provider.load(widget.jobId);
   }

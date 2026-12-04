@@ -2,19 +2,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_settings_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
+import 'package:koala/business/features/home/repositories/b_talent_pool_repository.dart';
 import 'package:koala/employee/features/jobs/models/assignment.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:koala/product/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_settings_viewmodel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../../support/notification_test_support.dart';
@@ -35,7 +37,7 @@ void main() {
       // İşveren de değerlendirme bırakıyor (#185): çıkışta oturum belleği
       // de silinmeli, yoksa aynı cihazdaki sonraki hesap öncekinin "az önce
       // gönderdim" kaydını görürdü.
-      final reviews = ReviewProvider(
+      final reviews = ReviewRepository(
         service: ReviewService.withClient(reviewApi().client),
       );
       await tester.runAsync(
@@ -55,15 +57,20 @@ void main() {
         routes: [
           GoRoute(
             path: '/business/settings',
-            builder: (context, state) => BSettingsPage(
-              onLogout: () async {
-                wasClearBeforeLogout = notifications.notifications.isEmpty;
-                try {
-                  throw StateError('uzak çıkış başarısız');
-                } on StateError {
-                  // AuthService uzak API hatasını yutup yerel çıkışı sürdürür.
-                }
-              },
+            builder: (context, state) => ViewModelHost(
+              create: (context) => bSettingsViewModel(
+                context,
+                signOut: () async {
+                  wasClearBeforeLogout = notifications.notifications.isEmpty;
+                  try {
+                    throw StateError('uzak çıkış başarısız');
+                  } on StateError {
+                    // AuthService uzak API hatasını yutup yerel çıkışı sürdürür.
+                  }
+                },
+              ),
+              builder: (context, viewModel) =>
+                  BSettingsPage(viewModel: viewModel),
             ),
           ),
           GoRoute(
@@ -78,13 +85,13 @@ void main() {
           providers: [
             ChangeNotifierProvider(create: (_) => ThemeProvider()),
             ChangeNotifierProvider.value(value: notifications),
-            ChangeNotifierProvider(create: (_) => UserProvider()),
-            ChangeNotifierProvider(create: (_) => IdentityReviewProvider()),
-            ChangeNotifierProvider(create: (_) => AvailabilityProvider()),
-            ChangeNotifierProvider(create: (_) => BJobsProvider()),
-            ChangeNotifierProvider(create: (_) => BCompanyProvider()),
-            ChangeNotifierProvider(create: (_) => BJobTemplatesProvider()),
-            ChangeNotifierProvider(create: (_) => BTalentPoolProvider()),
+            ChangeNotifierProvider(create: (_) => UserRepository()),
+            ChangeNotifierProvider(create: (_) => IdentityReviewRepository()),
+            ChangeNotifierProvider(create: (_) => AvailabilityRepository()),
+            ChangeNotifierProvider(create: (_) => BJobsRepository()),
+            ChangeNotifierProvider(create: (_) => BCompanyRepository()),
+            ChangeNotifierProvider(create: (_) => BJobTemplatesRepository()),
+            ChangeNotifierProvider(create: (_) => BTalentPoolRepository()),
             ChangeNotifierProvider.value(value: reviews),
           ],
           child: MaterialApp.router(theme: lightTheme, routerConfig: router),

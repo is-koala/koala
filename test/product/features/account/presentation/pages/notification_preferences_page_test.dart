@@ -4,7 +4,9 @@ import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/product/features/account/presentation/pages/notification_preferences_page.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/notification_preferences_viewmodel.dart';
 import 'package:koala/product/features/account/services/notification_preference_service.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -101,8 +103,12 @@ void main() {
   }) async {
     await pumpInApp(
       tester,
-      NotificationPreferencesPage(
-        service: NotificationPreferenceService.withClient(server.api.client),
+      ViewModelHost(
+        create: (_) => NotificationPreferencesViewModel(
+          service: NotificationPreferenceService.withClient(server.api.client),
+        ),
+        builder: (context, viewModel) =>
+            NotificationPreferencesPage(viewModel: viewModel),
       ),
       brightness: brightness,
     );

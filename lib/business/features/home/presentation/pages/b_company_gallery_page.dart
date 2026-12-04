@@ -1,10 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_company_gallery_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_gallery_tile.dart';
-import 'package:koala/business/features/home/services/b_gallery_upload_validator.dart';
 import 'package:koala/product/models/gallery_image.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_radius.dart';
@@ -16,54 +14,102 @@ import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/confirm_dialog.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
-import 'package:provider/provider.dart';
-
-part 'b_company_gallery_pagemodel.dart';
 
 /// Şirket galerisi yönetimi. Uçlar galerinin tamamını döndürüyor, ekran listeyi
 /// hesaplamıyor. Sıralama bırakıldığı anda **galerinin tamamı** tek `PUT` ile
 /// gider. Denetimler yalnız `ADMIN`'de: sunucu yetkisize `404` döndürdüğü için
 /// düğme yanıltıcı hataya çıkardı.
 class BCompanyGalleryPage extends StatefulWidget {
-  const BCompanyGalleryPage({super.key});
+  const BCompanyGalleryPage({super.key, required this.viewModel});
+
+  final BCompanyGalleryViewModel viewModel;
 
   @override
   State<BCompanyGalleryPage> createState() => _BCompanyGalleryPageState();
 }
 
-class _BCompanyGalleryPageState extends BCompanyGalleryPagemodel {
+class _BCompanyGalleryPageState extends State<BCompanyGalleryPage> {
   static const double _spinnerStroke = 2;
+
+  BCompanyGalleryViewModel get viewModel => widget.viewModel;
+
+  List<GalleryImage> get images => viewModel.images;
+
+  bool get canManage => viewModel.canManage;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) viewModel.reload();
+    });
+  }
+
+  void _show(GalleryActionResult result) {
+    if (!mounted) return;
+    if (result.succeeded) {
+      AppToast.success(context, result.message);
+    } else {
+      AppToast.error(context, result.message);
+    }
+  }
+
+  Future<void> pickImage() async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked == null || !mounted) return;
+    _show(await viewModel.addImage(picked.path));
+  }
+
+  Future<void> onReorder(int oldIndex, int newIndex) async =>
+      _show(await viewModel.reorder(oldIndex, newIndex));
+
+  Future<void> setCover(GalleryImage image) async =>
+      _show(await viewModel.setCover(image));
+
+  Future<void> remove(GalleryImage image) async {
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: 'Görseli kaldır',
+      message: image.isCover
+          ? 'Bu görsel kapak. Kaldırılırsa sıradaki görsel kapak olur.'
+          : 'Görsel galeriden kaldırılacak.',
+      actionLabel: 'Kaldır',
+    );
+    if (confirmed != true || !mounted) return;
+    _show(await viewModel.remove(image));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<BCompanyProvider>();
-
     return Scaffold(
       backgroundColor: context.backgroundColor,
       appBar: MyAppbar(title: 'Şirket Galerisi'),
-      body: _body(provider),
+      body: ListenableBuilder(
+        listenable: viewModel,
+        builder: (context, _) => _body(viewModel),
+      ),
     );
   }
 
-  Widget _body(BCompanyProvider provider) {
-    if (provider.isLoading && provider.company == null) {
+  Widget _body(BCompanyGalleryViewModel viewModel) {
+    if (viewModel.isLoading && !viewModel.hasCompany) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final message = provider.errorMessage;
-    if (message != null && provider.company == null) {
+    final message = viewModel.errorMessage;
+    if (message != null && !viewModel.hasCompany) {
       return EmptyState(
         icon: AppIcons.alert,
         title: 'Galeri alınamadı',
         description: message,
         action: OutlinedButton(
-          onPressed: reload,
+          onPressed: viewModel.reload,
           child: const Text('Tekrar Dene'),
         ),
       );
     }
 
-    if (provider.company == null) {
+    if (!viewModel.hasCompany) {
       return const EmptyState(
         icon: AppIcons.building,
         title: 'Kayıtlı firmanız yok',
@@ -75,10 +121,10 @@ class _BCompanyGalleryPageState extends BCompanyGalleryPagemodel {
 
     return ReorderableListView.builder(
       padding: AppPadding.primaryAll,
-      header: _header(provider),
+      header: _header(viewModel),
       // Sürükleme yalnız yetkilide ve istek uçmuyorken; yoksa ikinci `PUT`
       // yanıttan önce giderdi.
-      buildDefaultDragHandles: canManage && !provider.isGalleryBusy,
+      buildDefaultDragHandles: canManage && !viewModel.isGalleryBusy,
       onReorderItem: onReorder,
       itemCount: images.length,
       itemBuilder: (context, index) {
@@ -89,20 +135,20 @@ class _BCompanyGalleryPageState extends BCompanyGalleryPagemodel {
           image: image,
           position: index + 1,
           canManage: canManage,
-          onSetCover: provider.isGalleryBusy ? null : () => setCover(image),
-          onRemove: provider.isGalleryBusy ? null : () => remove(image),
+          onSetCover: viewModel.isGalleryBusy ? null : () => setCover(image),
+          onRemove: viewModel.isGalleryBusy ? null : () => remove(image),
         );
       },
     );
   }
 
-  Widget _header(BCompanyProvider provider) {
+  Widget _header(BCompanyGalleryViewModel viewModel) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _intro(),
         const SizedBox(height: AppSizes.spaceMedium),
-        if (canManage) ...[_addButton(provider), _limitNotice(provider)],
+        if (canManage) ...[_addButton(viewModel), _limitNotice(viewModel)],
         if (images.isEmpty) _emptyGallery(),
         const SizedBox(height: AppSizes.space),
       ],
@@ -124,14 +170,14 @@ class _BCompanyGalleryPageState extends BCompanyGalleryPagemodel {
     );
   }
 
-  Widget _addButton(BCompanyProvider provider) {
-    final canAdd = provider.canAddGalleryImage && !provider.isGalleryBusy;
+  Widget _addButton(BCompanyGalleryViewModel viewModel) {
+    final canAdd = viewModel.canAddGalleryImage && !viewModel.isGalleryBusy;
 
     return SizedBox(
       width: double.infinity,
       child: OutlinedButton.icon(
         onPressed: canAdd ? pickImage : null,
-        icon: provider.isGalleryBusy
+        icon: viewModel.isGalleryBusy
             ? SizedBox.square(
                 dimension: AppSizes.iconSmall,
                 child: CircularProgressIndicator(
@@ -155,8 +201,8 @@ class _BCompanyGalleryPageState extends BCompanyGalleryPagemodel {
     );
   }
 
-  Widget _limitNotice(BCompanyProvider provider) {
-    final isFull = !provider.canAddGalleryImage;
+  Widget _limitNotice(BCompanyGalleryViewModel viewModel) {
+    final isFull = !viewModel.canAddGalleryImage;
 
     return Padding(
       padding: const EdgeInsets.only(top: AppSizes.spaceSmall),

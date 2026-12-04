@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_transport_plan_viewmodel.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/transport/models/transport_plan_draft.dart';
 import 'package:koala/business/features/transport/presentation/pages/b_shuttle_editor_page.dart';
@@ -16,6 +17,10 @@ import 'package:koala/product/theme/theme.dart';
 import '../../../../../support/fake_api.dart';
 import '../../../../../support/finders.dart';
 import '../../../../../support/transport_fixtures.dart';
+
+import 'package:koala/business/features/transport/presentation/viewmodels/b_stop_editor_viewmodel.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_editor_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 
 const _moda = ConfirmedAddress(
   country: ReferenceLocation(id: 'c-1', name: 'Türkiye'),
@@ -108,9 +113,15 @@ Future<Harness> pumpEditor(
         path: BusinessRoutes.transportPlan,
         pageBuilder: (context, state) => MaterialPage<Object>(
           key: state.pageKey,
-          child: BTransportPlanPage(
-            args: state.extra as BTransportPlanArgs,
-            service: TransportService.withClient(api.client),
+          child: ViewModelHost(
+            create: (context) =>
+                (state.extra as BTransportPlanArgs).createViewModel(
+                  service: TransportService.withClient(api.client),
+                ),
+            builder: (context, viewModel) => BTransportPlanPage(
+              args: state.extra as BTransportPlanArgs,
+              viewModel: viewModel,
+            ),
           ),
         ),
       ),
@@ -118,14 +129,28 @@ Future<Harness> pumpEditor(
         path: BusinessRoutes.transportShuttle,
         pageBuilder: (context, state) => MaterialPage<ShuttleDraft>(
           key: state.pageKey,
-          child: BShuttleEditorPage(args: state.extra as BShuttleEditorArgs),
+          child: ViewModelHost(
+            create: (context) => BShuttleEditorViewModel(
+              shuttle: (state.extra as BShuttleEditorArgs).shuttle,
+              jobStart: (state.extra as BShuttleEditorArgs).jobStart,
+            ),
+            builder: (context, viewModel) =>
+                BShuttleEditorPage(viewModel: viewModel),
+          ),
         ),
       ),
       GoRoute(
         path: BusinessRoutes.transportStop,
         pageBuilder: (context, state) => MaterialPage<StopDraft>(
           key: state.pageKey,
-          child: BStopEditorPage(args: state.extra as BStopEditorArgs),
+          child: ViewModelHost(
+            create: (context) => BStopEditorViewModel(
+              stop: (state.extra as BStopEditorArgs).stop,
+              jobStart: (state.extra as BStopEditorArgs).jobStart,
+            ),
+            builder: (context, viewModel) =>
+                BStopEditorPage(viewModel: viewModel),
+          ),
         ),
       ),
       GoRoute(
@@ -589,7 +614,7 @@ void main() {
         await _tapSave(tester);
 
         expect(
-          find.text(BTransportPlanPagemodel.directionLockedText),
+          find.text(BTransportPlanViewModel.directionLockedText),
           findsOneWidget,
         );
         expect(

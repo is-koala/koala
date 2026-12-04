@@ -7,8 +7,7 @@ import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/extensions/date_extensions.dart';
 import 'package:koala/product/models/report.dart';
-import 'package:koala/product/network/api_exception.dart';
-import 'package:koala/product/services/report_service.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/reports_viewmodel.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/empty_state.dart';
@@ -16,7 +15,13 @@ import 'package:koala/product/widgets/empty_state.dart';
 /// Kullanıcının şikayetleri; `Scaffold` ve başlık çağırana ait. Moderasyonun
 /// notu satırda görünüyor.
 class ReportView extends StatefulWidget {
-  const ReportView({super.key, this.bottomPadding = AppSizes.space});
+  const ReportView({
+    super.key,
+    required this.viewModel,
+    this.bottomPadding = AppSizes.space,
+  });
+
+  final ReportsViewModel viewModel;
 
   /// İşveren tarafında navbar'ın altında kalmasın diye büyütülüyor.
   final double bottomPadding;
@@ -26,24 +31,18 @@ class ReportView extends StatefulWidget {
 }
 
 class _ReportViewState extends State<ReportView> {
-  final ReportService _service = ReportService();
   final ScrollController _controller = ScrollController();
-
-  List<Report> _reports = const [];
-  bool _isLoading = true;
-  bool _isLoadingMore = false;
-  bool _hasMore = false;
-  int _page = 0;
-  String? _errorMessage;
 
   /// Dibe değmeden sonraki sayfa yüklenmeye başlasın.
   static const double _loadMoreThreshold = 240;
+
+  ReportsViewModel get _viewModel => widget.viewModel;
 
   @override
   void initState() {
     super.initState();
     _controller.addListener(_onScroll);
-    _load();
+    _viewModel.load();
   }
 
   @override
@@ -63,72 +62,40 @@ class _ReportViewState extends State<ReportView> {
     if (remaining <= _loadMoreThreshold) _loadMore();
   }
 
-  Future<void> _load({bool silent = false}) async {
-    if (!silent) setState(() => _isLoading = true);
-
-    try {
-      final page = await _service.fetchMyReports();
-      if (!mounted) return;
-      setState(() {
-        _reports = page.reports;
-        _page = page.page;
-        _hasMore = !page.last;
-        _errorMessage = null;
-      });
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      setState(() => _errorMessage = error.message);
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  /// Sonraki sayfayı ekler. Hatada liste kalır ve sayfalama durur: eldeki
-  /// şikayetleri hata ekranıyla değiştirmek bilgiyi de alırdı.
   Future<void> _loadMore() async {
-    if (_isLoading || _isLoadingMore || !_hasMore) return;
-
-    setState(() => _isLoadingMore = true);
-
-    try {
-      final page = await _service.fetchMyReports(page: _page + 1);
-      if (!mounted) return;
-      setState(() {
-        _reports = [..._reports, ...page.reports];
-        _page = page.page;
-        _hasMore = !page.last;
-      });
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      setState(() => _hasMore = false);
-      AppToast.error(context, error.message);
-    } finally {
-      if (mounted) setState(() => _isLoadingMore = false);
-    }
+    final error = await _viewModel.loadMore();
+    if (error != null && mounted) AppToast.error(context, error);
   }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _body(),
+    );
+  }
+
+  Widget _body() {
     // Yükleniyor, açılamadı ve gerçekten boş ayrı çiziliyor.
-    if (_isLoading && _reports.isEmpty) {
+    if (_viewModel.isLoading && _viewModel.reports.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (_reports.isEmpty && _errorMessage != null) {
+    if (_viewModel.reports.isEmpty && _viewModel.errorMessage != null) {
       return EmptyState(
         icon: AppIcons.alert,
         title: 'Şikayetler açılamadı',
-        description: _errorMessage!,
+        description: _viewModel.errorMessage!,
         action: TextButton(
-          onPressed: () => _load(),
+          onPressed: () => _viewModel.load(),
           child: const Text('Tekrar Dene'),
         ),
       );
     }
 
     return RefreshIndicator(
-      onRefresh: () => _load(silent: true),
-      child: _reports.isEmpty
+      onRefresh: () => _viewModel.load(silent: true),
+      child: _viewModel.reports.isEmpty
           ? const EmptyState(
               icon: AppIcons.shield,
               title: 'Şikayetin yok',
@@ -142,16 +109,17 @@ class _ReportViewState extends State<ReportView> {
                 top: AppSizes.spaceSmall,
                 bottom: widget.bottomPadding,
               ),
-              itemCount: _reports.length + (_hasMore ? 1 : 0),
+              itemCount:
+                  _viewModel.reports.length + (_viewModel.hasMore ? 1 : 0),
               itemBuilder: (context, index) {
-                if (index >= _reports.length) {
+                if (index >= _viewModel.reports.length) {
                   return const Padding(
                     padding: AppPadding.primaryAll,
                     child: Center(child: CircularProgressIndicator()),
                   );
                 }
 
-                return _tile(_reports[index]);
+                return _tile(_viewModel.reports[index]);
               },
             ),
     );

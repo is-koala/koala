@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/models/pending_verification.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/product/features/account/presentation/pages/account_info_page.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/account_info_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:koala/product/widgets/locked_field.dart';
 import 'package:provider/provider.dart';
@@ -85,7 +87,7 @@ class _VerificationStubState extends State<_VerificationStub> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       widget.onOpened();
       if (!widget.autoConfirm) return;
-      await context.read<UserProvider>().load(silent: true);
+      await context.read<UserRepository>().load();
       if (context.mounted) context.pop(true);
     });
   }
@@ -109,7 +111,7 @@ class _AddressStubState extends State<_AddressStub> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await context.read<UserProvider>().load(silent: true);
+      await context.read<UserRepository>().load();
       if (context.mounted) context.pop();
     });
   }
@@ -138,7 +140,14 @@ void main() {
         ),
         GoRoute(
           path: '/account-info',
-          builder: (context, state) => const AccountInfoPage(),
+          builder: (context, state) => ViewModelHost(
+            create: (context) => AccountInfoViewModel(
+              users: context.read<UserRepository>(),
+              identityReview: context.read<IdentityReviewRepository>(),
+            ),
+            builder: (context, viewModel) =>
+                AccountInfoPage(viewModel: viewModel),
+          ),
         ),
         GoRoute(
           path: '/address',
@@ -160,16 +169,16 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider<UserProvider>(
-            create: (_) => UserProvider.withUser(
+          ChangeNotifierProvider<UserRepository>(
+            create: (_) => UserRepository.withUser(
               pageUser,
               userService: UserService.withClient(api.client),
             ),
           ),
           // Kimlik satırı inceleme durumunu buradan okuyor; sahte sunucu
           // bu uca "yok" diyor, satır bayrağa göre çiziliyor.
-          ChangeNotifierProvider<IdentityReviewProvider>(
-            create: (_) => IdentityReviewProvider(
+          ChangeNotifierProvider<IdentityReviewRepository>(
+            create: (_) => IdentityReviewRepository(
               service: IdentityDocumentService.withClient(api.client),
             ),
           ),

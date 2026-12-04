@@ -1,15 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:koala/business/features/home/presentation/pages/b_create_page.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_pricing_breakdown_card.dart';
 import 'package:koala/business/features/home/services/b_payment_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:koala/employee/features/home/services/job_category_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/widgets/my_button.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../../support/b_create_host.dart';
 import '../../../../../support/fake_api.dart';
 import '../../../../../support/pump.dart';
 
@@ -36,7 +36,7 @@ Future<void> pumpPage(WidgetTester tester, FakeApi quoteApi) async {
       },
     ),
   );
-  final userProvider = UserProvider(
+  final userProvider = UserRepository(
     userService: UserService.withClient(userApi.client),
   );
   await tester.runAsync(userProvider.load);
@@ -53,12 +53,12 @@ Future<void> pumpPage(WidgetTester tester, FakeApi quoteApi) async {
       providers: [
         ChangeNotifierProvider.value(value: userProvider),
         ChangeNotifierProvider(
-          create: (_) => JobCategoryProvider(
+          create: (_) => JobCategoryRepository(
             service: JobCategoryService.withClient(categoryApi.client),
           ),
         ),
       ],
-      child: BCreatePage(
+      child: bCreateHost(
         paymentService: BPaymentService.withClient(quoteApi.client),
       ),
     ),

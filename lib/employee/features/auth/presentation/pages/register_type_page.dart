@@ -8,10 +8,12 @@ import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/widgets/app_icon.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/register_type_viewmodel.dart';
 
 class RegisterTypePage extends StatelessWidget {
-  const RegisterTypePage({super.key});
+  const RegisterTypePage({super.key, required this.viewModel});
+
+  final RegisterTypeViewModel viewModel;
 
   static const double _cardImageWidth = 100;
   static const double _cardImageHeight = 150;
@@ -130,8 +132,7 @@ class RegisterTypePage extends StatelessWidget {
     BuildContext context, {
     required bool isBusiness,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('isBusiness', isBusiness);
+    await viewModel.select(isBusiness: isBusiness);
 
     if (context.mounted) {
       context.push('/auth/register-type/register?isBusiness=$isBusiness');

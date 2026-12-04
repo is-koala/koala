@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/employee/core/widgets/job_detail_bottom_sheet.dart';
 import 'package:koala/employee/features/home/models/job.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/saved_jobs_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/saved_jobs_viewmodel.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -13,10 +13,11 @@ import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
-import 'package:provider/provider.dart';
 
 class SavedJobsPage extends StatefulWidget {
-  const SavedJobsPage({super.key});
+  const SavedJobsPage({super.key, required this.viewModel});
+
+  final SavedJobsViewModel viewModel;
 
   @override
   State<SavedJobsPage> createState() => _SavedJobsPageState();
@@ -30,7 +31,7 @@ class _SavedJobsPageState extends State<SavedJobsPage> {
     super.initState();
     // Sayfa `PageView`'da canlı; yükleme tek sefer.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<SavedJobsProvider>().load();
+      if (mounted) widget.viewModel.load();
     });
   }
 
@@ -38,8 +39,10 @@ class _SavedJobsPageState extends State<SavedJobsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MyAppbar(title: "Kaydettiğim İşler", showBackButton: false),
-      body: Consumer<SavedJobsProvider>(
-        builder: (context, provider, child) {
+      body: ListenableBuilder(
+        listenable: widget.viewModel,
+        builder: (context, child) {
+          final provider = widget.viewModel;
           final savedJobs = provider.savedJobs;
 
           if (provider.isLoading && savedJobs.isEmpty) {
@@ -56,7 +59,7 @@ class _SavedJobsPageState extends State<SavedJobsPage> {
           }
 
           return RefreshIndicator(
-            onRefresh: () => provider.load(force: true),
+            onRefresh: provider.refresh,
             child: ListView.separated(
               padding: AppPadding.primaryAll,
               physics: const AlwaysScrollableScrollPhysics(),
@@ -75,7 +78,7 @@ class _SavedJobsPageState extends State<SavedJobsPage> {
   Widget _errorState(
     BuildContext context,
     String message,
-    SavedJobsProvider provider,
+    SavedJobsViewModel provider,
   ) {
     return Center(
       child: Padding(
@@ -92,7 +95,7 @@ class _SavedJobsPageState extends State<SavedJobsPage> {
             ),
             const SizedBox(height: AppSizes.spaceMedium),
             OutlinedButton(
-              onPressed: () => provider.load(force: true),
+              onPressed: provider.refresh,
               child: const Text('Tekrar Dene'),
             ),
           ],
@@ -114,18 +117,18 @@ class _SavedJobsPageState extends State<SavedJobsPage> {
   Widget _savedJobTile(
     BuildContext context,
     Job job,
-    SavedJobsProvider provider,
+    SavedJobsViewModel provider,
   ) {
     return Dismissible(
       key: ValueKey(job.id),
       direction: DismissDirection.endToStart,
       onDismissed: (_) {
-        provider.removeJob(job.id);
+        provider.remove(job);
         AppToast.info(
           context,
           '${job.title} kaldırıldı',
           actionLabel: 'Geri Al',
-          onAction: () => provider.toggleSave(job),
+          onAction: () => provider.restore(job),
         );
       },
       background: Container(
@@ -185,7 +188,7 @@ class _SavedJobsPageState extends State<SavedJobsPage> {
               ),
             ),
             GestureDetector(
-              onTap: () => provider.removeJob(job.id),
+              onTap: () => provider.remove(job),
               child: Icon(
                 Icons.bookmark,
                 color: context.accentColor,

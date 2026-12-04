@@ -9,7 +9,7 @@ import 'package:koala/product/models/canonical_address.dart';
 import 'package:koala/product/models/confirmed_address.dart';
 import 'package:koala/product/models/reference_location.dart';
 import 'package:koala/product/network/api_exception.dart';
-import 'package:koala/product/providers/map_first_address_controller.dart';
+import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
 import 'package:koala/product/services/device_location_source.dart';
 import 'package:koala/product/services/reference_location_service.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -25,7 +25,7 @@ import '../../support/keyboard.dart';
 
 import 'package:koala/product/widgets/form_page_body.dart';
 
-const _debounce = MapFirstAddressController.defaultReverseDebounce;
+const _debounce = MapFirstAddressViewModel.defaultReverseDebounce;
 const _pickerLocation = '/pick-address';
 const _originLocation = '/origin';
 
@@ -48,11 +48,12 @@ class _Harness {
           istanbulReferenceResponse(request.path) ??
           const FakeApiResponse(statusCode: 404, body: {'success': false}),
     );
-    controller = MapFirstAddressController(
+    controller = MapFirstAddressViewModel(
       searchGateway: this.gateway,
       referenceService: ReferenceLocationService.withClient(api.client),
       locationSource: this.location,
       initialAddress: initialAddress,
+      onSave: onSave,
     );
   }
 
@@ -64,16 +65,12 @@ class _Harness {
   /// Harita bayrağı (is-koala/koala#172); `false` ise ekran `GoogleMap`
   /// yerine yer tutucu çizer ve pin haritasız kurala göre belirlenir.
   final bool mapsAvailable;
-  late final MapFirstAddressController controller;
+  late final MapFirstAddressViewModel controller;
 
   /// Çağıran ekranın aldığı sonuç; sayfa `pop` ile döndürünce dolar.
   ConfirmedAddress? popped;
 
-  MapFirstAddressPage page() => MapFirstAddressPage(
-    controller: controller,
-    initialAddress: initialAddress,
-    onSave: onSave,
-  );
+  MapFirstAddressPage page() => MapFirstAddressPage(viewModel: controller);
 
   /// Sayfayı boş bir kök ekranın üstüne `push` ile açar: üretimde de hep
   /// bir formun üstünde duruyor ve kaydedince `pop` ediyor.
