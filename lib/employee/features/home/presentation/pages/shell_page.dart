@@ -4,6 +4,7 @@ import 'package:koala/employee/features/chat/presentation/pages/chat_list_page.d
 import 'package:koala/employee/features/home/presentation/pages/explore_pages/explore_page.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/jobs_page.dart';
+import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/employee/features/profile/presentation/pages/profile_page.dart';
 import 'package:koala/product/constants/app_shadows.dart';
 import 'package:koala/product/constants/app_icons.dart';
@@ -42,6 +43,13 @@ class _ShellPageState extends State<ShellPage> {
   void initState() {
     super.initState();
     _pageController = PageController();
+    // Başvuru, profil ve sohbet `/users/me`'ye dayanıyor; kabuk açılınca
+    // arkada yüklenir ki o ekranlar boş gösterge ile açılmasın.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final users = context.read<UserProvider?>();
+      if (users != null && users.user == null) users.load(silent: true);
+    });
   }
 
   @override

@@ -20,6 +20,7 @@ import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_list_tile.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
 import 'package:koala/product/widgets/settings_hint.dart';
+import 'package:koala/product/widgets/warning_notice.dart';
 import 'package:provider/provider.dart';
 
 class ApplyPage extends StatefulWidget {
@@ -52,9 +53,13 @@ class _ApplyPageState extends State<ApplyPage> {
     super.initState();
     // Eksikler `/users/me`'den hesaplanıyor; kullanıcı hiç yüklenmemiş ya da
     // başka cihazda değişmiş olabilir, o yüzden her açılışta sessizce
-    // tazelenir.
+    // tazelenir. Kabuk kullanıcıyı önceden yüklediği için eksikler ilk
+    // karede belli; tazeleme geçiş bitince, yoksa animasyonu takıltıyor.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<UserProvider>().load(silent: true);
+      if (!mounted) return;
+      context.afterRouteTransition(
+        () => context.read<UserProvider>().load(silent: true),
+      );
     });
   }
 
@@ -219,7 +224,8 @@ class _ApplyPageState extends State<ApplyPage> {
       children: [
         _sectionTitle('Başvurmadan önce tamamla'),
         const SizedBox(height: AppSizes.space),
-        MyListGroup(
+        WarningNotice(
+          message: 'Bunları tamamlamadan başvuru gönderemezsin.',
           children: [
             for (final requirement in readiness.missing)
               MyListTile(
@@ -311,30 +317,24 @@ class _ApplyPageState extends State<ApplyPage> {
 
   // ---------------------------------------------------------- Gereksinimler
 
-  /// Dokunulmayan satırlar; ikisi de özette zorunlu alan.
+  /// İlanın aradığı şartlar; aranmayan şart satır olarak gösterilmez, hiçbiri
+  /// aranmıyorsa bölüm hiç çizilmez.
   Widget _requirementsGroup() {
     final job = widget.job;
-    String label(bool required) => required ? 'Gerekli' : 'Gerekli değil';
+    final rows = [
+      if (job.experienceRequired)
+        const MyListTile(icon: AppIcons.work, title: 'Deneyim gerekli'),
+      if (job.insuranceRequired)
+        const MyListTile(icon: AppIcons.shield, title: 'Sigortalı çalışma'),
+    ];
+    if (rows.isEmpty) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _sectionTitle('Gereksinimler'),
         const SizedBox(height: AppSizes.space),
-        MyListGroup(
-          children: [
-            MyListTile(
-              icon: AppIcons.work,
-              title: 'Deneyim',
-              value: label(job.experienceRequired),
-            ),
-            MyListTile(
-              icon: AppIcons.shield,
-              title: 'Sigorta',
-              value: label(job.insuranceRequired),
-            ),
-          ],
-        ),
+        MyListGroup(children: rows),
       ],
     );
   }

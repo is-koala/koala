@@ -1,17 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:koala/product/widgets/warning_notice.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/settings_hint.dart';
-import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
-import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/constants/password_rule.dart';
-import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/network/api_exception.dart';
-import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/button_navbar.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
@@ -85,34 +82,11 @@ class _ChangePasswordPageState extends ChangePasswordPagemodel {
   /// Sunucu parola değişince diğer bütün oturumları kapatıyor; kullanıcı bunu
   /// önceden bilmeli.
   Widget _sessionWarning() {
-    return Container(
-      width: double.infinity,
-      padding: AppPadding.card,
-      decoration: BoxDecoration(
-        color: context.tileColor,
-        borderRadius: AppRadius.innerCircular,
-        border: Border.all(color: AppColors.warning),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AppIcon(
-            AppIcons.shield,
-            color: AppColors.warning,
-            size: AppSizes.iconMedium,
-          ),
-          const SizedBox(width: AppSizes.spaceSmall),
-          Expanded(
-            child: Text(
-              'Şifrenizi değiştirdiğinizde bu cihaz dışındaki bütün '
-              'oturumlarınız kapanacak. Bu cihazda açık kalırsınız.',
-              style: context.textTheme.bodyMedium?.copyWith(
-                color: context.textSecondary,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return const WarningNotice(
+      icon: AppIcons.shield,
+      message:
+          'Şifrenizi değiştirdiğinizde bu cihaz dışındaki bütün '
+          'oturumlarınız kapanacak. Bu cihazda açık kalırsınız.',
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:koala/product/widgets/warning_notice.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/company_detail/models/company.dart';
 import 'package:koala/business/features/home/models/employer_stats.dart';
@@ -387,47 +388,15 @@ class _BProfilePageState extends BProfilePageModel {
     return [
       _sectionTitle("Adres"),
       const SizedBox(height: AppSizes.space),
-      Container(
+      WarningNotice(
         key: const ValueKey('profile-missing-address'),
-        width: double.infinity,
-        padding: AppPadding.primaryAll,
-        decoration: BoxDecoration(
-          color: context.tileColor,
-          borderRadius: AppRadius.innerCircular,
-          border: Border.all(color: AppColors.warning),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                AppIcon(
-                  AppIcons.location,
-                  size: AppSizes.iconMedium,
-                  color: AppColors.warning,
-                ),
-                const SizedBox(width: AppSizes.space),
-                Expanded(
-                  child: Text(
-                    'Adresiniz henüz eklenmedi. Çalışan ödemesini '
-                    'başlatabilmeniz için adresinizin kayıtlı olması '
-                    'gerekiyor.',
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: context.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSizes.space),
-            Align(
-              alignment: Alignment.centerRight,
-              child: OutlinedButton(
-                onPressed: _openAddress,
-                child: const Text('Adres Ekle'),
-              ),
-            ),
-          ],
+        icon: AppIcons.location,
+        message:
+            'Adresiniz henüz eklenmedi. Çalışan ödemesini başlatabilmeniz '
+            'için adresinizin kayıtlı olması gerekiyor.',
+        action: OutlinedButton(
+          onPressed: _openAddress,
+          child: const Text('Adres Ekle'),
         ),
       ),
       const SizedBox(height: AppSizes.spaceLarge),

@@ -134,3 +134,24 @@ extension PaddingExtension on BuildContext {
   EdgeInsets get mainHorizontalPaddingLowest =>
       EdgeInsets.symmetric(horizontal: width * _mainPaddingLowest);
 }
+
+extension RouteTransitionExtension on BuildContext {
+  /// [action]'ı sayfanın giriş animasyonu bitince çalıştırır; animasyon yoksa
+  /// ya da bitmişse hemen. Açılışta atılan istek ve onun `notifyListeners`'ı
+  /// geçişin ortasına düşünce sayfa (ve dinleyen arka sekmeler) animasyon
+  /// karelerinde yeniden kuruluyor, geçiş takılıyor.
+  void afterRouteTransition(VoidCallback action) {
+    final animation = ModalRoute.of(this)?.animation;
+    if (animation == null || animation.isCompleted) {
+      action();
+      return;
+    }
+    void listener(AnimationStatus status) {
+      if (status != AnimationStatus.completed) return;
+      animation.removeStatusListener(listener);
+      if (mounted) action();
+    }
+
+    animation.addStatusListener(listener);
+  }
+}
