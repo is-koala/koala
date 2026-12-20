@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/chat/models/conversation.dart';
-import 'package:koala/employee/features/chat/presentation/providers/chat_list_controller.dart';
+import 'package:koala/employee/features/chat/presentation/viewmodels/chat_list_viewmodel.dart';
 import 'package:koala/employee/features/chat/presentation/widgets/chat_avatar.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -12,25 +11,18 @@ import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
-import 'package:provider/provider.dart';
 
 class BChatListPage extends StatefulWidget {
-  const BChatListPage({super.key, this.controller});
+  const BChatListPage({super.key, required this.viewModel});
 
-  /// Testler için; verilmezse sayfa kendi denetleyicisini kurar.
-  final ChatListController? controller;
+  final ChatListViewModel viewModel;
 
   @override
   State<BChatListPage> createState() => _BChatListPageState();
 }
 
 class _BChatListPageState extends State<BChatListPage> {
-  late final ChatListController _controller =
-      widget.controller ?? ChatListController();
-
-  bool get _ownsController => widget.controller == null;
-
-  String? _sessionError;
+  ChatListViewModel get _controller => widget.viewModel;
 
   static const double _avatarSize = 54;
   static const double _avatarRadius = 16;
@@ -41,42 +33,12 @@ class _BChatListPageState extends State<BChatListPage> {
   @override
   void initState() {
     super.initState();
-    _controller.addListener(_onChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _load();
     });
   }
 
-  @override
-  void dispose() {
-    _controller.removeListener(_onChanged);
-    if (_ownsController) _controller.dispose();
-    super.dispose();
-  }
-
-  void _onChanged() {
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _load() async {
-    // Karşı taraf oturum sahibine göre belirlendiği için önce kullanıcı
-    // yüklenmeli.
-    final userProvider = context.read<UserProvider>();
-    if (userProvider.user == null) await userProvider.load();
-    if (!mounted) return;
-
-    final userId = userProvider.user?.id;
-    if (userId == null) {
-      setState(() {
-        _sessionError =
-            userProvider.errorMessage ?? 'Oturum bilgisi alınamadı.';
-      });
-      return;
-    }
-
-    setState(() => _sessionError = null);
-    await _controller.load(currentUserId: userId);
-  }
+  Future<void> _load() => _controller.load();
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +49,10 @@ class _BChatListPageState extends State<BChatListPage> {
         isLarge: true,
         showBackButton: false,
       ),
-      body: _body(),
+      body: ListenableBuilder(
+        listenable: _controller,
+        builder: (context, _) => _body(),
+      ),
     );
   }
 
@@ -105,7 +70,7 @@ class _BChatListPageState extends State<BChatListPage> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final error = _sessionError ?? _controller.errorMessage;
+    final error = _controller.errorMessage;
     if (error != null && _controller.conversations.isEmpty) {
       return Center(
         child: Padding(

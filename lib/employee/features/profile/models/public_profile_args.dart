@@ -28,6 +28,15 @@ class PublicProfileArgs {
     );
   }
 
+  /// Kimlik yol parametresi; [extra] yalnız aynı kişiye aitse kapağı
+  /// doldurur. Beklenmeyen tür fırlatmaz.
+  factory PublicProfileArgs.fromRoute({
+    required String userId,
+    Object? extra,
+  }) => extra is PublicProfileArgs && extra.userId == userId
+      ? extra
+      : PublicProfileArgs(userId: userId);
+
   final String userId;
 
   final String? name;

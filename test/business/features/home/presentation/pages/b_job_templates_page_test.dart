@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/business/features/home/presentation/pages/b_job_templates_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_job_templates_provider.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
 import 'package:koala/business/features/home/services/job_template_service.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../support/fake_api.dart';
 import '../../../../../support/pump.dart';
+
+import 'package:koala/business/features/home/presentation/viewmodels/b_job_templates_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 
 const _template = {
   'id': 'template-1',
@@ -33,10 +36,16 @@ Future<void> pumpPage(
   await pumpInApp(
     tester,
     ChangeNotifierProvider(
-      create: (_) => BJobTemplatesProvider(
+      create: (_) => BJobTemplatesRepository(
         service: JobTemplateService.withClient(api.client),
       ),
-      child: BJobTemplatesPage(key: UniqueKey()),
+      child: ViewModelHost(
+        create: (context) => BJobTemplatesViewModel(
+          templates: context.read<BJobTemplatesRepository>(),
+        ),
+        builder: (context, viewModel) =>
+            BJobTemplatesPage(viewModel: viewModel),
+      ),
     ),
     brightness: brightness,
   );

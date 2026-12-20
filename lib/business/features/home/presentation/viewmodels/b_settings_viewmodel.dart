@@ -1,0 +1,41 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
+import 'package:koala/business/features/home/repositories/b_talent_pool_repository.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
+import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
+import 'package:koala/product/theme/theme_provider.dart';
+import 'package:koala/product/viewmodels/settings_viewmodel.dart';
+import 'package:provider/provider.dart';
+
+/// İşveren ayarlarının modeli; çıkışta işveren tarafının sağlayıcılarını
+/// temizler. İşveren de değerlendirme bıraktığı için `ReviewRepository` da
+/// siliniyor. [signOut] testte çıkışı ağ olmadan sürmek için.
+SettingsViewModel bSettingsViewModel(
+  BuildContext context, {
+  Future<void> Function()? signOut,
+}) {
+  return SettingsViewModel(
+    theme: context.read<ThemeProvider>(),
+    notifications: context.read<NotificationRepository>(),
+    timesheetQueue: signOut == null
+        ? context.read<TimesheetQueueProvider>()
+        : null,
+    signOut: signOut,
+    sessionResets: [
+      context.read<UserRepository>().clear,
+      context.read<IdentityReviewRepository>().clear,
+      context.read<AvailabilityRepository>().clear,
+      context.read<BJobsRepository>().clear,
+      context.read<BCompanyRepository>().clear,
+      context.read<BJobTemplatesRepository>().clear,
+      context.read<BTalentPoolRepository>().clear,
+      context.read<ReviewRepository>().clear,
+    ],
+  );
+}

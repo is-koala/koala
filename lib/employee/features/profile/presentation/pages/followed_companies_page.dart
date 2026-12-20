@@ -1,14 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/employee/features/company_detail/services/company_service.dart';
 import 'package:koala/employee/features/profile/models/followed_company.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/followed_companies_viewmodel.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
-import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
@@ -16,32 +15,28 @@ import 'package:koala/product/widgets/my_appbar.dart';
 /// Takip edilen şirketler. Takibi bırakmak burada yok, şirket ekranında; iki
 /// doğruluk kaynağı olmasın.
 class FollowedCompaniesPage extends StatefulWidget {
-  const FollowedCompaniesPage({super.key});
+  const FollowedCompaniesPage({super.key, required this.viewModel});
+
+  final FollowedCompaniesViewModel viewModel;
 
   @override
   State<FollowedCompaniesPage> createState() => _FollowedCompaniesPageState();
 }
 
 class _FollowedCompaniesPageState extends State<FollowedCompaniesPage> {
-  final CompanyService _service = CompanyService();
   final ScrollController _controller = ScrollController();
 
   static const double _loadMoreThreshold = 240;
 
   static const double _logoBox = 48;
 
-  final List<FollowedCompany> _companies = [];
-  int _page = 0;
-  bool _isLast = true;
-  bool _isLoading = true;
-  bool _isLoadingMore = false;
-  String? _errorMessage;
+  FollowedCompaniesViewModel get _viewModel => widget.viewModel;
 
   @override
   void initState() {
     super.initState();
     _controller.addListener(_onScroll);
-    _load();
+    _viewModel.load();
   }
 
   @override
@@ -57,48 +52,7 @@ class _FollowedCompaniesPageState extends State<FollowedCompaniesPage> {
 
     final remaining =
         _controller.position.maxScrollExtent - _controller.position.pixels;
-    if (remaining <= _loadMoreThreshold) _loadMore();
-  }
-
-  Future<void> _load({bool silent = false}) async {
-    if (!silent) setState(() => _isLoading = true);
-
-    try {
-      final page = await _service.fetchFollowedCompanies();
-      if (!mounted) return;
-      setState(() {
-        _companies
-          ..clear()
-          ..addAll(page.companies);
-        _page = page.page;
-        _isLast = page.last;
-        _errorMessage = null;
-      });
-    } on ApiException catch (error) {
-      if (mounted) setState(() => _errorMessage = error.message);
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _loadMore() async {
-    if (_isLoadingMore || _isLoading || _isLast) return;
-    setState(() => _isLoadingMore = true);
-
-    try {
-      final page = await _service.fetchFollowedCompanies(page: _page + 1);
-      if (!mounted) return;
-      setState(() {
-        _companies.addAll(page.companies);
-        _page = page.page;
-        _isLast = page.last;
-      });
-    } on ApiException catch (error) {
-      // Eldeki liste kalır, okumaya devam edilsin.
-      if (mounted) setState(() => _errorMessage = error.message);
-    } finally {
-      if (mounted) setState(() => _isLoadingMore = false);
-    }
+    if (remaining <= _loadMoreThreshold) _viewModel.loadMore();
   }
 
   @override
@@ -106,27 +60,34 @@ class _FollowedCompaniesPageState extends State<FollowedCompaniesPage> {
     return Scaffold(
       backgroundColor: context.backgroundColor,
       appBar: const MyAppbar(title: 'Takip Ettiklerim'),
-      body: _body(),
+      body: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) => _body(),
+      ),
     );
   }
 
   Widget _body() {
-    if (_isLoading && _companies.isEmpty) {
+    final companies = _viewModel.companies;
+    if (_viewModel.isLoading && companies.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (_companies.isEmpty && _errorMessage != null) {
+    if (companies.isEmpty && _viewModel.errorMessage != null) {
       return EmptyState(
         icon: AppIcons.alert,
         title: 'Liste açılamadı',
-        description: _errorMessage!,
-        action: TextButton(onPressed: _load, child: const Text('Tekrar Dene')),
+        description: _viewModel.errorMessage!,
+        action: TextButton(
+          onPressed: _viewModel.load,
+          child: const Text('Tekrar Dene'),
+        ),
       );
     }
 
     return RefreshIndicator(
-      onRefresh: () => _load(silent: true),
-      child: _companies.isEmpty
+      onRefresh: _viewModel.refresh,
+      child: companies.isEmpty
           ? const EmptyState(
               icon: AppIcons.building,
               title: 'Takip ettiğin şirket yok',
@@ -140,16 +101,16 @@ class _FollowedCompaniesPageState extends State<FollowedCompaniesPage> {
                 top: AppSizes.spaceSmall,
                 bottom: AppSizes.space,
               ),
-              itemCount: _companies.length + (_isLast ? 0 : 1),
+              itemCount: companies.length + (_viewModel.isLast ? 0 : 1),
               itemBuilder: (context, index) {
-                if (index >= _companies.length) {
+                if (index >= companies.length) {
                   return const Padding(
                     padding: AppPadding.primaryAll,
                     child: Center(child: CircularProgressIndicator()),
                   );
                 }
 
-                return _tile(_companies[index]);
+                return _tile(companies[index]);
               },
             ),
     );

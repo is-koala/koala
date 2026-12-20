@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/business/features/transport/presentation/pages/b_shuttle_qr_page.dart';
 import 'package:koala/product/features/transport/presentation/widgets/boarding_qr_view.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_qr_viewmodel.dart';
 import 'package:koala/product/features/transport/services/transport_service.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 
 import '../../../../../support/boarding_fixtures.dart';
 import '../../../../../support/fake_api.dart';
@@ -28,10 +30,13 @@ void main() {
     );
     await pumpInApp(
       tester,
-      BShuttleQrPage(
-        shuttleId: shuttleUuid,
-        shuttleName: 'Anadolu yakası servisi',
-        transportService: TransportService.withClient(api.client),
+      ViewModelHost(
+        create: (_) => BShuttleQrViewModel(
+          shuttleId: shuttleUuid,
+          shuttleName: 'Anadolu yakası servisi',
+          transportService: TransportService.withClient(api.client),
+        ),
+        builder: (context, viewModel) => BShuttleQrPage(viewModel: viewModel),
       ),
       brightness: brightness,
     );

@@ -3,15 +3,10 @@ import 'dart:async';
 import 'package:koala/product/constants/app_info.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/settings/models/chip_read_failure.dart';
 import 'package:koala/employee/features/settings/models/identity_chip_result.dart';
-import 'package:koala/employee/features/settings/models/mrz_key.dart';
 import 'package:koala/employee/features/settings/presentation/widgets/identity_step_row.dart';
 import 'package:koala/employee/features/settings/presentation/widgets/live_mrz_scanner.dart';
 import 'package:koala/employee/features/settings/services/chip_reader.dart';
-import 'package:koala/employee/features/settings/services/device_mrz_camera_session.dart';
-import 'package:koala/employee/features/settings/services/mrz_camera_session.dart';
 import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/settings_hint.dart';
 import 'package:koala/product/constants/app_colors.dart';
@@ -21,14 +16,12 @@ import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/extensions/date_extensions.dart';
-import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/button_navbar.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_button.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
-
-part 'identity_chip_pagemodel.dart';
+import 'package:koala/employee/features/settings/presentation/viewmodels/identity_chip_viewmodel.dart';
 
 /// Çip ekranının kanıt yerine bir **yön** ile kapanması: `null` zaten
 /// "vazgeçti" demek, "Fotoğrafla Devam Et" üçüncü sonuç.
@@ -42,26 +35,34 @@ enum IdentityChipHandoff { photos }
 /// kanıt, kapı değil. iOS kendi NFC sayfasını açtığı için ilerleme orada da
 /// yazılıyor.
 class IdentityChipPage extends StatefulWidget {
-  const IdentityChipPage({
-    super.key,
-    this.userService,
-    this.chipReader,
-    this.mrzCamera,
-  });
+  const IdentityChipPage({super.key, required this.viewModel});
 
-  final UserService? userService;
-
-  final ChipReader? chipReader;
-
-  final MrzCameraSession? mrzCamera;
+  final IdentityChipViewModel viewModel;
 
   @override
   State<IdentityChipPage> createState() => _IdentityChipPageState();
 }
 
-class _IdentityChipPageState extends IdentityChipPagemodel {
+class _IdentityChipPageState extends State<IdentityChipPage> {
+  final TextEditingController _documentNumber = TextEditingController();
+
+  IdentityChipViewModel get _viewModel => widget.viewModel;
+
+  @override
+  void dispose() {
+    _documentNumber.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _scaffold(),
+    );
+  }
+
+  Widget _scaffold() {
     return Scaffold(
       appBar: MyAppbar(title: 'Kimlik Kartını Okut'),
       bottomNavigationBar: _bottomBar(),
@@ -70,9 +71,11 @@ class _IdentityChipPageState extends IdentityChipPagemodel {
   }
 
   Widget _body() {
-    if (isPreparing) return const Center(child: CircularProgressIndicator());
+    if (_viewModel.isPreparing) {
+      return const Center(child: CircularProgressIndicator());
+    }
 
-    return switch (stage) {
+    return switch (_viewModel.stage) {
       IdentityChipStage.intro => _intro(),
       IdentityChipStage.manual => _manualForm(),
       IdentityChipStage.scanning => _scanning(),
@@ -82,21 +85,61 @@ class _IdentityChipPageState extends IdentityChipPagemodel {
   }
 
   Widget? _bottomBar() {
-    if (isPreparing) return null;
+    if (_viewModel.isPreparing) return null;
 
-    return switch (stage) {
+    return switch (_viewModel.stage) {
       IdentityChipStage.intro => ButtonNavbar(
-        onPressed: scanAndRead,
+        onPressed: _viewModel.scanAndRead,
         title: 'Kartın Arka Yüzünü Tara',
       ),
       IdentityChipStage.manual => ButtonNavbar(
-        onPressed: canReadManually ? readManually : null,
+        onPressed: _viewModel.canReadManually(_documentNumber.text)
+            ? _readManually
+            : null,
         title: 'Kartı Okut',
       ),
       IdentityChipStage.scanning => null,
       IdentityChipStage.reading => null,
       IdentityChipStage.failure => null,
     };
+  }
+
+  /// Okuma kanıtla biterse ekran onunla kapanır.
+  Future<void> _finish(Future<IdentityChipResult?> reading) async {
+    final result = await reading;
+    if (result != null && mounted) context.pop(result);
+  }
+
+  void _readManually() =>
+      _finish(_viewModel.readManually(_documentNumber.text));
+
+  /// Kimlik ekranı beyan formuyla devam eder; NFC'nin başarısızlığı akış dışına
+  /// atmamalı.
+  void _abandon() => context.pop();
+
+  void _continueWithPhotos() => context.pop(IdentityChipHandoff.photos);
+
+  Future<void> _pickBirthDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _viewModel.birthDate ?? DateTime(now.year - 25),
+      firstDate: DateTime(IdentityChipViewModel.earliestYear),
+      lastDate: now,
+    );
+    if (picked != null) _viewModel.setBirthDate(picked);
+  }
+
+  Future<void> _pickExpiryDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _viewModel.expiryDate ?? now,
+      // Süresi dolmuş kart da okunabiliyor.
+      firstDate: DateTime(IdentityChipViewModel.earliestYear),
+      lastDate: DateTime(now.year + IdentityChipViewModel.expiryHorizonYears),
+    );
+    if (picked != null) _viewModel.setExpiryDate(picked);
   }
 
   // ------------------------------------------------------------------ Giriş
@@ -146,7 +189,7 @@ class _IdentityChipPageState extends IdentityChipPagemodel {
   Widget _manualEntryLink() {
     return Center(
       child: TextButton(
-        onPressed: openManualEntry,
+        onPressed: _viewModel.openManualEntry,
         child: Text(
           'Kart taranmıyor mu? Bilgileri elle gir',
           style: context.textTheme.bodyMedium?.copyWith(
@@ -160,10 +203,10 @@ class _IdentityChipPageState extends IdentityChipPagemodel {
 
   Widget _scanning() {
     return LiveMrzScanner(
-      camera: liveCamera,
-      onCaptured: onLiveMrzCaptured,
-      onFailure: onLiveMrzFailure,
-      onManualEntry: openManualEntry,
+      camera: _viewModel.liveCamera,
+      onCaptured: (key) => _finish(_viewModel.readLiveKey(key)),
+      onFailure: _viewModel.onLiveMrzFailure,
+      onManualEntry: _viewModel.openManualEntry,
     );
   }
 
@@ -183,21 +226,21 @@ class _IdentityChipPageState extends IdentityChipPagemodel {
           const SizedBox(height: AppSizes.spaceLarge),
           MyTextfield(
             labelText: 'Belge (seri) numarası',
-            controller: documentNumber,
+            controller: _documentNumber,
             onChanged: (_) => setState(() {}),
           ),
           SettingsHint('Kimlik kartının ön yüzündeki seri numarası.'),
           const SizedBox(height: AppSizes.spaceMedium),
           _dateField(
             label: 'Doğum tarihi',
-            value: birthDate,
-            onTap: pickBirthDate,
+            value: _viewModel.birthDate,
+            onTap: _pickBirthDate,
           ),
           const SizedBox(height: AppSizes.spaceMedium),
           _dateField(
             label: 'Son geçerlilik tarihi',
-            value: expiryDate,
-            onTap: pickExpiryDate,
+            value: _viewModel.expiryDate,
+            onTap: _pickExpiryDate,
           ),
           SettingsHint(
             'Kartın üzerinde "Son Geçerlilik Tarihi" olarak yazıyor.',
@@ -256,7 +299,7 @@ class _IdentityChipPageState extends IdentityChipPagemodel {
           const CircularProgressIndicator(),
           const SizedBox(height: AppSizes.spaceLarge),
           Text(
-            readStep?.label ?? ChipReadStep.waitingForCard.label,
+            _viewModel.readStep?.label ?? ChipReadStep.waitingForCard.label,
             textAlign: TextAlign.center,
             style: context.textTheme.titleSmall,
           ),
@@ -276,7 +319,7 @@ class _IdentityChipPageState extends IdentityChipPagemodel {
   // ----------------------------------------------------------------- Hata
 
   Widget _failure() {
-    final reason = failure!;
+    final reason = _viewModel.failure!;
 
     return SingleChildScrollView(
       padding: AppPadding.primaryAll,
@@ -306,14 +349,21 @@ class _IdentityChipPageState extends IdentityChipPagemodel {
           ),
           const SizedBox(height: AppSizes.spaceLarge),
           // Çip okunamasa da fotoğraflı inceleme her hatada ilk seçenek.
-          MyButton(onPressed: continueWithPhotos, title: 'Fotoğrafla Devam Et'),
+          MyButton(
+            onPressed: _continueWithPhotos,
+            title: 'Fotoğrafla Devam Et',
+          ),
           const SizedBox(height: AppSizes.space),
           if (reason.canRetry) ...[
-            MyButton(onPressed: retry, title: 'Tekrar Dene', isReversed: true),
+            MyButton(
+              onPressed: _viewModel.retry,
+              title: 'Tekrar Dene',
+              isReversed: true,
+            ),
             const SizedBox(height: AppSizes.space),
           ],
           MyButton(
-            onPressed: abandon,
+            onPressed: _abandon,
             title: 'Bilgileri Elle Doğrula',
             isReversed: true,
           ),

@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/product/features/transport/models/boarding.dart';
 import 'package:koala/product/features/transport/presentation/pages/boarding_link_page.dart';
 import 'package:koala/product/features/transport/presentation/widgets/boarding_result_panel.dart';
+import 'package:koala/product/features/transport/presentation/viewmodels/boarding_link_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 
 import '../../../../../support/boarding_fixtures.dart';
 import '../../../../../support/pump.dart';
@@ -20,17 +22,20 @@ void main() {
   }) async {
     await pumpInApp(
       tester,
-      BoardingLinkPage(
-        token: token,
-        acceptedKind: accepted,
-        homeRoute: '/jobs',
-        submit: (context, token, capturedAt) async {
-          submitted.add(token);
-          return const BoardingResultPanel(
-            tone: BoardingResultTone.success,
-            message: 'Binişiniz kaydedildi.',
-          );
-        },
+      ViewModelHost(
+        create: (context) => BoardingLinkViewModel(
+          token: token,
+          acceptedKind: accepted,
+          submit: (token, capturedAt) async {
+            submitted.add(token);
+            return const BoardingResultPanel(
+              tone: BoardingResultTone.success,
+              message: 'Binişiniz kaydedildi.',
+            );
+          },
+        ),
+        builder: (context, viewModel) =>
+            BoardingLinkPage(viewModel: viewModel, homeRoute: '/jobs'),
       ),
       brightness: brightness,
     );
@@ -51,7 +56,7 @@ void main() {
     await pump(tester, token: 's1.bozuk');
 
     expect(submitted, isEmpty);
-    expect(find.text(BoardingLinkPage.invalidMessage), findsOne);
+    expect(find.text(BoardingLinkViewModel.invalidMessage), findsOne);
   });
 
   testWidgets('çalışan QR\'ı işçi oturumunda gönderilmez', (tester) async {
@@ -59,7 +64,9 @@ void main() {
 
     expect(submitted, isEmpty);
     expect(
-      find.text(BoardingLinkPage.wrongSideMessage(BoardingTokenKind.shuttle)),
+      find.text(
+        BoardingLinkViewModel.wrongSideMessage(BoardingTokenKind.shuttle),
+      ),
       findsOne,
     );
   });
@@ -73,7 +80,9 @@ void main() {
 
     expect(submitted, isEmpty);
     expect(
-      find.text(BoardingLinkPage.wrongSideMessage(BoardingTokenKind.worker)),
+      find.text(
+        BoardingLinkViewModel.wrongSideMessage(BoardingTokenKind.worker),
+      ),
       findsOne,
     );
   });

@@ -15,11 +15,8 @@ import 'package:koala/product/models/canonical_address.dart';
 import 'package:koala/product/models/confirmed_address.dart';
 import 'package:koala/product/models/reference_location.dart';
 import 'package:koala/product/network/api_exception.dart';
-import 'package:koala/product/providers/map_first_address_controller.dart';
-import 'package:koala/product/services/address_search_service.dart';
-import 'package:koala/product/services/device_location_source.dart';
+import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
 import 'package:koala/product/services/maps_availability.dart';
-import 'package:koala/product/services/reference_location_service.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/form_page_body.dart';
@@ -28,50 +25,211 @@ import 'package:koala/product/widgets/my_button.dart';
 import 'package:koala/product/widgets/map_overlay.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
 import 'package:koala/product/widgets/option_sheet.dart';
-
-part 'map_first_address_pagemodel.dart';
+import 'package:koala/product/utils/result.dart';
 
 /// Harita-öncelikli adres ekranı (ADR-0007): tam ekran harita, sabit pin, altta
 /// kayan kart. Pin durunca ters geokod alanları doldurur; kullanıcı
 /// daire/kat/tarif ekleyip kaydeder.
 ///
-/// Sonuç [ConfirmedAddress] olarak döner. [onSave] `ApiException` fırlatırsa
-/// ekran kapanmaz. Konum izni zaten verilmişse harita cihaza açılır; izin
-/// diyaloğu yalnız "Konumumu kullan"da.
+/// Sonuç [ConfirmedAddress] olarak döner. Kayıt eylemi
+/// [MapFirstAddressViewModel]'da; hata verirse ekran kapanmaz. Konum izni zaten
+/// verilmişse harita cihaza açılır; izin diyaloğu yalnız "Konumumu kullan"da.
 class MapFirstAddressPage extends StatefulWidget {
   const MapFirstAddressPage({
     super.key,
     this.title = 'Adres',
-    this.initialAddress,
-    this.onSave,
-    this.controller,
-    this.addressSearchGateway,
-    this.referenceService,
-    this.locationSource,
-    this.reverseDebounce = MapFirstAddressController.defaultReverseDebounce,
-    this.autocompleteDebounce = const Duration(milliseconds: 350),
+    required this.viewModel,
   });
 
   final String title;
 
-  final ConfirmedAddress? initialAddress;
-
-  /// `null` ise ekran yalnız adresi döndürür; kaydı form yapar.
-  final Future<void> Function(ConfirmedAddress address)? onSave;
-
-  final MapFirstAddressController? controller;
-
-  final AddressSearchGateway? addressSearchGateway;
-  final ReferenceLocationService? referenceService;
-  final DeviceLocationSource? locationSource;
-  final Duration reverseDebounce;
-  final Duration autocompleteDebounce;
+  final MapFirstAddressViewModel viewModel;
 
   @override
   State<MapFirstAddressPage> createState() => _MapFirstAddressPageState();
 }
 
-class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
+class _MapFirstAddressPageState extends State<MapFirstAddressPage> {
+  /// Açılışta arama, durum satırı ve ilk alanlar görünür; pin üst yarıda.
+  static const double _sheetInitialSize = 0.42;
+
+  static const double _sheetMinSize = 0.18;
+
+  /// Klavye açıkken de kaydet düğmesine kaydırılarak ulaşılsın.
+  static const double _sheetMaxSize = 0.92;
+
+  static const Duration _sheetAnimation = Duration(milliseconds: 250);
+
+  static const Duration _cameraAnimation = Duration(milliseconds: 400);
+
+  MapFirstAddressViewModel get controller => widget.viewModel;
+
+  /// Haritasız derlemede (#172) `GoogleMap` hiç kurulmaz; iOS'ta kurulduğu anda
+  /// çöküyor.
+  late final bool mapsAvailable = MapsAvailability.of(context).isAvailable;
+
+  /// Açılış karesi; sonraki hareketler animasyonla.
+  late final CameraPosition initialCamera;
+  final DraggableScrollableController sheetController =
+      DraggableScrollableController();
+  final FocusNode searchFocus = FocusNode();
+  GoogleMapController? _mapController;
+
+  @override
+  void initState() {
+    super.initState();
+    initialCamera = CameraPosition(
+      target: controller.initialCameraTarget,
+      zoom: controller.pin != null ? AppMap.streetZoom : AppMap.initialZoom,
+    );
+    controller.addListener(_onControllerChanged);
+    if (mapsAvailable) {
+      controller.locateOnOpen();
+    } else {
+      controller.openWithoutMap();
+    }
+  }
+
+  @override
+  void dispose() {
+    controller.removeListener(_onControllerChanged);
+    searchFocus.dispose();
+    sheetController.dispose();
+    _mapController?.dispose();
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    if (!mounted) return;
+    setState(() {});
+    _followPendingCamera();
+  }
+
+  /// Bir alan odaklanınca kart açılır; küçülmeyen `Scaffold`'da odaklı alanı
+  /// klavyenin üstünde tutmanın tek yolu bu.
+  void onCardFocusChanged(bool hasFocus) {
+    if (hasFocus) expandSheet();
+  }
+
+  Future<void> expandSheet() async {
+    if (!sheetController.isAttached) return;
+    await sheetController.animateTo(
+      _sheetMaxSize,
+      duration: _sheetAnimation,
+      curve: Curves.easeOut,
+    );
+  }
+
+  /// Bekleyen kamera hareketini uygular; harita kurulmadıysa `onMapCreated`
+  /// yeniden çağırır.
+  void _followPendingCamera() {
+    final mapController = _mapController;
+    if (mapController == null || controller.pendingCameraTarget == null) return;
+    final target = controller.takePendingCameraTarget()!;
+    mapController.animateCamera(
+      CameraUpdate.newLatLngZoom(target, AppMap.streetZoom),
+      duration: _cameraAnimation,
+    );
+  }
+
+  void onMapCreated(GoogleMapController mapController) {
+    _mapController = mapController;
+    _followPendingCamera();
+  }
+
+  Future<void> useMyLocation() async {
+    final message = await controller.useMyLocation();
+    if (message != null && mounted) AppToast.info(context, message);
+  }
+
+  Future<void> selectSuggestion(AddressSuggestion suggestion) async {
+    searchFocus.unfocus();
+    await controller.selectSuggestion(suggestion);
+  }
+
+  Future<void> pickCity() async {
+    if (controller.country == null) {
+      final countries = await _loadOptions(controller.countryOptions);
+      if (countries == null || !mounted) return;
+      if (countries.length == 1) {
+        controller.selectCountry(countries.single);
+      } else {
+        final country = await OptionSheet.show<ReferenceLocation>(
+          context,
+          title: 'Ülke',
+          options: countries,
+          selected: controller.country,
+          labelOf: (option) => option.name,
+        );
+        if (country == null || !mounted) return;
+        controller.selectCountry(country);
+      }
+    }
+
+    final cities = await _loadOptions(controller.cityOptions);
+    if (cities == null || !mounted) return;
+    final city = await OptionSheet.show<ReferenceLocation>(
+      context,
+      title: 'İl',
+      options: cities,
+      selected: controller.city,
+      labelOf: (option) => option.name,
+    );
+    if (city != null) controller.selectCity(city);
+  }
+
+  Future<void> pickDistrict() async {
+    if (controller.city == null) {
+      AppToast.info(context, 'Önce il seçin');
+      return;
+    }
+    final districts = await _loadOptions(controller.districtOptions);
+    if (districts == null || !mounted) return;
+    final district = await OptionSheet.show<ReferenceLocation>(
+      context,
+      title: 'İlçe',
+      options: districts,
+      selected: controller.district,
+      labelOf: (option) => option.name,
+    );
+    if (district != null) controller.selectDistrict(district);
+  }
+
+  /// Sunucu düşerse toast gösterip `null` döner.
+  Future<List<ReferenceLocation>?> _loadOptions(
+    Future<List<ReferenceLocation>> Function() load,
+  ) async {
+    try {
+      return await load();
+    } on ApiException catch (error) {
+      if (mounted) AppToast.error(context, error.message);
+      return null;
+    }
+  }
+
+  /// Eksik alan varsa kartı açıp hataları gösterir; geçerliyse kaydeder ve
+  /// döner.
+  Future<void> save() async {
+    if (controller.isSaving) return;
+    FocusScope.of(context).unfocus();
+
+    final address = controller.submit();
+    if (address == null) {
+      await expandSheet();
+      return;
+    }
+
+    final result = await controller.persist(address);
+    if (!mounted) return;
+
+    switch (result) {
+      case Ok():
+        context.pop(address);
+      case Failure(:final error):
+        AppToast.error(context, error.message);
+    }
+  }
+
   /// Ucu kamera hedefine denk gelsin diye boyu kadar yukarıda.
   static const double _pinSize = AppSizes.mapPin;
 
@@ -92,8 +250,7 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
           // açılış boyunda da pin kartın üstünde. Pay kartla birlikte
           // değişmiyor: değişince kamera hedefi kayar ve pin elle sürüklenmiş
           // sayılır.
-          final mapInset =
-              constraints.maxHeight * MapFirstAddressPagemodel._sheetMinSize;
+          final mapInset = constraints.maxHeight * _sheetMinSize;
           return Stack(
             children: [
               Positioned.fill(
@@ -195,14 +352,11 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
   Widget _card() {
     return DraggableScrollableSheet(
       controller: sheetController,
-      initialChildSize: MapFirstAddressPagemodel._sheetInitialSize,
-      minChildSize: MapFirstAddressPagemodel._sheetMinSize,
-      maxChildSize: MapFirstAddressPagemodel._sheetMaxSize,
+      initialChildSize: _sheetInitialSize,
+      minChildSize: _sheetMinSize,
+      maxChildSize: _sheetMaxSize,
       snap: true,
-      snapSizes: const [
-        MapFirstAddressPagemodel._sheetInitialSize,
-        MapFirstAddressPagemodel._sheetMaxSize,
-      ],
+      snapSizes: const [_sheetInitialSize, _sheetMaxSize],
       builder: (context, scrollController) {
         return Container(
           decoration: BoxDecoration(
@@ -273,7 +427,7 @@ class _MapFirstAddressPageState extends MapFirstAddressPagemodel {
         key: const ValueKey('address-save'),
         onPressed: blockedReason == null ? save : null,
         title: 'Adresi kaydet',
-        isLoading: isSaving,
+        isLoading: controller.isSaving,
         semanticHint: blockedReason,
       ),
       if (blockedReason != null) ...[

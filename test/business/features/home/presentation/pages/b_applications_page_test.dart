@@ -3,15 +3,17 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_applications_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/models/job_applicant.dart';
 import 'package:koala/business/features/home/presentation/pages/b_applications_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/business/features/home/services/received_application_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/jobs/models/job_application.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/router/business_routes.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -87,7 +89,7 @@ Future<_Harness> _pump(
       body: employerMeResponse(identityVerified: true, companies: companies),
     ),
   );
-  final userProvider = UserProvider(
+  final userProvider = UserRepository(
     userService: UserService.withClient(userApi.client),
   );
   await tester.runAsync(userProvider.load);
@@ -101,7 +103,7 @@ Future<_Harness> _pump(
       },
     ),
   );
-  final jobsProvider = BJobsProvider(
+  final jobsProvider = BJobsRepository(
     service: EmployerJobService.withClient(jobsApi.client),
   );
   await tester.runAsync(jobsProvider.load);
@@ -111,8 +113,14 @@ Future<_Harness> _pump(
     routes: [
       GoRoute(
         path: '/',
-        builder: (context, state) => BApplicationsPage(
-          service: ReceivedApplicationService.withClient(api.client),
+        builder: (context, state) => ViewModelHost(
+          create: (context) => BApplicationsViewModel(
+            users: context.read<UserRepository>(),
+            jobs: context.read<BJobsRepository>(),
+            service: ReceivedApplicationService.withClient(api.client),
+          ),
+          builder: (context, viewModel) =>
+              BApplicationsPage(viewModel: viewModel),
         ),
       ),
       GoRoute(

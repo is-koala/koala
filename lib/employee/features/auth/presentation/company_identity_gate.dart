@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/confirm_dialog.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:provider/provider.dart';
 
 /// Şirket kurmanın kimlik kapısı: sunucu doğrulanmamış kullanıcıyı
@@ -21,7 +22,7 @@ abstract final class CompanyIdentityGate {
   /// Doğrulanmışsa `true`; değilse akışı açıp sonucuna göre döner. Formdan
   /// **önce** çağrılıyor.
   static Future<bool> ensureVerified(BuildContext context) async {
-    final provider = context.read<UserProvider>();
+    final provider = context.read<UserRepository>();
     final user = await _currentUser(context, provider);
     if (user == null) return false;
 
@@ -34,7 +35,7 @@ abstract final class CompanyIdentityGate {
   /// Akışı yerel bayrağa bakmadan açar. Sunucu reddettiğinde `/users/me`
   /// kopyası bayat olabilir; sunucunun reddi son söz.
   static Future<bool> startVerification(BuildContext context) async {
-    final provider = context.read<UserProvider>();
+    final provider = context.read<UserRepository>();
     final user = await _currentUser(context, provider);
     if (user == null || !context.mounted) return false;
 
@@ -45,28 +46,24 @@ abstract final class CompanyIdentityGate {
   /// kullanıcıyı geçirmez.
   static Future<CurrentUser?> _currentUser(
     BuildContext context,
-    UserProvider provider,
+    UserRepository provider,
   ) async {
-    var user = provider.user;
-    if (user == null) {
-      await provider.load(silent: true);
-      if (!context.mounted) return null;
-      user = provider.user;
+    final result = await provider.ensure();
+    if (!context.mounted) return null;
+    switch (result) {
+      case Ok(value: final user):
+        return user;
+      case Failure(:final error):
+        AppToast.error(context, error.message);
+        return null;
     }
-    if (user == null) {
-      AppToast.error(
-        context,
-        provider.errorMessage ?? 'Kullanıcı bilgileri alınamadı',
-      );
-    }
-    return user;
   }
 
   /// Açıklama → kimlik ekranı → `/users/me`. Karar sayfanın `true`'suna değil
   /// **taze bayrağa** göre; vazgeçen için `false`.
   static Future<bool> _verify(
     BuildContext context,
-    UserProvider provider,
+    UserRepository provider,
     CurrentUser user,
   ) async {
     final confirmed = await ConfirmDialog.show(
@@ -86,7 +83,7 @@ abstract final class CompanyIdentityGate {
     if (verified != true || !context.mounted) return false;
 
     // Karar ekranın sözüne değil sunucudaki bayrağa dayansın.
-    await provider.load(silent: true);
+    await provider.load();
     return provider.user?.identityVerified == true;
   }
 }

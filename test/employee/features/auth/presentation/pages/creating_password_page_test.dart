@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/creating_password_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/pages/creating_password_page.dart';
 import 'package:koala/employee/features/auth/services/auth_service.dart';
 import 'package:koala/employee/features/auth/services/legal_service.dart';
@@ -45,10 +47,14 @@ Future<void> _pumpPage(WidgetTester tester, Brightness brightness) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: brightness == Brightness.dark ? darkTheme : lightTheme,
-      home: CreatingPasswordPage(
-        token: 'reg-1',
-        authService: AuthService.withClient(api.client),
-        legalService: LegalService.withClient(api.client),
+      home: ViewModelHost(
+        create: (context) => CreatingPasswordViewModel(
+          token: 'reg-1',
+          authService: AuthService.withClient(api.client),
+          legalService: LegalService.withClient(api.client),
+        ),
+        builder: (context, viewModel) =>
+            CreatingPasswordPage(viewModel: viewModel),
       ),
     ),
   );

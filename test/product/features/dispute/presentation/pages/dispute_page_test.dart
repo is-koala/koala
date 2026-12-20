@@ -5,6 +5,8 @@ import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/product/features/dispute/presentation/viewmodels/dispute_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
 import 'package:koala/product/features/dispute/presentation/pages/dispute_page.dart';
 import 'package:koala/product/features/dispute/services/dispute_evidence_service.dart';
@@ -110,17 +112,24 @@ Future<List<Uri>> _pump(
   await tester.pumpWidget(
     MaterialApp(
       theme: brightness == Brightness.dark ? darkTheme : lightTheme,
-      home: DisputePage(
-        assignmentId: 'assignment-1',
-        assignmentService: AssignmentService.withClient(backend.api.client),
-        evidenceService: DisputeEvidenceService.withClient(backend.api.client),
-        picker: picker ?? FakeEvidencePicker([]),
-        openExternalUrl: (url) async {
-          opened.add(url);
-          return opensExternally;
-        },
-        // Yükleme anı sabit: adı olmayan dosya buna göre adlanıyor.
-        clock: () => DateTime(2026, 10, 3, 10, 42, 31),
+      home: ViewModelHost(
+        create: (context) => DisputeViewModel(
+          assignmentId: 'assignment-1',
+          assignmentService: AssignmentService.withClient(backend.api.client),
+          evidenceService: DisputeEvidenceService.withClient(
+            backend.api.client,
+          ),
+          // Yükleme anı sabit: adı olmayan dosya buna göre adlanıyor.
+          clock: () => DateTime(2026, 10, 3, 10, 42, 31),
+        ),
+        builder: (context, viewModel) => DisputePage(
+          viewModel: viewModel,
+          picker: picker ?? FakeEvidencePicker([]),
+          openExternalUrl: (url) async {
+            opened.add(url);
+            return opensExternally;
+          },
+        ),
       ),
     ),
   );

@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_company_contacts_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/presentation/pages/b_company_contacts_page.dart';
 import 'package:koala/business/features/home/services/company_contact_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
@@ -71,7 +73,7 @@ FakeApi _buildApi({required String role}) {
 
 Future<void> _pumpContacts(WidgetTester tester, {required String role}) async {
   final api = _buildApi(role: role);
-  final userProvider = UserProvider(
+  final userProvider = UserRepository(
     userService: UserService.withClient(api.client),
   );
   await tester.runAsync(userProvider.load);
@@ -81,8 +83,13 @@ Future<void> _pumpContacts(WidgetTester tester, {required String role}) async {
       value: userProvider,
       child: MaterialApp(
         theme: lightTheme,
-        home: BCompanyContactsPage(
-          service: CompanyContactService.withClient(api.client),
+        home: ViewModelHost(
+          create: (context) => BCompanyContactsViewModel(
+            users: context.read<UserRepository>(),
+            service: CompanyContactService.withClient(api.client),
+          ),
+          builder: (context, viewModel) =>
+              BCompanyContactsPage(viewModel: viewModel),
         ),
       ),
     ),

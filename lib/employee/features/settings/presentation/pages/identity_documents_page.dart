@@ -1,19 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/employee/features/settings/models/identity_declaration.dart';
-import 'package:koala/product/models/upload_progress.dart';
-import 'package:koala/employee/features/settings/models/identity_document_error.dart';
-import 'package:koala/employee/features/settings/models/identity_photo.dart';
 import 'package:koala/employee/features/settings/models/identity_photo_slot.dart';
-import 'package:koala/employee/features/settings/models/identity_review.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
 import 'package:koala/employee/features/settings/presentation/widgets/identity_declaration_fields.dart';
 import 'package:koala/employee/features/settings/presentation/widgets/identity_photo_source_sheet.dart';
 import 'package:koala/employee/features/settings/presentation/widgets/identity_photo_tile.dart';
 import 'package:koala/employee/features/settings/presentation/widgets/identity_review_status_view.dart';
-import 'package:koala/employee/features/settings/services/identity_document_service.dart';
-import 'package:koala/employee/features/settings/services/identity_photo_picker.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_info.dart';
@@ -21,16 +13,13 @@ import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
-import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/button_navbar.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_button.dart';
-import 'package:provider/provider.dart';
-
-part 'identity_documents_pagemodel.dart';
+import 'package:koala/employee/features/settings/presentation/viewmodels/identity_documents_viewmodel.dart';
 
 /// Fotoğraflı kimlik doğrulama (ana yol): beyan, dört kare, tek istek; personel
 /// onayından sonra kimlik damgalanır. Son incelemeye göre çizilir:
@@ -41,21 +30,99 @@ part 'identity_documents_pagemodel.dart';
 /// Gönderim `true` ile **kapanmaz**: çağıran kapılar `true`'yu "doğrulandı"
 /// sayıyor, bekleyen inceleme öyle gösterilmemeli.
 class IdentityDocumentsPage extends StatefulWidget {
-  const IdentityDocumentsPage({super.key, this.service, this.picker});
+  const IdentityDocumentsPage({super.key, required this.viewModel});
 
   static const String title = 'Fotoğrafla Doğrulama';
 
-  final IdentityDocumentService? service;
-
-  final IdentityPhotoPicker? picker;
+  final IdentityDocumentsViewModel viewModel;
 
   @override
   State<IdentityDocumentsPage> createState() => _IdentityDocumentsPageState();
 }
 
-class _IdentityDocumentsPageState extends IdentityDocumentsPagemodel {
+class _IdentityDocumentsPageState extends State<IdentityDocumentsPage> {
+  late final TextEditingController _firstName;
+  late final TextEditingController _lastName;
+  final TextEditingController _tcIdentity = TextEditingController();
+  final TextEditingController _tcDocument = TextEditingController();
+  DateTime? _birthDate;
+
+  IdentityDocumentsViewModel get _viewModel => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    final user = _viewModel.user;
+    _firstName = TextEditingController(text: user.firstName);
+    _lastName = TextEditingController(text: user.lastName);
+    _birthDate = user.birthDate;
+    // Kuruluşta gelen bildirim "build içinde setState" ile düşürürdü.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _viewModel.load();
+    });
+  }
+
+  @override
+  void dispose() {
+    _firstName.dispose();
+    _lastName.dispose();
+    _tcIdentity.dispose();
+    _tcDocument.dispose();
+    super.dispose();
+  }
+
+  /// Alanlardan **tek kaynak**.
+  IdentityDeclaration get _declaration => ManualDeclaration(
+    firstName: _firstName.text.trim(),
+    lastName: _lastName.text.trim(),
+    tcIdentityNumber: _tcIdentity.text.trim(),
+    tcDocumentNumber: _tcDocument.text.trim(),
+    birthDate: _birthDate,
+  );
+
+  Future<void> _pick(IdentityPhotoSlot slot) async {
+    final source = await IdentityPhotoSourceSheet.show(context, slot: slot);
+    if (source == null || !mounted) return;
+
+    final refused = await _viewModel.pick(slot, source);
+    if (refused != null && mounted) AppToast.error(context, refused);
+  }
+
+  Future<void> _submit() async {
+    final notice = await _viewModel.submit(_declaration);
+    if (notice == null || !mounted) return;
+
+    if (notice.isInfo) {
+      AppToast.info(context, notice.message);
+    } else {
+      AppToast.success(context, notice.message);
+    }
+    if (notice.closesVerified) context.pop(true);
+  }
+
+  Future<void> _refreshStatus() async {
+    final error = await _viewModel.refreshStatus();
+    if (error != null && mounted) AppToast.error(context, error);
+  }
+
+  /// Doğrulama tamamlanmadı: `false`.
+  void _leave() => context.pop(false);
+
+  /// `/users/me` tazelenip `true`; çağıran taze bayrağa bakar.
+  Future<void> _leaveVerified() async {
+    await _viewModel.refreshUser();
+    if (mounted) context.pop(true);
+  }
+
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _scaffold(),
+    );
+  }
+
+  Widget _scaffold() {
     return Scaffold(
       appBar: MyAppbar(title: IdentityDocumentsPage.title),
       bottomNavigationBar: _bottomBar(),
@@ -64,7 +131,7 @@ class _IdentityDocumentsPageState extends IdentityDocumentsPagemodel {
   }
 
   Widget _body() {
-    return switch (stage) {
+    return switch (_viewModel.stage) {
       IdentityDocumentsStage.loading => const Center(
         child: CircularProgressIndicator(),
       ),
@@ -72,21 +139,21 @@ class _IdentityDocumentsPageState extends IdentityDocumentsPagemodel {
       IdentityDocumentsStage.form ||
       IdentityDocumentsStage.uploading => _form(),
       IdentityDocumentsStage.pending => IdentityReviewStatusView.pending(
-        review: review,
-        onRefresh: isRefreshing ? null : refreshStatus,
-        onLeave: leave,
-        isRefreshing: isRefreshing,
+        review: _viewModel.review,
+        onRefresh: _viewModel.isRefreshing ? null : _refreshStatus,
+        onLeave: _leave,
+        isRefreshing: _viewModel.isRefreshing,
       ),
       IdentityDocumentsStage.approved => IdentityReviewStatusView.approved(
-        onLeave: leaveVerified,
+        onLeave: _leaveVerified,
       ),
     };
   }
 
   Widget? _bottomBar() {
-    return switch (stage) {
+    return switch (_viewModel.stage) {
       IdentityDocumentsStage.form => ButtonNavbar(
-        onPressed: canSubmit ? submit : null,
+        onPressed: _viewModel.canSubmit(_declaration) ? _submit : null,
         title: 'İncelemeye Gönder',
       ),
       IdentityDocumentsStage.uploading => ButtonNavbar(
@@ -101,7 +168,9 @@ class _IdentityDocumentsPageState extends IdentityDocumentsPagemodel {
   // ------------------------------------------------------------------ Form
 
   Widget _form() {
-    final rejected = review;
+    final rejected = _viewModel.review;
+    final failure = _viewModel.failure;
+    final photos = _viewModel.photos;
     final photoCount = photos.length;
 
     return FormPageBody(
@@ -116,19 +185,19 @@ class _IdentityDocumentsPageState extends IdentityDocumentsPagemodel {
           _intro(),
           if (failure != null) ...[
             const SizedBox(height: AppSizes.spaceMedium),
-            _failureNotice(failure!),
+            _failureNotice(failure),
           ],
           const SizedBox(height: AppSizes.spaceLarge),
           _sectionTitle('Kimlik bilgilerin'),
           const SizedBox(height: AppSizes.space),
           IdentityDeclarationFields(
-            firstName: firstName,
-            lastName: lastName,
-            tcIdentity: tcIdentity,
-            tcDocument: tcDocument,
-            birthDate: birthDate,
+            firstName: _firstName,
+            lastName: _lastName,
+            tcIdentity: _tcIdentity,
+            tcDocument: _tcDocument,
+            birthDate: _birthDate,
             onChanged: () => setState(() {}),
-            onBirthDateChanged: (picked) => setState(() => birthDate = picked),
+            onBirthDateChanged: (picked) => setState(() => _birthDate = picked),
           ),
           const SizedBox(height: AppSizes.spaceLarge),
           _sectionTitle(
@@ -141,13 +210,13 @@ class _IdentityDocumentsPageState extends IdentityDocumentsPagemodel {
               order: index + 1,
               slot: slot,
               photo: photos[slot],
-              onPick: () => pick(slot),
-              onRemove: () => remove(slot),
-              enabled: stage == IdentityDocumentsStage.form,
+              onPick: () => _pick(slot),
+              onRemove: () => _viewModel.remove(slot),
+              enabled: _viewModel.stage == IdentityDocumentsStage.form,
             ),
             const SizedBox(height: AppSizes.space),
           ],
-          if (stage == IdentityDocumentsStage.uploading) ...[
+          if (_viewModel.stage == IdentityDocumentsStage.uploading) ...[
             const SizedBox(height: AppSizes.spaceSmall),
             _progress(),
           ],
@@ -230,7 +299,7 @@ class _IdentityDocumentsPageState extends IdentityDocumentsPagemodel {
   }
 
   Widget _progress() {
-    final value = progress;
+    final value = _viewModel.progress;
     final percent = value == null ? null : (value * 100).round();
 
     return Column(
@@ -276,14 +345,14 @@ class _IdentityDocumentsPageState extends IdentityDocumentsPagemodel {
           ),
           const SizedBox(height: AppSizes.spaceSmall),
           Text(
-            loadError ?? 'Sunucuya ulaşılamadı.',
+            _viewModel.loadError ?? 'Sunucuya ulaşılamadı.',
             textAlign: TextAlign.center,
             style: context.textTheme.bodyMedium?.copyWith(
               color: context.textSecondary,
             ),
           ),
           const SizedBox(height: AppSizes.spaceLarge),
-          MyButton(onPressed: load, title: 'Tekrar Dene'),
+          MyButton(onPressed: _viewModel.load, title: 'Tekrar Dene'),
         ],
       ),
     );

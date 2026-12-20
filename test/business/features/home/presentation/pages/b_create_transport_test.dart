@@ -2,16 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_create_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_selection_field.dart';
 import 'package:koala/business/features/home/services/b_payment_service.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/business/features/transport/models/transport_plan_draft.dart';
 import 'package:koala/business/features/transport/presentation/pages/b_transport_plan_page.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:koala/employee/features/home/services/job_category_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/transport/models/transport_plan.dart';
 import 'package:koala/product/features/transport/services/transport_service.dart';
 import 'package:koala/product/models/canonical_address.dart';
@@ -21,6 +21,7 @@ import 'package:koala/product/router/business_routes.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../../support/b_create_host.dart';
 import '../../../../../support/fake_api.dart';
 import '../../../../../support/finders.dart';
 import '../../../../../support/keyboard.dart';
@@ -134,7 +135,7 @@ Future<Harness> _pumpCreate(
       },
     ),
   );
-  final userProvider = UserProvider(
+  final userProvider = UserRepository(
     userService: UserService.withClient(userApi.client),
   );
   await tester.runAsync(userProvider.load);
@@ -212,7 +213,7 @@ Future<Harness> _pumpCreate(
         path: _createLocation,
         pageBuilder: (context, state) => MaterialPage<void>(
           key: state.pageKey,
-          child: BCreatePage(
+          child: bCreateHost(
             paymentService: BPaymentService.withClient(emptyApi.client),
             transportService: TransportService.withClient(transportApi.client),
             initialAddress: _moda,
@@ -254,12 +255,12 @@ Future<Harness> _pumpCreate(
       providers: [
         ChangeNotifierProvider.value(value: userProvider),
         ChangeNotifierProvider(
-          create: (_) => JobCategoryProvider(
+          create: (_) => JobCategoryRepository(
             service: JobCategoryService.withClient(categoryApi.client),
           ),
         ),
         ChangeNotifierProvider(
-          create: (_) => BJobsProvider(
+          create: (_) => BJobsRepository(
             service: EmployerJobService.withClient(jobsApi.client),
           ),
         ),

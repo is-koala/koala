@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -31,7 +31,7 @@ class IdentityStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = IdentityStatus.resolve(
       identityVerified: user.identityVerified,
-      review: context.watch<IdentityReviewProvider>().review,
+      review: context.watch<IdentityReviewRepository>().review,
     );
     final color = onAccentSurface ? AppColors.onAccent : _colorFor(status);
 

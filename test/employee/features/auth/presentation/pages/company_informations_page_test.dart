@@ -4,14 +4,13 @@ import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
-import 'package:koala/employee/features/auth/presentation/pages/company_informations_page.dart';
 import 'package:koala/employee/features/auth/presentation/pages/employer_type_page.dart';
 import 'package:koala/employee/features/auth/presentation/registration_routes.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:koala/product/models/canonical_address.dart';
@@ -23,6 +22,7 @@ import '../../../../../support/fake_api.dart';
 import '../../../../../support/finders.dart';
 import '../../../../../support/identity_gate_test_support.dart';
 import '../../../../../support/keyboard.dart';
+import '../../../../../support/company_informations_host.dart';
 
 const _companyResponse = {
   'success': true,
@@ -146,8 +146,8 @@ class _CompanyServer {
 
 void main() {
   late _CompanyServer server;
-  late UserProvider userProvider;
-  late BCompanyProvider companyProvider;
+  late UserRepository userProvider;
+  late BCompanyRepository companyProvider;
 
   setUp(() {
     server = _CompanyServer();
@@ -155,8 +155,8 @@ void main() {
 
   /// Harita ekranını atlayıp doğrudan kaydedilebilir bir şirket formu:
   /// adres haritada onaylanmış gibi hazır veriliyor.
-  CompanyInformationsPage companyPage({VoidCallback? onSaved}) {
-    return CompanyInformationsPage(
+  Widget companyPage({VoidCallback? onSaved}) {
+    return companyInformationsHost(
       service: BCompanyService.withClient(server.api.client),
       initialAddress: const ConfirmedAddress(
         country: ReferenceLocation(id: 'country-1', name: 'TÜRKİYE'),
@@ -181,13 +181,13 @@ void main() {
   Future<GoRouter> pumpRegistrationFlow(
     WidgetTester tester, {
     String initialLocation = RegistrationRoutes.employerType,
-    CompanyInformationsPage Function()? companyPageBuilder,
+    Widget Function()? companyPageBuilder,
   }) async {
-    userProvider = UserProvider(
+    userProvider = UserRepository(
       userService: UserService.withClient(server.api.client),
     );
     await tester.runAsync(userProvider.load);
-    companyProvider = BCompanyProvider(
+    companyProvider = BCompanyRepository(
       service: BCompanyService.withClient(server.api.client),
       companyService: CompanyService.withClient(server.api.client),
     );
@@ -208,7 +208,7 @@ void main() {
             key: state.pageKey,
             child:
                 companyPageBuilder?.call() ??
-                CompanyInformationsPage(
+                companyInformationsHost(
                   service: BCompanyService.withClient(server.api.client),
                 ),
           ),

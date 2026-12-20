@@ -7,8 +7,8 @@ import 'package:koala/employee/features/home/models/job_share_link.dart';
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/home/models/job_detail.dart';
 import 'package:koala/employee/features/home/services/job_service.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/saved_jobs_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
+import 'package:koala/employee/features/jobs/repositories/saved_jobs_repository.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icon_data.dart';
 import 'package:koala/product/constants/app_icons.dart';
@@ -19,9 +19,10 @@ import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/extensions/num_extensions.dart';
 import 'package:koala/product/models/report.dart';
 import 'package:koala/product/network/api_exception.dart';
-import 'package:koala/product/providers/job_gallery_provider.dart';
+import 'package:koala/product/viewmodels/job_gallery_viewmodel.dart';
 import 'package:koala/product/services/job_gallery_service.dart';
 import 'package:koala/product/widgets/app_icon.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/job_gallery_view.dart';
 import 'package:koala/product/widgets/report_sheet.dart';
@@ -97,7 +98,7 @@ class _JobDetailBottomSheetState extends State<JobDetailBottomSheet> {
   /// ([_onProgress]); yerleşim değişmediği için sürüklerken sheet yeniden
   /// kurulmuyor.
   final ValueNotifier<double> _progress = ValueNotifier(0);
-  late final JobGalleryProvider _galleryProvider;
+  late final JobGalleryViewModel _galleryProvider;
 
   /// `GET /jobs` yalnız özet döndürüyor; alt bölümler ayrı istekle geliyor,
   /// başlık ve ücret özetten anında dolu.
@@ -161,7 +162,7 @@ class _JobDetailBottomSheetState extends State<JobDetailBottomSheet> {
   @override
   void initState() {
     super.initState();
-    _galleryProvider = JobGalleryProvider(service: widget.galleryService)
+    _galleryProvider = JobGalleryViewModel(service: widget.galleryService)
       ..addListener(_onGalleryChanged)
       ..load(widget.job.id);
     widget.sheetController?.addListener(_onSheetChanged);
@@ -230,8 +231,8 @@ class _JobDetailBottomSheetState extends State<JobDetailBottomSheet> {
   // ------------------------------------------------------------- Alt butonlar
 
   Container bottomButtonsBar(BuildContext context, bool isExpanded) {
-    final savedJobsProvider = context.watch<SavedJobsProvider>();
-    final applyProvider = context.watch<ApplyProvider>();
+    final savedJobsProvider = context.watch<SavedJobsRepository>();
+    final applyProvider = context.watch<ApplyRepository>();
     final isSaved = savedJobsProvider.isSaved(widget.job.id);
     final alreadyApplied = applyProvider.hasApplied(widget.job.id);
 
@@ -272,7 +273,7 @@ class _JobDetailBottomSheetState extends State<JobDetailBottomSheet> {
     );
   }
 
-  Widget _saveButton(SavedJobsProvider provider, {required bool isSaved}) {
+  Widget _saveButton(SavedJobsRepository provider, {required bool isSaved}) {
     return SizedBox.square(
       dimension: AppSizes.buttonHeightCompact,
       child: Material(
@@ -510,12 +511,12 @@ class _JobDetailBottomSheetState extends State<JobDetailBottomSheet> {
     );
   }
 
-  /// İkon iyimser değişir; sunucu reddederse provider geri alır.
-  Future<void> _toggleSave(SavedJobsProvider provider) async {
-    final succeeded = await provider.toggleSave(widget.job);
-    if (succeeded || !mounted) return;
-
-    AppToast.error(context, provider.errorMessage ?? 'İşlem tamamlanamadı.');
+  /// İkon iyimser değişir; sunucu reddederse depo geri alır.
+  Future<void> _toggleSave(SavedJobsRepository savedJobs) async {
+    final result = await savedJobs.toggleSave(widget.job);
+    if (result case Failure(:final error) when mounted) {
+      AppToast.error(context, error.message);
+    }
   }
 
   /// Konumun bu görüntüleyene hangi kesinlikte verildiği. Kural istemcide

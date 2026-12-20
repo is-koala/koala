@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/product/viewmodels/map_first_address_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/models/confirmed_address.dart';
@@ -14,7 +16,7 @@ import 'package:provider/provider.dart';
 
 /// Şirket adresi: harita ekranının `PATCH /companies/{id}`'e bağlı hâli (#184).
 /// *Adresim* ile aynı kalıp: red gelirse ekran açık kalır, başarıda
-/// `BCompanyProvider` tazelenir. Yalnız `ADMIN`.
+/// `BCompanyRepository` tazelenir. Yalnız `ADMIN`.
 class BCompanyAddressPage extends StatelessWidget {
   const BCompanyAddressPage({
     super.key,
@@ -31,7 +33,7 @@ class BCompanyAddressPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final company = context.read<BCompanyProvider>().company;
+    final company = context.read<BCompanyRepository>().company;
 
     if (company == null) {
       return Scaffold(
@@ -45,18 +47,21 @@ class BCompanyAddressPage extends StatelessWidget {
       );
     }
 
-    return MapFirstAddressPage(
-      title: title,
-      initialAddress: ConfirmedAddress.fromCanonical(company.address),
-      addressSearchGateway: addressSearchGateway,
-      referenceService: referenceService,
-      locationSource: locationSource,
-      onSave: (address) => _save(context, address),
+    return ViewModelHost(
+      create: (context) => MapFirstAddressViewModel(
+        initialAddress: ConfirmedAddress.fromCanonical(company.address),
+        searchGateway: addressSearchGateway,
+        referenceService: referenceService,
+        locationSource: locationSource,
+        onSave: (address) => _save(context, address),
+      ),
+      builder: (context, viewModel) =>
+          MapFirstAddressPage(title: title, viewModel: viewModel),
     );
   }
 
   Future<void> _save(BuildContext context, ConfirmedAddress address) async {
-    await context.read<BCompanyProvider>().updateAddress(address);
+    await context.read<BCompanyRepository>().updateAddress(address);
     if (!context.mounted) return;
     AppToast.success(context, 'Şirket adresiniz kaydedildi');
   }

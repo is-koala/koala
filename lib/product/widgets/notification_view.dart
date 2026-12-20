@@ -12,16 +12,21 @@ import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/extensions/date_extensions.dart';
 import 'package:koala/product/models/app_notification.dart';
 import 'package:koala/product/network/session_manager.dart';
-import 'package:koala/product/providers/notification_provider.dart';
 import 'package:koala/product/services/push_messaging.dart';
 import 'package:koala/product/widgets/app_icon.dart';
+import 'package:koala/product/viewmodels/notifications_viewmodel.dart';
 import 'package:koala/product/widgets/empty_state.dart';
-import 'package:provider/provider.dart';
 
 /// Bildirim listesinin gövdesi; `Scaffold` ve başlık çağırana ait. Satıra
 /// dokunmak okundu işaretler ve hedefe götürür.
 class NotificationView extends StatefulWidget {
-  const NotificationView({super.key, this.bottomPadding = AppSizes.space});
+  const NotificationView({
+    super.key,
+    required this.viewModel,
+    this.bottomPadding = AppSizes.space,
+  });
+
+  final NotificationsViewModel viewModel;
 
   /// İşveren tarafında navbar'ın altında kalmasın diye büyütülüyor.
   final double bottomPadding;
@@ -42,7 +47,7 @@ class _NotificationViewState extends State<NotificationView> {
     _controller.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<NotificationProvider>().load();
+      widget.viewModel.load();
       unawaited(PushMessaging.requestPermissionOnInboxOpen());
     });
   }
@@ -61,14 +66,19 @@ class _NotificationViewState extends State<NotificationView> {
     final remaining =
         _controller.position.maxScrollExtent - _controller.position.pixels;
 
-    if (remaining <= _loadMoreThreshold) {
-      context.read<NotificationProvider>().loadMore();
-    }
+    if (remaining <= _loadMoreThreshold) widget.viewModel.loadMore();
   }
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<NotificationProvider>();
+    return ListenableBuilder(
+      listenable: widget.viewModel,
+      builder: (context, _) => _body(),
+    );
+  }
+
+  Widget _body() {
+    final provider = widget.viewModel;
 
     if (provider.isLoading && provider.notifications.isEmpty) {
       return const Center(child: CircularProgressIndicator());
@@ -79,7 +89,7 @@ class _NotificationViewState extends State<NotificationView> {
     }
 
     return RefreshIndicator(
-      onRefresh: () => context.read<NotificationProvider>().load(silent: true),
+      onRefresh: () => widget.viewModel.load(silent: true),
       child: provider.notifications.isEmpty
           ? const EmptyState(
               icon: AppIcons.notification,
@@ -114,7 +124,7 @@ class _NotificationViewState extends State<NotificationView> {
       title: 'Bildirimler açılamadı',
       description: message,
       action: TextButton(
-        onPressed: () => context.read<NotificationProvider>().load(),
+        onPressed: () => widget.viewModel.load(),
         child: const Text('Tekrar Dene'),
       ),
     );
@@ -123,8 +133,7 @@ class _NotificationViewState extends State<NotificationView> {
   /// Bildirimin hedefine götürür. Kimlikle açılan ekran olmadığı için (sohbet
   /// hazır `Conversation` bekliyor) kaydın **listesine** gidiliyor.
   void _openTarget(AppNotification notification) {
-    final provider = context.read<NotificationProvider>();
-    unawaited(provider.markRead(notification.id));
+    unawaited(widget.viewModel.markRead(notification.id));
 
     final isEmployer = SessionManager().userType == SessionManager.businessType;
 
@@ -324,25 +333,28 @@ class _CategoryStyle {
 /// "Tümünü Oku"; okunmamış yokken çizilmiyor, boşa basılan düğme işin
 /// yürümediğini düşündürür.
 class MarkAllReadAction extends StatelessWidget {
-  const MarkAllReadAction({super.key});
+  const MarkAllReadAction({super.key, required this.viewModel});
+
+  final NotificationsViewModel viewModel;
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<NotificationProvider>();
+    return ListenableBuilder(
+      listenable: viewModel,
+      builder: (context, _) {
+        if (!viewModel.hasUnread) return const SizedBox.shrink();
 
-    if (!provider.hasUnread) return const SizedBox.shrink();
-
-    return TextButton(
-      onPressed: provider.isMarkingRead
-          ? null
-          : () => context.read<NotificationProvider>().markAllRead(),
-      child: Text(
-        'Tümünü Oku',
-        style: context.textTheme.bodySmall?.copyWith(
-          fontWeight: FontWeight.w600,
-          color: context.accentColor,
-        ),
-      ),
+        return TextButton(
+          onPressed: viewModel.isMarkingRead ? null : viewModel.markAllRead,
+          child: Text(
+            'Tümünü Oku',
+            style: context.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: context.accentColor,
+            ),
+          ),
+        );
+      },
     );
   }
 }

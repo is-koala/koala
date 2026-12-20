@@ -9,7 +9,7 @@ import 'package:koala/employee/features/chat/presentation/widgets/chat_participa
 import 'package:koala/employee/features/chat/presentation/widgets/message_bubble.dart';
 import 'package:koala/employee/features/chat/services/chat_service.dart';
 import 'package:koala/employee/features/profile/models/public_profile_args.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/network/realtime_event.dart';
 import 'package:koala/product/router/employee_routes.dart';
@@ -142,7 +142,7 @@ void registerChatPageGroupTests({
       FakeApi api,
       FakeLiveRealtimeClient realtime,
       ChatThreadController thread,
-      UserProvider userProvider,
+      UserRepository userProvider,
     })
   >
   setUpThread(
@@ -169,7 +169,7 @@ void registerChatPageGroupTests({
       realtimeClient: realtime,
     );
     final userProvider = (await tester.runAsync(
-      () => _loadedUserProvider(
+      () => _loadedUserRepository(
         currentUserId: currentUserId,
         isEmployer: isEmployer,
       ),
@@ -189,7 +189,7 @@ void registerChatPageGroupTests({
     WidgetTester tester, {
     required Conversation chat,
     required ChatThreadController thread,
-    required UserProvider userProvider,
+    required UserRepository userProvider,
     required Brightness brightness,
   }) async {
     await pumpInApp(
@@ -212,7 +212,7 @@ void registerChatPageGroupTests({
     WidgetTester tester, {
     required Conversation chat,
     required ChatThreadController thread,
-    required UserProvider userProvider,
+    required UserRepository userProvider,
     required Brightness brightness,
   }) async {
     final extras = <Object?>[];
@@ -581,7 +581,7 @@ void registerChatPageGroupTests({
   }
 }
 
-Future<UserProvider> _loadedUserProvider({
+Future<UserRepository> _loadedUserRepository({
   required String currentUserId,
   required bool isEmployer,
 }) async {
@@ -600,7 +600,7 @@ Future<UserProvider> _loadedUserProvider({
       },
     ),
   );
-  final provider = UserProvider(
+  final provider = UserRepository(
     userService: UserService.withClient(api.client),
   );
   await provider.load();

@@ -8,14 +8,14 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:koala/employee/features/home/models/job_cluster.dart';
 import 'package:koala/employee/features/home/models/job_map_bounds.dart';
 import 'package:koala/employee/features/home/presentation/pages/explore_pages/map_explore_page.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
-import 'package:koala/employee/features/home/presentation/providers/map_explore_controller.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
+import 'package:koala/employee/features/home/presentation/viewmodels/map_explore_viewmodel.dart';
 import 'package:koala/employee/features/home/presentation/providers/page_provider.dart';
-import 'package:koala/employee/features/home/presentation/providers/search_provider.dart';
 import 'package:koala/employee/features/home/presentation/widgets/job_marker_generator.dart';
 import 'package:koala/employee/features/home/services/job_category_service.dart';
 import 'package:koala/employee/features/home/services/job_service.dart';
 import 'package:koala/product/constants/app_map_style.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../../support/fake_api.dart';
@@ -131,7 +131,7 @@ Future<void> _warmMarkerArtwork(WidgetTester tester) async {
 
 Future<void> _pumpMap(
   WidgetTester tester,
-  MapExploreController controller, {
+  MapExploreViewModel controller, {
   bool mapsAvailable = true,
   PageProvider? pageProvider,
   Brightness brightness = Brightness.light,
@@ -142,17 +142,19 @@ Future<void> _pumpMap(
     withMapsAvailability(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => SearchProvider()),
           ChangeNotifierProvider.value(value: pageProvider ?? PageProvider()),
           ChangeNotifierProvider(
-            create: (_) => JobCategoryProvider(
+            create: (_) => JobCategoryRepository(
               service: JobCategoryService.withClient(
                 FakeApi(handler: (_) => _emptyCategories()).client,
               ),
             ),
           ),
         ],
-        child: MapExplorePage(controller: controller),
+        child: ViewModelHost(
+          create: (_) => controller,
+          builder: (context, viewModel) => MapExplorePage(viewModel: viewModel),
+        ),
       ),
       available: mapsAvailable,
     ),
@@ -183,7 +185,7 @@ void main() {
         precision: 'APPROXIMATE',
       ),
     ]);
-    final controller = MapExploreController(
+    final controller = MapExploreViewModel(
       service: JobService.withClient(api.client),
       debounce: Duration.zero,
     );
@@ -229,7 +231,7 @@ void main() {
         precision: 'APPROXIMATE',
       ),
     ]);
-    final controller = MapExploreController(
+    final controller = MapExploreViewModel(
       service: JobService.withClient(api.client),
       debounce: Duration.zero,
     );
@@ -257,7 +259,7 @@ void main() {
         precision: 'APPROXIMATE',
       ),
     ]);
-    final controller = MapExploreController(
+    final controller = MapExploreViewModel(
       service: JobService.withClient(api.client),
       debounce: Duration.zero,
     );
@@ -302,7 +304,7 @@ void main() {
         );
       },
     );
-    final controller = MapExploreController(
+    final controller = MapExploreViewModel(
       service: JobService.withClient(api.client),
       debounce: Duration.zero,
       // Sunucu kutuyu birebir karşılaştırıyor; pay kendi testinde sınanıyor.
@@ -339,7 +341,7 @@ void main() {
         precision: 'EXACT',
       ),
     ]);
-    final controller = MapExploreController(
+    final controller = MapExploreViewModel(
       service: JobService.withClient(api.client),
       debounce: Duration.zero,
     );
@@ -362,7 +364,7 @@ void main() {
           precision: 'EXACT',
         ),
       ]);
-      final controller = MapExploreController(
+      final controller = MapExploreViewModel(
         service: JobService.withClient(api.client),
         debounce: Duration.zero,
       );
@@ -510,7 +512,7 @@ void main() {
           ], last: true),
         ),
       ]);
-      final controller = MapExploreController(
+      final controller = MapExploreViewModel(
         service: JobService.withClient(api.client),
         debounce: Duration.zero,
         fetchMargin: 0,
@@ -552,7 +554,7 @@ void main() {
         ),
         FakeApiResponse(statusCode: 200, body: pageOf([otherJob], last: false)),
       ]);
-      final controller = MapExploreController(
+      final controller = MapExploreViewModel(
         service: JobService.withClient(api.client),
         debounce: Duration.zero,
         fetchMargin: 0,
@@ -596,7 +598,7 @@ void main() {
         // Süresi dolmuş alanın yeni yanıtı; testin kontrolünde gelecek.
         fresh.future,
       ]);
-      final controller = MapExploreController(
+      final controller = MapExploreViewModel(
         service: JobService.withClient(api.client),
         debounce: Duration.zero,
         fetchMargin: 0,
@@ -676,7 +678,7 @@ void main() {
           ], last: false),
         ),
       ]);
-      final controller = MapExploreController(
+      final controller = MapExploreViewModel(
         service: JobService.withClient(api.client),
         debounce: Duration.zero,
         fetchMargin: 0,
@@ -714,7 +716,7 @@ void main() {
             precision: 'EXACT',
           ),
         ]);
-        final controller = MapExploreController(
+        final controller = MapExploreViewModel(
           service: JobService.withClient(api.client),
           debounce: Duration.zero,
         );
@@ -742,7 +744,7 @@ void main() {
           precision: 'EXACT',
         ),
       ]);
-      final controller = MapExploreController(
+      final controller = MapExploreViewModel(
         service: JobService.withClient(api.client),
         debounce: Duration.zero,
       );
@@ -770,7 +772,7 @@ void main() {
           precision: 'EXACT',
         ),
       ]);
-      final controller = MapExploreController(
+      final controller = MapExploreViewModel(
         service: JobService.withClient(api.client),
         debounce: Duration.zero,
       );
@@ -786,7 +788,7 @@ void main() {
     for (final brightness in Brightness.values) {
       testWidgets('${brightness.name} temada Koala stilini kullanır, '
           'Haritalar araç çubuğu kapalıdır', (tester) async {
-        final controller = MapExploreController(
+        final controller = MapExploreViewModel(
           service: JobService.withClient(
             _apiServing([
               _jobBody(
@@ -843,7 +845,7 @@ void main() {
           );
         },
       );
-      final controller = MapExploreController(
+      final controller = MapExploreViewModel(
         service: JobService.withClient(api.client),
         debounce: Duration.zero,
       );

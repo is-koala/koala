@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_home_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_home_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/router/business_routes.dart';
 import 'package:koala/product/services/notification_service.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -42,7 +44,7 @@ Future<void> _pumpHome(WidgetTester tester, Brightness brightness) async {
             body: {'success': true, 'data': <Object>[]},
           ),
   );
-  final jobsProvider = BJobsProvider(
+  final jobsProvider = BJobsRepository(
     service: EmployerJobService.withClient(jobsApi.client),
   );
   await tester.runAsync(jobsProvider.load);
@@ -56,7 +58,16 @@ Future<void> _pumpHome(WidgetTester tester, Brightness brightness) async {
 
   final router = GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (context, state) => BHomePage()),
+      GoRoute(
+        path: '/',
+        builder: (context, state) => ViewModelHost(
+          create: (context) => BHomeViewModel(
+            users: context.read<UserRepository>(),
+            jobs: context.read<BJobsRepository>(),
+          ),
+          builder: (context, viewModel) => BHomePage(viewModel: viewModel),
+        ),
+      ),
       GoRoute(
         path: BusinessRoutes.applications,
         builder: (context, state) =>
@@ -70,12 +81,12 @@ Future<void> _pumpHome(WidgetTester tester, Brightness brightness) async {
       providers: [
         ChangeNotifierProvider.value(value: jobsProvider),
         ChangeNotifierProvider(
-          create: (_) => UserProvider(
+          create: (_) => UserRepository(
             userService: UserService.withClient(auxiliaryApi.client),
           ),
         ),
         ChangeNotifierProvider(
-          create: (_) => NotificationProvider(
+          create: (_) => NotificationRepository(
             service: NotificationService.withClient(auxiliaryApi.client),
           ),
         ),

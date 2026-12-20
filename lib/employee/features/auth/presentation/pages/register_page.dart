@@ -1,30 +1,56 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/auth/presentation/widgets/auth_legal_footer.dart';
-import 'package:koala/employee/features/auth/services/auth_service.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/register_viewmodel.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
-import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/my_button.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
 
-part 'register_pagemodel.dart';
-
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({super.key, required this.isBusiness});
+  const RegisterPage({super.key, required this.viewModel});
 
-  final bool isBusiness;
+  final RegisterViewModel viewModel;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
 }
 
-class _RegisterPageState extends RegisterPagemodel {
+class _RegisterPageState extends State<RegisterPage> {
+  final TextEditingController _firstName = TextEditingController();
+  final TextEditingController _lastName = TextEditingController();
+  final TextEditingController _email = TextEditingController();
+
+  @override
+  void dispose() {
+    _firstName.dispose();
+    _lastName.dispose();
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _register() async {
+    final result = await widget.viewModel.register(
+      firstName: _firstName.text,
+      lastName: _lastName.text,
+      email: _email.text,
+    );
+    if (result == null || !mounted) return;
+
+    switch (result) {
+      case Ok(:final value):
+        context.go(value);
+      case Failure(:final error):
+        AppToast.error(context, error.message);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -59,7 +85,9 @@ class _RegisterPageState extends RegisterPagemodel {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            widget.isBusiness ? "İş Hesabınızı Açalım!" : "Haydi Kayıt Olalım!",
+            widget.viewModel.isBusiness
+                ? "İş Hesabınızı Açalım!"
+                : "Haydi Kayıt Olalım!",
             style: context.textTheme.displayMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -70,7 +98,7 @@ class _RegisterPageState extends RegisterPagemodel {
               Expanded(
                 child: MyTextfield(
                   labelText: "Ad",
-                  controller: firstNameController,
+                  controller: _firstName,
                   keyboardType: TextInputType.name,
                 ),
               ),
@@ -78,7 +106,7 @@ class _RegisterPageState extends RegisterPagemodel {
               Expanded(
                 child: MyTextfield(
                   labelText: "Soyad",
-                  controller: lastNameController,
+                  controller: _lastName,
                   keyboardType: TextInputType.name,
                 ),
               ),
@@ -87,7 +115,7 @@ class _RegisterPageState extends RegisterPagemodel {
           const SizedBox(height: AppSizes.space),
           MyTextfield(
             labelText: 'E-posta',
-            controller: emailController,
+            controller: _email,
             keyboardType: TextInputType.emailAddress,
           ),
           const SizedBox(height: AppSizes.spaceLarge),
@@ -102,10 +130,13 @@ class _RegisterPageState extends RegisterPagemodel {
         SizedBox(
           width: double.infinity,
           height: AppSizes.buttonHeight,
-          child: MyButton(
-            onPressed: onRegister,
-            title: 'KAYIT OL',
-            isLoading: isSubmitting,
+          child: ListenableBuilder(
+            listenable: widget.viewModel,
+            builder: (context, _) => MyButton(
+              onPressed: _register,
+              title: 'KAYIT OL',
+              isLoading: widget.viewModel.isSubmitting,
+            ),
           ),
         ),
         // Google ile giriş/kayıt şimdilik yok; GoogleAuthButton ve AuthDivider

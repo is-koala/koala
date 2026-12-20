@@ -11,7 +11,7 @@ import 'package:koala/employee/features/jobs/presentation/providers/timesheet_qu
 import 'package:koala/employee/features/jobs/services/timesheet_event_gateway.dart';
 import 'package:koala/employee/features/jobs/services/timesheet_event_store.dart';
 import 'package:koala/employee/features/jobs/services/timesheet_retry_trigger.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 
 import 'fake_api.dart';
 
@@ -144,7 +144,7 @@ FakeApiResponse dataResponse(Object? data) =>
     FakeApiResponse(statusCode: 200, body: {'success': true, 'data': data});
 
 /// `/users/me`'den dönmüş, yüklü bir çalışan.
-Future<UserProvider> loadedWorkerProvider() async {
+Future<UserRepository> loadedWorkerProvider() async {
   final api = FakeApi(
     handler: (_) => dataResponse({
       'id': workerId,
@@ -154,7 +154,7 @@ Future<UserProvider> loadedWorkerProvider() async {
       'isEmployer': false,
     }),
   );
-  final provider = UserProvider(
+  final provider = UserRepository(
     userService: UserService.withClient(api.client),
   );
   await provider.load();

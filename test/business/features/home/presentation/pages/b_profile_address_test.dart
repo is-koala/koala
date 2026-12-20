@@ -1,14 +1,16 @@
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_profile_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_profile_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/product/features/account/account_routes.dart';
 import 'package:koala/product/network/api_paths.dart';
@@ -80,8 +82,17 @@ void main() {
       routes: [
         GoRoute(
           path: '/business/profile',
-          pageBuilder: (context, state) =>
-              const MaterialPage<void>(child: BProfilePage()),
+          pageBuilder: (context, state) => MaterialPage<void>(
+            child: ViewModelHost(
+              create: (context) => BProfileViewModel(
+                users: context.read<UserRepository>(),
+                companies: context.read<BCompanyRepository>(),
+                identityReview: context.read<IdentityReviewRepository>(),
+              ),
+              builder: (context, viewModel) =>
+                  BProfilePage(viewModel: viewModel),
+            ),
+          ),
         ),
         GoRoute(
           path: AccountRoutes.address,
@@ -101,10 +112,10 @@ void main() {
         providers: [
           ChangeNotifierProvider(
             create: (_) =>
-                UserProvider(userService: UserService.withClient(api.client)),
+                UserRepository(userService: UserService.withClient(api.client)),
           ),
           ChangeNotifierProvider(
-            create: (_) => BCompanyProvider(
+            create: (_) => BCompanyRepository(
               service: BCompanyService.withClient(api.client),
               companyService: CompanyService.withClient(api.client),
             ),
@@ -112,7 +123,7 @@ void main() {
           // Profil kimlik rozetini inceleme kaydından okuyor; sahte sunucu
           // bu uca "yok" diyor.
           ChangeNotifierProvider(
-            create: (_) => IdentityReviewProvider(
+            create: (_) => IdentityReviewRepository(
               service: IdentityDocumentService.withClient(api.client),
             ),
           ),

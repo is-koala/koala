@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:koala/business/features/home/presentation/pages/b_company_address_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
 import 'package:koala/product/services/device_location_source.dart';
@@ -95,7 +95,7 @@ class _Server {
 
 void main() {
   late _Server server;
-  late BCompanyProvider provider;
+  late BCompanyRepository provider;
 
   setUp(() => server = _Server());
 
@@ -106,7 +106,7 @@ void main() {
     bool mapsAvailable = true,
     Brightness brightness = Brightness.light,
   }) async {
-    provider = BCompanyProvider(
+    provider = BCompanyRepository(
       service: BCompanyService.withClient(server.api.client),
       companyService: CompanyService.withClient(server.api.client),
     );
@@ -126,7 +126,7 @@ void main() {
           pageBuilder: (context, state) => MaterialPage<void>(
             key: state.pageKey,
             child: Scaffold(
-              body: Consumer<BCompanyProvider>(
+              body: Consumer<BCompanyRepository>(
                 builder: (context, provider, _) => Text(
                   provider.company?.address?.displayAddress ?? 'Adres yok',
                 ),

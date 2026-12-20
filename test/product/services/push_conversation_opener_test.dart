@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/chat/models/conversation.dart';
 import 'package:koala/employee/features/chat/services/chat_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/services/push_conversation_opener.dart';
 
 import '../../support/fake_api.dart';
@@ -119,7 +119,7 @@ void main() {
     expect(conversation?.counterpartId, _me);
   });
 
-  // `PushMessaging` kimliği `UserProvider`'dan okuyor: boşsa `load()`.
+  // `PushMessaging` kimliği `UserRepository`'dan okuyor: boşsa `load()`.
   // Soğuk açılışta işveren ana sayfası aynı isteği zaten başlatmış olabilir;
   // dokunma o isteğin bitmesini beklemeli, listeye düşmemeli.
   test('süren /users/me yüklemesi bitince sohbet ekranı açılır', () async {
@@ -128,7 +128,9 @@ void main() {
       handler: (options) =>
           options.path == '/users/me' ? meResponse.future : found,
     );
-    final users = UserProvider(userService: UserService.withClient(api.client));
+    final users = UserRepository(
+      userService: UserService.withClient(api.client),
+    );
     final opener = PushConversationOpener(
       chatService: ChatService.withClient(api.client),
       currentUserId: () async {
@@ -141,7 +143,7 @@ void main() {
     );
 
     // Ana sayfa isteği önce başlattı, dokunma arkasından geldi.
-    final homeLoad = users.load(silent: true);
+    final homeLoad = users.load();
     await api.requestsReach(1);
     final opening = opener.open('conv_1');
     await Future<void>.delayed(Duration.zero);

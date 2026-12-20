@@ -1,15 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/business/features/home/presentation/pages/b_company_gallery_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../support/fake_api.dart';
+
+import 'package:koala/business/features/home/presentation/viewmodels/b_company_gallery_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 
 Map<String, dynamic> _imageJson(
   String id, {
@@ -90,7 +93,7 @@ Future<void> _pumpGallery(
   Brightness brightness = Brightness.light,
 }) async {
   final api = _buildApi(role: role, images: images);
-  final userProvider = UserProvider(
+  final userProvider = UserRepository(
     userService: UserService.withClient(api.client),
   );
   // `testWidgets` gövdesi sahte bir saatte çalışıyor; gerçek zamanlamayı
@@ -102,7 +105,7 @@ Future<void> _pumpGallery(
       providers: [
         ChangeNotifierProvider.value(value: userProvider),
         ChangeNotifierProvider(
-          create: (_) => BCompanyProvider(
+          create: (_) => BCompanyRepository(
             service: BCompanyService.withClient(api.client),
             companyService: CompanyService.withClient(api.client),
           ),
@@ -110,7 +113,14 @@ Future<void> _pumpGallery(
       ],
       child: MaterialApp(
         theme: brightness == Brightness.dark ? darkTheme : lightTheme,
-        home: const BCompanyGalleryPage(),
+        home: ViewModelHost(
+          create: (context) => BCompanyGalleryViewModel(
+            users: context.read<UserRepository>(),
+            company: context.read<BCompanyRepository>(),
+          ),
+          builder: (context, viewModel) =>
+              BCompanyGalleryPage(viewModel: viewModel),
+        ),
       ),
     ),
   );

@@ -4,6 +4,7 @@ import 'package:koala/business/core/date_time_picking.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_info_notice.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_selection_field.dart';
 import 'package:koala/business/features/transport/models/transport_plan_draft.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_stop_editor_viewmodel.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
@@ -15,8 +16,6 @@ import 'package:koala/product/widgets/confirmed_address_field.dart';
 import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
-
-part 'b_stop_editor_pagemodel.dart';
 
 class BStopEditorArgs {
   const BStopEditorArgs({required this.stop, this.jobStart});
@@ -31,22 +30,69 @@ class BStopEditorArgs {
 /// Tek durağın düzenleyicisi (#197). Var olan durakta adres yeniden seçilmezse
 /// gönderilmez, sunucu eskisini korur.
 class BStopEditorPage extends StatefulWidget {
-  const BStopEditorPage({super.key, required this.args});
+  const BStopEditorPage({super.key, required this.viewModel});
 
-  final BStopEditorArgs args;
+  final BStopEditorViewModel viewModel;
 
   @override
   State<BStopEditorPage> createState() => _BStopEditorPageState();
 }
 
-class _BStopEditorPageState extends BStopEditorPagemodel {
+class _BStopEditorPageState extends State<BStopEditorPage> {
+  late final _labelController = TextEditingController(
+    text: widget.viewModel.stop.label,
+  );
+
+  BStopEditorViewModel get _viewModel => widget.viewModel;
+
+  @override
+  void dispose() {
+    _labelController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await DateTimePicking.pick(
+      context,
+      initial: _viewModel.initialTime,
+    );
+    if (picked == null || !mounted) return;
+    _viewModel.setTime(picked);
+  }
+
+  Future<void> _pickAddress() async {
+    final picked = await context.push<ConfirmedAddress>(
+      '/pick-address',
+      extra: _viewModel.stop.addressForMap,
+    );
+    if (picked == null || !mounted) return;
+    _viewModel.setAddress(picked);
+  }
+
+  void _save() {
+    final error = _viewModel.save(_labelController.text);
+    if (error != null) {
+      AppToast.error(context, error);
+      return;
+    }
+    context.pop(_viewModel.stop);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final seats = _stop.seatsTaken;
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _scaffold(),
+    );
+  }
+
+  Widget _scaffold() {
+    final stop = _viewModel.stop;
+    final seats = stop.seatsTaken;
 
     return Scaffold(
       backgroundColor: context.backgroundColor,
-      appBar: MyAppbar(title: _stop.isNew ? 'Durak Ekle' : 'Durağı Düzenle'),
+      appBar: MyAppbar(title: stop.isNew ? 'Durak Ekle' : 'Durağı Düzenle'),
       bottomNavigationBar: ButtonNavbar(
         onPressed: _save,
         title: 'Durağı Kaydet',
@@ -73,7 +119,7 @@ class _BStopEditorPageState extends BStopEditorPagemodel {
               BSelectionField(
                 key: const ValueKey('b-stop-time'),
                 label: 'Kalkış saati *',
-                value: _stop.scheduledAt?.asShortDateTime,
+                value: stop.scheduledAt?.asShortDateTime,
                 placeholder: 'Tarih ve saat seçin',
                 onTap: _pickTime,
               ),
@@ -81,9 +127,9 @@ class _BStopEditorPageState extends BStopEditorPagemodel {
               // Pinsiz eski kayıt yalnız metniyle kalır.
               ConfirmedAddressField(
                 key: const ValueKey('b-stop-address'),
-                value: _stop.addressForMap,
+                value: stop.addressForMap,
                 label: 'Durak adresi *',
-                placeholder: _stop.addressSummary ?? 'Haritadan seçin',
+                placeholder: stop.addressSummary ?? 'Haritadan seçin',
                 onTap: _pickAddress,
               ),
               const SizedBox(height: AppSizes.navBarClearance),

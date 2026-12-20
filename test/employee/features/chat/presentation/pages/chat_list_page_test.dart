@@ -5,8 +5,10 @@ import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/chat/presentation/pages/chat_list_page.dart';
 import 'package:koala/employee/features/chat/presentation/providers/chat_list_controller.dart';
 import 'package:koala/employee/features/chat/services/chat_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/theme/theme.dart';
+import 'package:koala/employee/features/chat/presentation/viewmodels/chat_list_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -43,7 +45,7 @@ Map<String, dynamic> _crew() => {
   'closed': false,
 };
 
-Future<UserProvider> _loadedWorker() async {
+Future<UserRepository> _loadedWorker() async {
   final api = FakeApi(
     handler: (_) => const FakeApiResponse(
       statusCode: 200,
@@ -59,7 +61,7 @@ Future<UserProvider> _loadedWorker() async {
       },
     ),
   );
-  final provider = UserProvider(
+  final provider = UserRepository(
     userService: UserService.withClient(api.client),
   );
   await provider.load();
@@ -123,7 +125,13 @@ void main() {
         tester,
         ChangeNotifierProvider.value(
           value: userProvider,
-          child: ChatListPage(controller: controller),
+          child: ViewModelHost(
+            create: (context) => ChatListViewModel(
+              users: context.read<UserRepository>(),
+              controller: controller,
+            ),
+            builder: (context, viewModel) => ChatListPage(viewModel: viewModel),
+          ),
         ),
         brightness: brightness,
       );
@@ -172,7 +180,13 @@ void main() {
     final userProvider = (await tester.runAsync(_loadedWorker))!;
     final chatList = ChangeNotifierProvider.value(
       value: userProvider,
-      child: ChatListPage(controller: controller),
+      child: ViewModelHost(
+        create: (context) => ChatListViewModel(
+          users: context.read<UserRepository>(),
+          controller: controller,
+        ),
+        builder: (context, viewModel) => ChatListPage(viewModel: viewModel),
+      ),
     );
     final router = GoRouter(
       initialLocation: '/explore',

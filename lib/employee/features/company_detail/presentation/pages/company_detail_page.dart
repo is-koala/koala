@@ -2,38 +2,26 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/company_detail/models/company.dart';
 import 'package:koala/product/widgets/gallery_strip.dart';
-import 'package:koala/employee/features/company_detail/services/company_service.dart';
+import 'package:koala/employee/features/company_detail/presentation/viewmodels/company_detail_viewmodel.dart';
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/home/presentation/widgets/job_card.dart';
-import 'package:koala/employee/features/home/services/job_service.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
-import 'package:koala/product/network/api_exception.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_list_tile.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-part 'company_detail_pagemodel.dart';
-
 class CompanyDetailPage extends StatefulWidget {
-  /// Ekran kaydı kendisi çekiyor: ilan, iş ya da sohbetten gelinebiliyor ve
-  /// elde çoğu zaman yalnız kimlik var.
-  final String companyId;
-  final CompanyService? companyService;
-  final JobService? jobService;
+  final CompanyDetailViewModel viewModel;
 
-  const CompanyDetailPage({
-    super.key,
-    required this.companyId,
-    this.companyService,
-    this.jobService,
-  });
+  const CompanyDetailPage({super.key, required this.viewModel});
 
   static const double appBarExpandedHeight = 230;
 
@@ -41,7 +29,7 @@ class CompanyDetailPage extends StatefulWidget {
   State<CompanyDetailPage> createState() => _CompanyDetailPageState();
 }
 
-class _CompanyDetailPageState extends CompanyDetailPagemodel {
+class _CompanyDetailPageState extends State<CompanyDetailPage> {
   static const double _logoSize = 80;
 
   /// Çalışan önce işverene bakıyor; ilanlar sayfayı aşağı itmesin.
@@ -49,24 +37,86 @@ class _CompanyDetailPageState extends CompanyDetailPagemodel {
 
   static const double _onCoverMuted = 0.9;
 
+  static const double _titleFadeDistance = 40;
+
+  CompanyDetailViewModel get _viewModel => widget.viewModel;
+
+  final ScrollController scrollController = ScrollController();
+
+  /// Kaydırma her karede değiştiriyor; yalnız başlık yeniden çizilsin diye
+  /// ViewModel'de değil, dinlenebilir değerde.
+  final ValueNotifier<double> titleOpacity = ValueNotifier(0);
+
+  @override
+  void initState() {
+    super.initState();
+    scrollController.addListener(_onScroll);
+    _viewModel.load();
+  }
+
+  @override
+  void dispose() {
+    scrollController.removeListener(_onScroll);
+    scrollController.dispose();
+    titleOpacity.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    titleOpacity.value = _opacityAt(scrollController.offset);
+  }
+
+  /// Kapak `kToolbarHeight`e inince başlık belirmeye başlar.
+  double _opacityAt(double scrollOffset) {
+    final collapseStart =
+        CompanyDetailPage.appBarExpandedHeight - kToolbarHeight;
+    return ((scrollOffset - collapseStart) / _titleFadeDistance).clamp(
+      0.0,
+      1.0,
+    );
+  }
+
+  Future<void> _toggleFollow() async {
+    final result = await _viewModel.toggleFollow();
+    if (!mounted) return;
+    if (result case Failure(:final error)) {
+      AppToast.error(context, error.message);
+    }
+  }
+
+  /// Açılamazsa kullanıcıya söylenir.
+  Future<void> openExternal(Uri uri) async {
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      AppToast.error(context, 'Bağlantı açılamadı');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final loaded = company;
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _body(),
+    );
+  }
+
+  Widget _body() {
+    final loaded = _viewModel.company;
 
     if (loaded == null) {
       return Scaffold(
         backgroundColor: context.backgroundColor,
         appBar: MyAppbar(title: 'Şirket'),
-        body: isLoading
+        body: _viewModel.isLoading
             ? const Center(child: CircularProgressIndicator())
-            : _errorState(errorMessage ?? 'Şirket bulunamadı'),
+            : _errorState(_viewModel.errorMessage ?? 'Şirket bulunamadı'),
       );
     }
 
     return Scaffold(
       backgroundColor: context.backgroundColor,
       body: RefreshIndicator(
-        onRefresh: load,
+        onRefresh: _viewModel.load,
         child: CustomScrollView(
           controller: scrollController,
           slivers: [
@@ -93,7 +143,10 @@ class _CompanyDetailPageState extends CompanyDetailPagemodel {
               ),
             ),
             const SizedBox(height: AppSizes.spaceMedium),
-            OutlinedButton(onPressed: load, child: const Text('Tekrar Dene')),
+            OutlinedButton(
+              onPressed: _viewModel.load,
+              child: const Text('Tekrar Dene'),
+            ),
           ],
         ),
       ),
@@ -144,20 +197,14 @@ class _CompanyDetailPageState extends CompanyDetailPagemodel {
 
   /// Açık ilan ve takipçi; ilan sayısı istek dönene kadar tire.
   Widget _summaryRow(Company company) {
-    return FutureBuilder<List<Job>>(
-      future: companyJobsFuture,
-      builder: (context, snapshot) {
-        final jobCount = snapshot.hasData ? '${snapshot.data!.length}' : '–';
-        return Row(
-          children: [
-            Expanded(child: _summaryItem(jobCount, 'Açık ilan')),
-            _summaryDivider(),
-            Expanded(
-              child: _summaryItem('${company.followerCount}', 'Takipçi'),
-            ),
-          ],
-        );
-      },
+    final jobs = _viewModel.jobs;
+    final jobCount = jobs != null ? '${jobs.length}' : '–';
+    return Row(
+      children: [
+        Expanded(child: _summaryItem(jobCount, 'Açık ilan')),
+        _summaryDivider(),
+        Expanded(child: _summaryItem('${company.followerCount}', 'Takipçi')),
+      ],
     );
   }
 
@@ -197,7 +244,7 @@ class _CompanyDetailPageState extends CompanyDetailPagemodel {
       width: double.infinity,
       height: AppSizes.actionButtonHeight,
       child: OutlinedButton.icon(
-        onPressed: isTogglingFollow ? null : toggleFollow,
+        onPressed: _viewModel.isTogglingFollow ? null : _toggleFollow,
         icon: AppIcon(
           following ? AppIcons.userCheck : AppIcons.userAdd,
           size: AppSizes.iconSmall,
@@ -360,71 +407,66 @@ class _CompanyDetailPageState extends CompanyDetailPagemodel {
   /// Açık ilanlar, listedeki kartın aynısıyla; ilk [_previewJobCount], fazlası
   /// tek dokunuşla.
   Widget _buildJobsSection() {
-    return FutureBuilder<List<Job>>(
-      future: companyJobsFuture,
-      builder: (context, snapshot) {
-        final title = _buildSectionTitle('Açık ilanlar');
+    final title = _buildSectionTitle('Açık ilanlar');
 
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              title,
-              _centered(CircularProgressIndicator(color: context.accentColor)),
-            ],
-          );
-        }
+    if (_viewModel.jobsLoading) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          title,
+          _centered(CircularProgressIndicator(color: context.accentColor)),
+        ],
+      );
+    }
 
-        if (snapshot.hasError) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              title,
-              const SizedBox(height: AppSizes.space),
-              _mutedText('İlanlar yüklenemedi. Aşağı çekip yenile.'),
-            ],
-          );
-        }
+    if (_viewModel.jobsFailed) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          title,
+          const SizedBox(height: AppSizes.space),
+          _mutedText('İlanlar yüklenemedi. Aşağı çekip yenile.'),
+        ],
+      );
+    }
 
-        final jobs = snapshot.data ?? const <Job>[];
-        if (jobs.isEmpty) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              title,
-              const SizedBox(height: AppSizes.space),
-              _mutedText('Şu an açık ilanı yok.'),
-            ],
-          );
-        }
+    final jobs = _viewModel.jobs ?? const <Job>[];
+    if (jobs.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          title,
+          const SizedBox(height: AppSizes.space),
+          _mutedText('Şu an açık ilanı yok.'),
+        ],
+      );
+    }
 
-        final visible = showAllJobs ? jobs : jobs.take(_previewJobCount);
-        final hidden = jobs.length - _previewJobCount;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            title,
-            const SizedBox(height: AppSizes.space),
-            for (final job in visible) JobCard(job: job),
-            if (hidden > 0)
-              Center(
-                child: TextButton(
-                  key: const ValueKey('company-jobs-toggle'),
-                  onPressed: toggleShowAllJobs,
-                  style: TextButton.styleFrom(
-                    foregroundColor: context.textPrimary,
-                    textStyle: context.textTheme.labelLarge,
-                  ),
-                  child: Text(
-                    showAllJobs
-                        ? 'Daha az göster'
-                        : 'Tüm ilanları göster (${jobs.length})',
-                  ),
-                ),
+    final visible = _viewModel.showAllJobs ? jobs : jobs.take(_previewJobCount);
+    final hidden = jobs.length - _previewJobCount;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        title,
+        const SizedBox(height: AppSizes.space),
+        for (final job in visible) JobCard(job: job),
+        if (hidden > 0)
+          Center(
+            child: TextButton(
+              key: const ValueKey('company-jobs-toggle'),
+              onPressed: _viewModel.toggleShowAllJobs,
+              style: TextButton.styleFrom(
+                foregroundColor: context.textPrimary,
+                textStyle: context.textTheme.labelLarge,
               ),
-          ],
-        );
-      },
+              child: Text(
+                _viewModel.showAllJobs
+                    ? 'Daha az göster'
+                    : 'Tüm ilanları göster (${jobs.length})',
+              ),
+            ),
+          ),
+      ],
     );
   }
 

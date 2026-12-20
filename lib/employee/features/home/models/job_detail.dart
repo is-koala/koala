@@ -169,7 +169,7 @@ class JobDetail {
   }
 
   /// Özet karşılığı; listede olmayan ama detayı elde olan ilan için
-  /// (`BJobsProvider.adoptJob`). Detayda olmayan alanlar varsayılanda kalır.
+  /// (`BJobsRepository.adoptJob`). Detayda olmayan alanlar varsayılanda kalır.
   Job toSummary() => Job(
     id: id,
     title: title,

@@ -12,10 +12,10 @@ import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
-import 'package:koala/product/features/transport/models/transport_error_codes.dart';
 import 'package:koala/product/features/transport/models/transport_plan.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_transport_plan_viewmodel.dart';
 import 'package:koala/product/features/transport/services/transport_service.dart';
-import 'package:koala/product/network/api_exception.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/router/business_routes.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
@@ -25,8 +25,6 @@ import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
 import 'package:koala/product/widgets/option_sheet.dart';
-
-part 'b_transport_plan_pagemodel.dart';
 
 /// - **İlan modu** ([jobId] dolu): plan sunucudan okunur (`404` → boş taslak),
 ///   *Kaydet* `PUT` atar ve [TransportPlan] ile kapanır.
@@ -49,32 +47,177 @@ class BTransportPlanArgs {
   final TransportPlan? original;
 
   final DateTime? jobStart;
+
+  BTransportPlanViewModel createViewModel({TransportService? service}) =>
+      BTransportPlanViewModel(
+        jobId: jobId,
+        initial: initial,
+        original: original,
+        service: service,
+      );
 }
 
 /// Ulaşım planı düzenleyicisi (#197).
 class BTransportPlanPage extends StatefulWidget {
-  const BTransportPlanPage({super.key, required this.args, this.service});
+  const BTransportPlanPage({
+    super.key,
+    required this.args,
+    required this.viewModel,
+  });
 
   final BTransportPlanArgs args;
 
-  final TransportService? service;
+  final BTransportPlanViewModel viewModel;
 
   @override
   State<BTransportPlanPage> createState() => _BTransportPlanPageState();
 }
 
-class _BTransportPlanPageState extends BTransportPlanPagemodel {
+class _BTransportPlanPageState extends State<BTransportPlanPage> {
+  BTransportPlanViewModel get _viewModel => widget.viewModel;
+
+  late final _allowanceController = TextEditingController();
+  late final _allowanceNoteController = TextEditingController();
+  late final _notesController = TextEditingController();
+  int? _filledRevision;
+
+  @override
+  void initState() {
+    super.initState();
+    _fillFields();
+    _viewModel.addListener(_fillFields);
+  }
+
+  @override
+  void dispose() {
+    _viewModel.removeListener(_fillFields);
+    _allowanceController.dispose();
+    _allowanceNoteController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  /// Sunucudan okunan plan taslağın yerine geçince alanlar yeniden dolar;
+  /// her bildirimde doldurmak kullanıcının yazdığını silerdi.
+  void _fillFields() {
+    if (_filledRevision == _viewModel.draftRevision) return;
+    _filledRevision = _viewModel.draftRevision;
+    final draft = _viewModel.draft;
+    _allowanceController.text = BTransportPlanViewModel.allowanceText(
+      draft.allowanceAmount,
+    );
+    _allowanceNoteController.text = draft.allowanceNote;
+    _notesController.text = draft.notes;
+  }
+
+  Future<void> _pickMethod(ShuttleDirection direction) async {
+    final picked = await OptionSheet.show<TransportMethod>(
+      context,
+      title: '${direction.displayName} yöntemi',
+      options: TransportMethod.values,
+      selected: _viewModel.draft.methodFor(direction),
+      labelOf: (method) => method.displayName,
+    );
+    if (picked == null || !mounted) return;
+    _viewModel.setMethod(direction, picked);
+  }
+
+  Future<void> _addShuttle(ShuttleDirection direction) =>
+      _openShuttleEditor(ShuttleDraft(direction: direction), null);
+
+  Future<void> _editShuttle(int index) =>
+      _openShuttleEditor(_viewModel.draft.shuttles[index], index);
+
+  Future<void> _openShuttleEditor(ShuttleDraft shuttle, int? index) async {
+    final saved = await context.push<ShuttleDraft>(
+      BusinessRoutes.transportShuttle,
+      extra: BShuttleEditorArgs(
+        shuttle: shuttle,
+        jobStart: widget.args.jobStart,
+      ),
+    );
+    if (saved == null || !mounted) return;
+    _viewModel.putShuttle(index, saved);
+  }
+
+  /// Koltuğu olan servisi silmek onay ister.
+  Future<void> _removeShuttle(int index) async {
+    final seats = _viewModel.draft.shuttles[index].droppedSeatsIfRemoved;
+    if (seats > 0) {
+      final confirmed = await ConfirmDialog.show(
+        context,
+        title: 'Servisi sil',
+        message:
+            '$seats çalışanın koltuğu düşecek; plan kaydedilince yeniden '
+            'koltuk seçmeleri istenecek.',
+        actionLabel: 'Sil',
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    _viewModel.removeShuttle(index);
+  }
+
+  Future<void> _save() async {
+    if (_viewModel.isSaving) return;
+    final error = _viewModel.apply((
+      allowanceAmount: _allowanceController.text,
+      allowanceNote: _allowanceNoteController.text,
+      notes: _notesController.text,
+    ));
+    if (error != null) {
+      AppToast.error(context, error);
+      return;
+    }
+
+    if (_viewModel.jobId == null) {
+      context.pop(_viewModel.draft);
+      return;
+    }
+
+    final dropped = _viewModel.droppedSeats;
+    if (dropped > 0) {
+      final confirmed = await ConfirmDialog.show(
+        context,
+        title: 'Koltuklar düşecek',
+        message:
+            '$dropped çalışanın koltuğu düşecek ve yeniden seçmeleri '
+            'istenecek. Planı kaydetmek istiyor musunuz?',
+        actionLabel: 'Kaydet',
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
+    final result = await _viewModel.save();
+    if (result == null || !mounted) return;
+    switch (result) {
+      case Ok(:final value):
+        AppToast.success(context, 'Ulaşım planı kaydedildi.');
+        context.pop(value);
+      case Failure(:final error):
+        AppToast.error(context, BTransportPlanViewModel.messageFor(error));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
+    final isLoading = _viewModel.isLoading;
+    final isSaving = _viewModel.isSaving;
     return Scaffold(
       backgroundColor: context.backgroundColor,
       appBar: const MyAppbar(title: 'Ulaşım Planı'),
       bottomNavigationBar: ButtonNavbar(
-        onPressed: _isLoading || _isSaving ? null : _save,
+        onPressed: isLoading || isSaving ? null : _save,
         title: 'Kaydet',
-        isLoading: _isSaving,
+        isLoading: isSaving,
       ),
-      body: _isLoading
+      body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : FormPageBody(
               child: Padding(
@@ -82,7 +225,7 @@ class _BTransportPlanPageState extends BTransportPlanPagemodel {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (_loadError != null) ...[
+                    if (_viewModel.loadError != null) ...[
                       _loadErrorStrip(),
                       const SizedBox(height: AppSizes.spaceMedium),
                     ],
@@ -91,7 +234,7 @@ class _BTransportPlanPageState extends BTransportPlanPagemodel {
                     _methodField(ShuttleDirection.outbound),
                     const SizedBox(height: AppSizes.spaceMedium),
                     _methodField(ShuttleDirection.returnTrip),
-                    if (_draft.hasCashAllowance) ...[
+                    if (_viewModel.draft.hasCashAllowance) ...[
                       const SizedBox(height: AppSizes.spaceMedium),
                       MyTextfield(
                         key: const ValueKey('b-transport-allowance'),
@@ -121,7 +264,7 @@ class _BTransportPlanPageState extends BTransportPlanPagemodel {
                       controller: _notesController,
                     ),
                     for (final direction in ShuttleDirection.values)
-                      if (_draft.usesShuttle(direction)) ...[
+                      if (_viewModel.draft.usesShuttle(direction)) ...[
                         const SizedBox(height: AppSizes.spaceLarge),
                         _sectionLabel('${direction.displayName} servisleri'),
                         const SizedBox(height: AppSizes.spaceMedium),
@@ -150,7 +293,7 @@ class _BTransportPlanPageState extends BTransportPlanPagemodel {
         children: [
           Expanded(
             child: Text(
-              'Mevcut plan okunamadı: $_loadError. Kaydederseniz plan '
+              'Mevcut plan okunamadı: ${_viewModel.loadError}. Kaydederseniz plan '
               'buradaki hâliyle yazılır.',
               style: context.textTheme.bodySmall?.copyWith(
                 color: context.textSecondary,
@@ -158,7 +301,10 @@ class _BTransportPlanPageState extends BTransportPlanPagemodel {
             ),
           ),
           const SizedBox(width: AppSizes.spaceSmall),
-          TextButton(onPressed: _loadPlan, child: const Text('Tekrar dene')),
+          TextButton(
+            onPressed: _viewModel.loadPlan,
+            child: const Text('Tekrar dene'),
+          ),
         ],
       ),
     );
@@ -168,13 +314,13 @@ class _BTransportPlanPageState extends BTransportPlanPagemodel {
     return BSelectionField(
       key: ValueKey('b-transport-method-${direction.code}'),
       label: '${direction.displayName} yöntemi *',
-      value: _draft.methodFor(direction).displayName,
+      value: _viewModel.draft.methodFor(direction).displayName,
       onTap: () => _pickMethod(direction),
     );
   }
 
   List<Widget> _shuttleList(ShuttleDirection direction) {
-    final shuttles = _draft.shuttlesFor(direction);
+    final shuttles = _viewModel.draft.shuttlesFor(direction);
 
     return [
       if (shuttles.isEmpty)
@@ -206,7 +352,7 @@ class _BTransportPlanPageState extends BTransportPlanPagemodel {
   }
 
   Widget _shuttleCard(ShuttleDraft shuttle) {
-    final index = _draft.shuttles.indexOf(shuttle);
+    final index = _viewModel.draft.shuttles.indexOf(shuttle);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSizes.spaceSmall),

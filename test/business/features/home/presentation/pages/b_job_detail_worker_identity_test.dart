@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_job_detail_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/pages/b_job_detail_page.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -76,8 +77,8 @@ FakeApiResponse _error(int status, {String? code, String? message}) =>
 
 /// Sayfanın state'i; temizleme yolları ekrandan değil bellekten
 /// doğrulanıyor.
-BJobDetailPageModel _pageModel(WidgetTester tester) =>
-    tester.state<BJobDetailPageModel>(find.byType(BJobDetailPage));
+BJobDetailViewModel _pageModel(WidgetTester tester) =>
+    tester.widget<BJobDetailPage>(find.byType(BJobDetailPage)).viewModel;
 
 const _successIdentity = FakeApiResponse(
   statusCode: 200,

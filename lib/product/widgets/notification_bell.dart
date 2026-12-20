@@ -4,7 +4,7 @@ import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 
@@ -29,13 +29,13 @@ class _NotificationBellState extends State<NotificationBell> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<NotificationProvider>().ensureLoaded();
+      if (mounted) context.read<NotificationRepository>().ensureLoaded();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final unreadCount = context.select<NotificationProvider, int>(
+    final unreadCount = context.select<NotificationRepository, int>(
       (provider) => provider.unreadCount,
     );
 

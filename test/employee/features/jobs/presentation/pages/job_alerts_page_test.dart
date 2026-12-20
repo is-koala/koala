@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/job_alerts_page.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alerts_viewmodel.dart';
 import 'package:koala/employee/features/jobs/services/job_alert_service.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -14,8 +16,13 @@ Future<void> pumpPage(WidgetTester tester, FakeApi api) async {
     tester,
     ChangeNotifierProvider(
       create: (_) =>
-          JobAlertsProvider(service: JobAlertService.withClient(api.client)),
-      child: JobAlertsPage(key: UniqueKey()),
+          JobAlertsRepository(service: JobAlertService.withClient(api.client)),
+      child: ViewModelHost(
+        key: UniqueKey(),
+        create: (context) =>
+            JobAlertsViewModel(alerts: context.read<JobAlertsRepository>()),
+        builder: (context, viewModel) => JobAlertsPage(viewModel: viewModel),
+      ),
     ),
   );
   await tester.pumpAndSettle();

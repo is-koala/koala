@@ -20,7 +20,7 @@ Map<String, dynamic> employerMeResponse({
   };
 }
 
-/// Kimlik ekranının sahtesi: kullanıcıyı `UserProvider`'dan okuyan gerçek
+/// Kimlik ekranının sahtesi: kullanıcıyı `UserRepository`'dan okuyan gerçek
 /// ekran gibi `extra` almaz, başarıda `true` ile kapanır.
 /// [identityVerifiedKey] başarıyı, geri ok vazgeçmeyi canlandırır.
 GoRoute stubIdentityVerificationRoute({VoidCallback? onOpened}) {

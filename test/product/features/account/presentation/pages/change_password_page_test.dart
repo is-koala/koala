@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/product/features/account/presentation/pages/change_password_page.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/change_password_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/product/constants/password_rule.dart';
 import 'package:koala/product/theme/theme.dart';
 
@@ -23,9 +25,14 @@ void main() {
     return tester.pumpWidget(
       MaterialApp(
         theme: brightness == Brightness.dark ? darkTheme : lightTheme,
-        home: ChangePasswordPage(
-          userService: UserService.withClient(api.client),
-          onCompleted: onCompleted,
+        home: ViewModelHost(
+          create: (_) => ChangePasswordViewModel(
+            userService: UserService.withClient(api.client),
+          ),
+          builder: (context, viewModel) => ChangePasswordPage(
+            viewModel: viewModel,
+            onCompleted: onCompleted,
+          ),
         ),
       ),
     );

@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_job_detail_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/pages/b_job_detail_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
+import 'package:koala/business/features/home/repositories/b_talent_pool_repository.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/business/features/home/services/b_payment_browser.dart';
 import 'package:koala/business/features/home/services/b_payment_service.dart';
@@ -16,12 +19,12 @@ import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/chat/services/chat_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
 import 'package:koala/employee/features/home/services/job_service.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/transport/services/transport_service.dart';
-import 'package:koala/product/providers/job_gallery_provider.dart';
+import 'package:koala/product/viewmodels/job_gallery_viewmodel.dart';
 import 'package:koala/product/services/job_gallery_service.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:provider/provider.dart';
@@ -276,7 +279,7 @@ pumpPage(
         ),
   );
   // Sohbet açmak oturum sahibini istiyor; sayfa onu kendisi yüklemiyor.
-  final userProvider = UserProvider(
+  final userProvider = UserRepository(
     userService: UserService.withClient(assignmentApi.client),
   );
   if (currentUser != null) {
@@ -294,37 +297,51 @@ pumpPage(
   final page = MultiProvider(
     providers: [
       ChangeNotifierProvider(
-        create: (_) => BJobsProvider(
+        create: (_) => BJobsRepository(
           service: EmployerJobService.withClient(jobsApi.client),
         ),
       ),
       ChangeNotifierProvider(
-        create: (_) => BCompanyProvider(
+        create: (_) => BCompanyRepository(
           service: BCompanyService.withClient(assignmentApi.client),
           companyService: CompanyService.withClient(assignmentApi.client),
         ),
       ),
       ChangeNotifierProvider.value(value: userProvider),
-      ChangeNotifierProvider(create: (_) => BTalentPoolProvider()),
+      ChangeNotifierProvider(create: (_) => BTalentPoolRepository()),
       ChangeNotifierProvider(
-        create: (_) => ReviewProvider(
+        create: (_) => ReviewRepository(
           service: ReviewService.withClient(reviewClient.client),
         ),
       ),
     ],
-    child: BJobDetailPage(
-      jobId: 'job-1',
-      jobService: JobService.withClient(detailApi.client),
-      employerJobService: EmployerJobService.withClient(employerApi.client),
-      assignmentService: AssignmentService.withClient(assignmentApi.client),
-      paymentService: BPaymentService.withClient(paymentApi.client),
-      paymentBrowser: browser,
-      galleryProvider: JobGalleryProvider(
-        service: JobGalleryService.withClient(galleryApi.client),
+    child: ViewModelHost(
+      create: (context) => BJobDetailViewModel(
+        jobId: 'job-1',
+        jobs: context.read<BJobsRepository>(),
+        companies: context.read<BCompanyRepository>(),
+        users: context.read<UserRepository>(),
+        templates:
+            Provider.of<BJobTemplatesRepository?>(context, listen: false) ??
+            BJobTemplatesRepository(),
+        reviews:
+            Provider.of<ReviewRepository?>(context, listen: false) ??
+            ReviewRepository(),
+        jobService: JobService.withClient(detailApi.client),
+        employerJobService: EmployerJobService.withClient(employerApi.client),
+        assignmentService: AssignmentService.withClient(assignmentApi.client),
+        paymentService: BPaymentService.withClient(paymentApi.client),
+        paymentBrowser: browser,
+        chatService: ChatService.withClient(chatApi.client),
+        transportService: TransportService.withClient(transportApi.client),
       ),
-      chatService: ChatService.withClient(chatApi.client),
-      transportService: TransportService.withClient(transportApi.client),
-      openExternalUrl: openExternalUrl,
+      builder: (context, viewModel) => BJobDetailPage(
+        viewModel: viewModel,
+        galleryProvider: JobGalleryViewModel(
+          service: JobGalleryService.withClient(galleryApi.client),
+        ),
+        openExternalUrl: openExternalUrl,
+      ),
     ),
   );
   if (extraRoutes.isEmpty) {

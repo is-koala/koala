@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_posts_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/presentation/pages/b_posts_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/extensions/date_extensions.dart';
 import 'package:provider/provider.dart';
 
@@ -82,10 +84,10 @@ Future<void> _pumpPosts(
       );
     },
   );
-  final jobsProvider = BJobsProvider(
+  final jobsProvider = BJobsRepository(
     service: EmployerJobService.withClient(api.client),
   );
-  final userProvider = UserProvider(
+  final userProvider = UserRepository(
     userService: UserService.withClient(api.client),
   );
   await tester.runAsync(() async {
@@ -100,7 +102,13 @@ Future<void> _pumpPosts(
         ChangeNotifierProvider.value(value: jobsProvider),
         ChangeNotifierProvider.value(value: userProvider),
       ],
-      child: const BPostsPage(),
+      child: ViewModelHost(
+        create: (context) => BPostsViewModel(
+          users: context.read<UserRepository>(),
+          jobs: context.read<BJobsRepository>(),
+        ),
+        builder: (context, viewModel) => BPostsPage(viewModel: viewModel),
+      ),
     ),
     brightness: brightness,
   );

@@ -1,14 +1,12 @@
-import 'dart:io';
+import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:koala/employee/features/company_detail/models/company.dart';
 import 'package:koala/product/models/gallery_image.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
 import 'package:koala/employee/features/auth/presentation/company_identity_gate.dart';
 import 'package:koala/employee/features/auth/presentation/registration_routes.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -24,13 +22,15 @@ import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/locked_field.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
-import 'package:provider/provider.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_company_info_viewmodel.dart';
 
 /// Firma bilgileri. `PATCH /companies/{id}` beş metin alanını alıyor; adres
 /// ayrı ekranda (`BCompanyAddressPage`, yalnız `ADMIN`). Vergi numarası
 /// değiştirilemez ama görünsün diye kapalı alan olarak duruyor.
 class BCompanyInfoPage extends StatefulWidget {
-  const BCompanyInfoPage({super.key});
+  const BCompanyInfoPage({super.key, required this.viewModel});
+
+  final BCompanyInfoViewModel viewModel;
 
   @override
   State<BCompanyInfoPage> createState() => _BCompanyInfoPageState();
@@ -45,7 +45,7 @@ class _BCompanyInfoPageState extends State<BCompanyInfoPage> {
 
   static const double _galleryCoverSize = 48;
 
-  bool _isLogoBusy = false;
+  BCompanyInfoViewModel get _viewModel => widget.viewModel;
 
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -57,28 +57,12 @@ class _BCompanyInfoPageState extends State<BCompanyInfoPage> {
   /// Alanlar bir kez dolsun, kullanıcının yazdığının üstüne yazılmasın.
   String? _filledFrom;
 
-  bool _isSaving = false;
-
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
-  }
-
-  /// Önce kullanıcıyı, sonra şirketini çeker; şirket üyelikten çıkıyor.
-  /// Kullanıcı okunmadan karar verilseydi şirketi olan işverene "firmanız yok"
-  /// denirdi.
-  Future<void> _load({bool force = false}) async {
-    if (!mounted) return;
-
-    final userProvider = context.read<UserProvider>();
-    if (userProvider.user == null) await userProvider.load(silent: true);
-
-    if (!mounted) return;
-    final user = userProvider.user;
-    if (user == null) return;
-
-    await context.read<BCompanyProvider>().loadFor(user, force: force);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_viewModel.load());
+    });
   }
 
   @override
@@ -106,137 +90,76 @@ class _BCompanyInfoPageState extends State<BCompanyInfoPage> {
 
   // ------------------------------------------------------------------- Logo
 
-  /// Uzantı ve boyut istemcide de kontrol ediliyor.
   Future<void> _pickLogo() async {
-    if (_isLogoBusy) return;
-
-    // Ham dosya: yeniden kodlamak PNG saydamlığını bozar.
+    if (_viewModel.isLogoBusy) return;
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (picked == null || !mounted) return;
-
-    if (!UploadLimits.hasAllowedImageExtension(picked.path)) {
-      AppToast.error(context, 'Yalnızca PNG veya JPG yükleyebilirsiniz');
-      return;
-    }
-
-    final length = await File(picked.path).length();
-    if (!mounted) return;
-    if (length > UploadLimits.maxImageBytes) {
-      AppToast.error(context, 'Görsel en fazla 10 MB olabilir');
-      return;
-    }
-
-    await _runLogoAction(
-      () => context.read<BCompanyProvider>().updateLogo(picked.path),
-      successMessage: 'Logo güncellendi',
-    );
+    _showOutcome(await _viewModel.updateLogo(picked.path));
   }
 
-  Future<void> _removeLogo() async {
-    if (_isLogoBusy) return;
+  Future<void> _removeLogo() async =>
+      _showOutcome(await _viewModel.removeLogo());
 
-    await _runLogoAction(
-      () => context.read<BCompanyProvider>().removeLogo(),
-      successMessage: 'Logo kaldırıldı',
-    );
-  }
-
-  Future<void> _runLogoAction(
-    Future<bool> Function() action, {
-    required String successMessage,
-  }) async {
-    setState(() => _isLogoBusy = true);
-
-    final provider = context.read<BCompanyProvider>();
-    final succeeded = await action();
-
-    if (!mounted) return;
-    setState(() => _isLogoBusy = false);
-
-    if (succeeded) {
-      AppToast.success(context, successMessage);
+  void _showOutcome(CompanyInfoOutcome? outcome) {
+    if (outcome == null || !mounted) return;
+    if (outcome.succeeded) {
+      AppToast.success(context, outcome.message);
     } else {
-      AppToast.error(context, provider.errorMessage ?? 'İşlem tamamlanamadı');
+      AppToast.error(context, outcome.message);
     }
   }
 
   Future<void> _save() async {
-    if (_isSaving) return;
-
-    final name = _nameController.text.trim();
-    if (name.isEmpty) {
-      AppToast.error(context, 'Firma adı boş bırakılamaz');
-      return;
-    }
-
-    setState(() => _isSaving = true);
-
-    final provider = context.read<BCompanyProvider>();
-    final saved = await provider.updateCompany(
-      name: name,
-      // Boş alan `null` gider; boş metin değeri silerdi.
-      email: _trimmedOrNull(_emailController),
-      phoneNumber: _trimmedOrNull(_phoneController),
-      website: _trimmedOrNull(_websiteController),
-      description: _trimmedOrNull(_descriptionController),
-    );
-
-    if (!mounted) return;
-    setState(() => _isSaving = false);
-
-    if (saved) {
-      AppToast.success(context, 'Firma bilgileri güncellendi');
-      context.pop();
-    } else {
-      AppToast.error(context, provider.errorMessage ?? 'Güncelleme başarısız');
-    }
-  }
-
-  static String? _trimmedOrNull(TextEditingController controller) {
-    final value = controller.text.trim();
-    return value.isEmpty ? null : value;
+    final outcome = await _viewModel.save((
+      name: _nameController.text,
+      email: _emailController.text,
+      phoneNumber: _phoneController.text,
+      website: _websiteController.text,
+      description: _descriptionController.text,
+    ));
+    _showOutcome(outcome);
+    if (outcome?.succeeded == true && mounted) context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final userProvider = context.watch<UserProvider>();
-    final provider = context.watch<BCompanyProvider>();
-    final company = provider.company;
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) {
+        final company = _viewModel.company;
+        if (company != null) _fill(company);
+        final isSaving = _viewModel.isSaving;
 
-    if (company != null) _fill(company);
-
-    return Scaffold(
-      backgroundColor: context.backgroundColor,
-      appBar: MyAppbar(title: "Firma Bilgileri"),
-      bottomNavigationBar: company == null
-          ? null
-          : ButtonNavbar(
-              onPressed: _isSaving ? null : _save,
-              title: "Kaydet",
-              isLoading: _isSaving,
-            ),
-      body: _body(userProvider, provider, company),
+        return Scaffold(
+          backgroundColor: context.backgroundColor,
+          appBar: MyAppbar(title: "Firma Bilgileri"),
+          bottomNavigationBar: company == null
+              ? null
+              : ButtonNavbar(
+                  onPressed: isSaving ? null : _save,
+                  title: "Kaydet",
+                  isLoading: isSaving,
+                ),
+          body: _body(company),
+        );
+      },
     );
   }
 
-  Widget _body(
-    UserProvider userProvider,
-    BCompanyProvider provider,
-    Company? company,
-  ) {
+  Widget _body(Company? company) {
     // Şirket var mı sorusunu üyelik cevaplıyor, sağlayıcının `null`'ı değil.
-    final user = userProvider.user;
+    final user = _viewModel.user;
     if (user == null) {
-      final userError = userProvider.errorMessage;
+      final userError = _viewModel.userErrorMessage;
       if (userError != null) return _errorState(userError);
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (provider.isLoading && company == null) {
+    if (_viewModel.isCompanyLoading && company == null) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final message = provider.errorMessage;
+    final message = _viewModel.companyErrorMessage;
     if (message != null && company == null) return _errorState(message);
 
     if (company == null) {
@@ -247,8 +170,7 @@ class _BCompanyInfoPageState extends State<BCompanyInfoPage> {
       return _noCompanyState();
     }
 
-    // Rol `/users/me`'deki üyelikten.
-    final canEditAddress = user.primaryCompany?.isAdmin ?? false;
+    final canEditAddress = _viewModel.canEditAddress;
 
     return FormPageBody(
       child: Padding(
@@ -335,7 +257,7 @@ class _BCompanyInfoPageState extends State<BCompanyInfoPage> {
               Row(
                 children: [
                   TextButton(
-                    onPressed: _isLogoBusy ? null : _pickLogo,
+                    onPressed: _viewModel.isLogoBusy ? null : _pickLogo,
                     style: TextButton.styleFrom(
                       foregroundColor: context.accentColor,
                       padding: EdgeInsets.zero,
@@ -348,7 +270,7 @@ class _BCompanyInfoPageState extends State<BCompanyInfoPage> {
                   if (hasLogo) ...[
                     const SizedBox(width: AppSizes.spaceMedium),
                     TextButton(
-                      onPressed: _isLogoBusy ? null : _removeLogo,
+                      onPressed: _viewModel.isLogoBusy ? null : _removeLogo,
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.danger,
                         padding: EdgeInsets.zero,
@@ -511,7 +433,7 @@ class _BCompanyInfoPageState extends State<BCompanyInfoPage> {
         shape: BoxShape.circle,
       ),
       clipBehavior: Clip.antiAlias,
-      child: _isLogoBusy
+      child: _viewModel.isLogoBusy
           ? Center(
               child: SizedBox(
                 width: AppSizes.icon,
@@ -548,7 +470,7 @@ class _BCompanyInfoPageState extends State<BCompanyInfoPage> {
       title: 'Firma bilgileri alınamadı',
       description: message,
       action: OutlinedButton(
-        onPressed: () => _load(force: true),
+        onPressed: () => _viewModel.load(force: true),
         child: const Text('Tekrar Dene'),
       ),
     );

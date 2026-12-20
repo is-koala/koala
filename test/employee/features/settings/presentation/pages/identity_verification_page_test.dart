@@ -3,14 +3,16 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/employee/features/settings/presentation/viewmodels/identity_verification_viewmodel.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/models/identity_chip_result.dart';
 import 'package:koala/employee/features/settings/models/identity_error.dart';
 import 'package:koala/employee/features/settings/presentation/pages/identity_chip_page.dart';
 import 'package:koala/employee/features/settings/presentation/pages/identity_verification_page.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/services/chip_reader.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -188,9 +190,15 @@ void main() {
         ),
         GoRoute(
           path: '/identity-verification',
-          builder: (context, state) => IdentityVerificationPage(
-            userService: UserService.withClient(api.client),
-            chipReader: chipReader ?? _AvailableChipReader(),
+          builder: (context, state) => ViewModelHost(
+            create: (context) => IdentityVerificationViewModel(
+              users: context.read<UserRepository>(),
+              identityReview: context.read<IdentityReviewRepository>(),
+              userService: UserService.withClient(api.client),
+              chipReader: chipReader ?? _AvailableChipReader(),
+            ),
+            builder: (context, viewModel) =>
+                IdentityVerificationPage(viewModel: viewModel),
           ),
         ),
         GoRoute(
@@ -212,14 +220,14 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider<UserProvider>(
-            create: (_) => UserProvider.withUser(
+          ChangeNotifierProvider<UserRepository>(
+            create: (_) => UserRepository.withUser(
               user ?? _user,
               userService: UserService.withClient(api.client),
             ),
           ),
-          ChangeNotifierProvider<IdentityReviewProvider>(
-            create: (_) => IdentityReviewProvider(
+          ChangeNotifierProvider<IdentityReviewRepository>(
+            create: (_) => IdentityReviewRepository(
               service: IdentityDocumentService.withClient(api.client),
             ),
           ),
@@ -751,7 +759,7 @@ void main() {
       submitted = true;
       // Sahte akış provider'ı gerçek ekran gibi tazeliyor.
       final context = tester.element(find.text('fotoğraf akışı'));
-      unawaited(context.read<IdentityReviewProvider>().load(silent: true));
+      unawaited(context.read<IdentityReviewRepository>().load());
       await tester.pumpAndSettle();
       router.pop(false);
       await tester.pumpAndSettle();

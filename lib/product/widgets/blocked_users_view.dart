@@ -7,8 +7,8 @@ import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/extensions/date_extensions.dart';
 import 'package:koala/product/models/user_block.dart';
-import 'package:koala/product/network/api_exception.dart';
-import 'package:koala/product/services/user_block_service.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/blocked_users_viewmodel.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/confirm_dialog.dart';
@@ -19,53 +19,28 @@ import 'package:koala/product/widgets/empty_state.dart';
 class BlockedUsersView extends StatefulWidget {
   const BlockedUsersView({
     super.key,
+    required this.viewModel,
     this.bottomPadding = AppSizes.space,
-    this.service,
   });
+
+  final BlockedUsersViewModel viewModel;
 
   /// İşveren tarafında navbar'ın altında kalmasın diye büyütülüyor.
   final double bottomPadding;
-
-  final UserBlockService? service;
 
   @override
   State<BlockedUsersView> createState() => _BlockedUsersViewState();
 }
 
 class _BlockedUsersViewState extends State<BlockedUsersView> {
-  late final UserBlockService _service = widget.service ?? UserBlockService();
-
-  List<UserBlock> _blocks = const [];
-  bool _isLoading = true;
-  bool _isWorking = false;
-  String? _errorMessage;
+  BlockedUsersViewModel get _viewModel => widget.viewModel;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _viewModel.load();
   }
 
-  Future<void> _load({bool silent = false}) async {
-    if (!silent) setState(() => _isLoading = true);
-
-    try {
-      final blocks = await _service.fetchMyBlocks();
-      if (!mounted) return;
-      setState(() {
-        _blocks = blocks;
-        _errorMessage = null;
-      });
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      setState(() => _errorMessage = error.message);
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  /// Engeli kaldırır ve satırı yerelde düşürür; uç idempotent, başka satırı
-  /// etkilemez.
   Future<void> _unblock(UserBlock block) async {
     final name = block.blocked.displayName;
 
@@ -78,47 +53,47 @@ class _BlockedUsersViewState extends State<BlockedUsersView> {
       actionLabel: 'Kaldır',
       isDestructive: false,
     );
+    if (confirmed != true || !mounted) return;
 
-    if (confirmed != true || _isWorking || !mounted) return;
-
-    setState(() => _isWorking = true);
-
-    try {
-      await _service.unblock(block.blocked.id);
-      if (!mounted) return;
-      setState(() {
-        _blocks = _blocks.where((other) => other.id != block.id).toList();
-      });
-      AppToast.success(context, 'Engel kaldırıldı');
-    } on ApiException catch (error) {
-      if (mounted) AppToast.error(context, error.message);
-    } finally {
-      if (mounted) setState(() => _isWorking = false);
+    final result = await _viewModel.unblock(block);
+    if (result == null || !mounted) return;
+    switch (result) {
+      case Ok():
+        AppToast.success(context, 'Engel kaldırıldı');
+      case Failure(:final error):
+        AppToast.error(context, error.message);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _body(),
+    );
+  }
+
+  Widget _body() {
     // Yükleniyor, açılamadı ve gerçekten boş ayrı çiziliyor.
-    if (_isLoading && _blocks.isEmpty) {
+    if (_viewModel.isLoading && _viewModel.blocks.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (_blocks.isEmpty && _errorMessage != null) {
+    if (_viewModel.blocks.isEmpty && _viewModel.errorMessage != null) {
       return EmptyState(
         icon: AppIcons.alert,
         title: 'Engellediklerin açılamadı',
-        description: _errorMessage!,
+        description: _viewModel.errorMessage!,
         action: TextButton(
-          onPressed: () => _load(),
+          onPressed: () => _viewModel.load(),
           child: const Text('Tekrar Dene'),
         ),
       );
     }
 
     return RefreshIndicator(
-      onRefresh: () => _load(silent: true),
-      child: _blocks.isEmpty
+      onRefresh: () => _viewModel.load(silent: true),
+      child: _viewModel.blocks.isEmpty
           ? const EmptyState(
               icon: AppIcons.userBlock,
               title: 'Engellediğin kimse yok',
@@ -131,8 +106,8 @@ class _BlockedUsersViewState extends State<BlockedUsersView> {
                 top: AppSizes.spaceSmall,
                 bottom: widget.bottomPadding,
               ),
-              itemCount: _blocks.length,
-              itemBuilder: (context, index) => _tile(_blocks[index]),
+              itemCount: _viewModel.blocks.length,
+              itemBuilder: (context, index) => _tile(_viewModel.blocks[index]),
             ),
     );
   }
@@ -167,7 +142,7 @@ class _BlockedUsersViewState extends State<BlockedUsersView> {
             const SizedBox(width: AppSizes.space),
             Expanded(child: _tileContent(block)),
             TextButton(
-              onPressed: _isWorking ? null : () => _unblock(block),
+              onPressed: _viewModel.isWorking ? null : () => _unblock(block),
               child: const Text('Engeli Kaldır'),
             ),
           ],

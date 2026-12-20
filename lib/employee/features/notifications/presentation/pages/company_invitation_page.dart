@@ -1,61 +1,74 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:koala/business/features/home/models/company_contact_invitation.dart';
-import 'package:koala/business/features/home/services/company_contact_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/notifications/presentation/viewmodels/company_invitation_viewmodel.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
-import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_button.dart';
-import 'package:provider/provider.dart';
-
-part 'company_invitation_pagemodel.dart';
 
 class CompanyInvitationPage extends StatefulWidget {
-  const CompanyInvitationPage({super.key, required this.invitationId});
+  const CompanyInvitationPage({super.key, required this.viewModel});
 
-  final String invitationId;
+  final CompanyInvitationViewModel viewModel;
 
   @override
   State<CompanyInvitationPage> createState() => _CompanyInvitationPageState();
 }
 
-class _CompanyInvitationPageState extends CompanyInvitationPagemodel {
+class _CompanyInvitationPageState extends State<CompanyInvitationPage> {
+  CompanyInvitationViewModel get _viewModel => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _viewModel.load();
+    });
+  }
+
+  Future<void> _answer({required bool accepted}) async {
+    final error = await _viewModel.answer(accepted: accepted);
+    if (error != null && mounted) AppToast.error(context, error);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.backgroundColor,
       appBar: const MyAppbar(title: 'Şirket Daveti'),
-      body: _body(),
+      body: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) => _body(),
+      ),
     );
   }
 
   Widget _body() {
-    if (_isLoading && _invitation == null) {
+    if (_viewModel.isLoading && _viewModel.invitation == null) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final message = _errorMessage;
-    if (message != null && _invitation == null) {
+    final message = _viewModel.errorMessage;
+    if (message != null && _viewModel.invitation == null) {
       return EmptyState(
         icon: AppIcons.alert,
         title: 'Davet açılamadı',
         description: message,
         action: OutlinedButton(
-          onPressed: _load,
+          onPressed: _viewModel.load,
           child: const Text('Tekrar Dene'),
         ),
       );
     }
 
-    final invitation = _invitation;
+    final invitation = _viewModel.invitation;
     if (invitation == null) {
       return const EmptyState(
         icon: AppIcons.alert,
@@ -86,13 +99,17 @@ class _CompanyInvitationPageState extends CompanyInvitationPagemodel {
           const Spacer(),
           if (invitation.isPending) ...[
             MyButton(
-              onPressed: _isBusy ? null : () => _answer(accepted: true),
+              onPressed: _viewModel.isBusy
+                  ? null
+                  : () => _answer(accepted: true),
               title: 'Kabul Et',
-              isLoading: _isBusy,
+              isLoading: _viewModel.isBusy,
             ),
             const SizedBox(height: AppSizes.spaceMedium),
             MyButton(
-              onPressed: _isBusy ? null : () => _answer(accepted: false),
+              onPressed: _viewModel.isBusy
+                  ? null
+                  : () => _answer(accepted: false),
               title: 'Reddet',
               isReversed: true,
             ),

@@ -2,15 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/business/features/home/models/b_job_post.dart';
 import 'package:koala/business/features/home/models/received_application.dart';
-import 'package:koala/business/features/home/presentation/providers/b_application_inbox_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_applications_viewmodel.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_received_application_card.dart';
-import 'package:koala/business/features/home/services/received_application_service.dart';
-import 'package:koala/employee/features/auth/models/company_membership.dart';
 import 'package:koala/employee/features/jobs/models/job_application.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_sizes.dart';
@@ -22,34 +17,102 @@ import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/filter_pill.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/option_sheet.dart';
-import 'package:provider/provider.dart';
-
-part 'b_applications_pagemodel.dart';
 
 /// İlanlar arası başvuru kutusu (#213). Kapsamı sunucu kuruyor; ekran yalnız
 /// süzüyor ve **karar vermiyor**: karta dokunmak ilanın kabul/ret ekranını
 /// açar.
 class BApplicationsPage extends StatefulWidget {
-  const BApplicationsPage({super.key, this.service});
+  const BApplicationsPage({super.key, required this.viewModel});
 
-  final ReceivedApplicationService? service;
+  final BApplicationsViewModel viewModel;
 
   @override
   State<BApplicationsPage> createState() => _BApplicationsPageState();
 }
 
-class _BApplicationsPageState extends BApplicationsPagemodel {
+/// `id` boşsa "Tüm ilanlar".
+typedef _JobChoice = ({String? id, String title});
+
+class _BApplicationsPageState extends State<BApplicationsPage> {
+  static const double _loadMoreThreshold = 240;
+
+  /// `unknown` yok: sunucu bilinmeyen duruma `400` veriyor.
+  static const List<ApplicationStatus> _filterStatuses = [
+    ApplicationStatus.applied,
+    ApplicationStatus.accepted,
+    ApplicationStatus.rejected,
+    ApplicationStatus.withdrawn,
+  ];
+
+  BApplicationsViewModel get _inbox => widget.viewModel;
+
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    unawaited(_inbox.load());
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final remaining =
+        _scrollController.position.maxScrollExtent -
+        _scrollController.position.pixels;
+    if (remaining <= _loadMoreThreshold) unawaited(_inbox.loadMore());
+  }
+
+  /// Eldeki satırlar varken başarısızlık toast'la söylenir; boş ekran kendi
+  /// hatasını çizer.
+  Future<void> _onRefresh() async {
+    final hadItems = _inbox.items.isNotEmpty;
+    final ok = await _inbox.refresh();
+    if (ok || !hadItems || !mounted) return;
+    AppToast.error(context, _inbox.errorMessage ?? 'Başvurular yenilenemedi.');
+  }
+
+  Future<void> _pickJob() async {
+    const all = (id: null, title: 'Tüm ilanlar');
+    final List<_JobChoice> jobs = _inbox.knownJobs;
+    // "Tüm ilanlar" da bir seçim; `null` vazgeçmek demek.
+    final picked = await OptionSheet.show<_JobChoice>(
+      context,
+      title: 'İlana göre süz',
+      options: [all, ...jobs],
+      labelOf: (job) => job.title,
+      selected: jobs.where((job) => job.id == _inbox.jobId).firstOrNull ?? all,
+    );
+    if (picked == null || !mounted) return;
+    final id = picked.id;
+    unawaited(id == null ? _inbox.clearJob() : _inbox.setJob(id, picked.title));
+  }
+
+  /// İlanın karar ekranını açar; dönünce liste derinlik korunarak tazelenir,
+  /// başarısızsa söylenir ki bayat durum güncel sanılmasın.
+  Future<void> _openReview(ReceivedApplication application) async {
+    await context.push('/business/job-detail', extra: application.jobId);
+    if (!mounted) return;
+    unawaited(_onRefresh());
+  }
+
+  Future<void> _openProfile(ReceivedApplication application) {
+    return context.push(
+      BusinessRoutes.userProfile,
+      extra: application.toJobApplicant(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Onaysız şirket ilan açamadığı için yalnız onaylılar çip oluyor.
-    final companies = context.select<UserProvider, List<CompanyMembership>>(
-      (provider) => [
-        for (final company in provider.user?.companies ?? const [])
-          if (company.approved) company,
-      ],
-    );
-    final ownPosts = context.watch<BJobsProvider>().allPosts;
-
     return Scaffold(
       backgroundColor: context.backgroundColor,
       appBar: const MyAppbar(title: 'Başvurular'),
@@ -57,7 +120,7 @@ class _BApplicationsPageState extends BApplicationsPagemodel {
         listenable: _inbox,
         builder: (context, _) => Column(
           children: [
-            _filters(context, companies, ownPosts),
+            _filters(context),
             Expanded(child: _content(context)),
           ],
         ),
@@ -69,12 +132,9 @@ class _BApplicationsPageState extends BApplicationsPagemodel {
 
   /// Durum çipleri her zaman; şirket çipleri üyelik varsa; ilan çipi seçilecek
   /// ilan biliniyorsa.
-  Widget _filters(
-    BuildContext context,
-    List<CompanyMembership> companies,
-    List<BJobPost> ownPosts,
-  ) {
-    final showJobPill = _inbox.jobId != null || _knownJobs(ownPosts).isNotEmpty;
+  Widget _filters(BuildContext context) {
+    final companies = _inbox.companies;
+    final showJobPill = _inbox.jobId != null || _inbox.knownJobs.isNotEmpty;
 
     return Padding(
       padding: const EdgeInsets.only(
@@ -90,7 +150,7 @@ class _BApplicationsPageState extends BApplicationsPagemodel {
               isSelected: _inbox.status == null,
               onTap: () => _inbox.setStatus(null),
             ),
-            for (final status in BApplicationsPagemodel._filterStatuses)
+            for (final status in _filterStatuses)
               FilterPill(
                 key: ValueKey('inbox-status-${status.code}'),
                 label: status.inboxFilterLabel,
@@ -125,7 +185,7 @@ class _BApplicationsPageState extends BApplicationsPagemodel {
                     ? 'İlana göre'
                     : 'İlan: ${_inbox.jobTitle}',
                 isSelected: _inbox.jobId != null,
-                onTap: () => _pickJob(ownPosts),
+                onTap: _pickJob,
                 onRemove: _inbox.jobId == null ? null : _inbox.clearJob,
               ),
             ]),

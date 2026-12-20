@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:koala/employee/features/auth/models/company_membership.dart';
 import 'package:koala/employee/features/auth/models/education.dart';
 import 'package:koala/employee/features/auth/models/experience.dart';
@@ -104,6 +106,12 @@ class CurrentUser {
   final List<CompanyMembership> companies;
 
   String get fullName => '$firstName $lastName';
+
+  /// Sunucu aynı kaydı yeniden gönderdi mi. Sağlayıcı o zaman eldeki nesneyi
+  /// tutar ve bildirim göndermez; yoksa sessiz tazeleme dinleyen her ekranı
+  /// boşuna yeniden kurar.
+  bool hasSameDataAs(CurrentUser? other) =>
+      other != null && jsonEncode(toJson()) == jsonEncode(other.toJson());
 
   /// İlan açarken kullanılacak onaylı şirket; `null` "bireysel ilan" demek.
   CompanyMembership? get activeCompany {

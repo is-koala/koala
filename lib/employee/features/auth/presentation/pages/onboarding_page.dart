@@ -6,11 +6,13 @@ import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
-import 'package:koala/product/network/session_manager.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/onboarding_viewmodel.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 class OnboardingPage extends StatefulWidget {
-  const OnboardingPage({super.key});
+  const OnboardingPage({super.key, required this.viewModel});
+
+  final OnboardingViewModel viewModel;
 
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();
@@ -121,7 +123,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       return;
     }
 
-    await SessionManager().markOnboardingSeen();
+    await widget.viewModel.finish();
     if (mounted) {
       context.go('/auth');
     }

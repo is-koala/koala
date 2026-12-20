@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/features/account/account_routes.dart';
 import 'package:koala/product/models/session_detail.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/sessions_viewmodel.dart';
 import 'package:koala/product/services/session_service.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:koala/product/widgets/session_view.dart';
 
@@ -113,8 +115,12 @@ void main() {
         GoRoute(
           path: '/',
           builder: (context, state) => Scaffold(
-            body: SessionView(
-              service: SessionService.withClient(server.api.client),
+            body: ViewModelHost(
+              create: (_) => SessionsViewModel(
+                service: SessionService.withClient(server.api.client),
+              ),
+              builder: (context, viewModel) =>
+                  SessionView(viewModel: viewModel),
             ),
           ),
         ),

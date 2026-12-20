@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_posts_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/presentation/pages/b_posts_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -64,7 +66,7 @@ void main() {
           );
         },
       );
-      final provider = BJobsProvider(
+      final provider = BJobsRepository(
         service: EmployerJobService.withClient(api.client),
       );
       await tester.runAsync(provider.load);
@@ -76,9 +78,15 @@ void main() {
             ChangeNotifierProvider.value(value: provider),
             // Kart, çok şirketli kullanıcıda şirket adını yazmak için oturum
             // sahibine bakıyor; bu test o satırı sınamıyor, kullanıcı boş.
-            ChangeNotifierProvider(create: (_) => UserProvider()),
+            ChangeNotifierProvider(create: (_) => UserRepository()),
           ],
-          child: const BPostsPage(),
+          child: ViewModelHost(
+            create: (context) => BPostsViewModel(
+              users: context.read<UserRepository>(),
+              jobs: context.read<BJobsRepository>(),
+            ),
+            builder: (context, viewModel) => BPostsPage(viewModel: viewModel),
+          ),
         ),
         brightness: brightness,
       );

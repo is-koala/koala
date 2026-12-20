@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_info_notice.dart';
 import 'package:koala/business/features/transport/models/transport_plan_draft.dart';
 import 'package:koala/business/features/transport/presentation/pages/b_stop_editor_page.dart';
+import 'package:koala/business/features/transport/presentation/viewmodels/b_shuttle_editor_viewmodel.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_radius.dart';
@@ -19,8 +20,6 @@ import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
 
-part 'b_shuttle_editor_pagemodel.dart';
-
 class BShuttleEditorArgs {
   const BShuttleEditorArgs({required this.shuttle, this.jobStart});
 
@@ -33,17 +32,94 @@ class BShuttleEditorArgs {
 /// Tek servisin düzenleyicisi (#197). Durak sırası `sortOrder` olur. Koltuğu
 /// olan durağı silmek onay ister; koltuk kaydedince düşüyor.
 class BShuttleEditorPage extends StatefulWidget {
-  const BShuttleEditorPage({super.key, required this.args});
+  const BShuttleEditorPage({super.key, required this.viewModel});
 
-  final BShuttleEditorArgs args;
+  final BShuttleEditorViewModel viewModel;
 
   @override
   State<BShuttleEditorPage> createState() => _BShuttleEditorPageState();
 }
 
-class _BShuttleEditorPageState extends BShuttleEditorPagemodel {
+class _BShuttleEditorPageState extends State<BShuttleEditorPage> {
+  BShuttleEditorViewModel get _viewModel => widget.viewModel;
+
+  ShuttleDraft get _shuttle => _viewModel.shuttle;
+
+  late final _nameController = TextEditingController(text: _shuttle.name);
+  late final _plateController = TextEditingController(text: _shuttle.plate);
+  late final _capacityController = TextEditingController(
+    text: _shuttle.capacity?.toString() ?? '',
+  );
+  late final _driverNameController = TextEditingController(
+    text: _shuttle.driverName,
+  );
+  late final _driverPhoneController = TextEditingController(
+    text: _shuttle.driverPhone,
+  );
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _plateController.dispose();
+    _capacityController.dispose();
+    _driverNameController.dispose();
+    _driverPhoneController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _addStop() => _editStop(null);
+
+  Future<void> _editStop(int? index) async {
+    final draft = index == null ? StopDraft() : _shuttle.stops[index];
+    final saved = await context.push<StopDraft>(
+      BusinessRoutes.transportStop,
+      extra: BStopEditorArgs(stop: draft, jobStart: _viewModel.jobStart),
+    );
+    if (saved == null || !mounted) return;
+    _viewModel.putStop(index, saved);
+  }
+
+  /// Koltuğu olan durağı silmek onay ister; koltuk kaydedince düşüyor.
+  Future<void> _removeStop(int index) async {
+    final seats = _shuttle.stops[index].seatsTaken;
+    if (seats > 0) {
+      final confirmed = await ConfirmDialog.show(
+        context,
+        title: 'Durağı sil',
+        message:
+            '$seats çalışanın koltuğu düşecek; plan kaydedilince yeniden '
+            'koltuk seçmeleri istenecek.',
+        actionLabel: 'Sil',
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    _viewModel.removeStop(index);
+  }
+
+  void _save() {
+    final error = _viewModel.save((
+      name: _nameController.text,
+      plate: _plateController.text,
+      capacity: _capacityController.text,
+      driverName: _driverNameController.text,
+      driverPhone: _driverPhoneController.text,
+    ));
+    if (error != null) {
+      AppToast.error(context, error);
+      return;
+    }
+    context.pop(_shuttle);
+  }
+
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _scaffold(),
+    );
+  }
+
+  Widget _scaffold() {
     final seats = _shuttle.seatsTaken;
     final direction = _shuttle.direction.displayName;
 

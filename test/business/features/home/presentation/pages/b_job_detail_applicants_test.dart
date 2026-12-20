@@ -2,19 +2,23 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
+import 'package:koala/business/features/home/repositories/b_job_templates_repository.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_job_detail_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/presentation/pages/b_job_detail_page.dart';
-import 'package:koala/business/features/home/presentation/providers/b_company_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
-import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
+import 'package:koala/business/features/home/repositories/b_company_repository.dart';
+import 'package:koala/business/features/home/repositories/b_jobs_repository.dart';
+import 'package:koala/business/features/home/repositories/b_talent_pool_repository.dart';
 import 'package:koala/business/features/home/services/b_company_service.dart';
 import 'package:koala/business/features/home/services/employer_job_service.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/company_detail/services/company_service.dart';
 import 'package:koala/employee/features/home/services/job_service.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/features/transport/services/transport_service.dart';
-import 'package:koala/product/providers/job_gallery_provider.dart';
+import 'package:koala/product/viewmodels/job_gallery_viewmodel.dart';
 import 'package:koala/product/services/job_gallery_service.dart';
 import 'package:provider/provider.dart';
 
@@ -97,7 +101,7 @@ Future<void> _pumpPage(
   );
 
   // Oturum sahibini sayfa yüklemiyor; verilmezse kullanıcı bilinmiyor.
-  final userProvider = UserProvider(
+  final userProvider = UserRepository(
     userService: UserService.withClient(
       FakeApi(
         handler: (_) => FakeApiResponse(
@@ -114,28 +118,42 @@ Future<void> _pumpPage(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => BJobsProvider(
+          create: (_) => BJobsRepository(
             service: EmployerJobService.withClient(jobsApi.client),
           ),
         ),
         ChangeNotifierProvider(
-          create: (_) => BCompanyProvider(
+          create: (_) => BCompanyRepository(
             service: BCompanyService.withClient(emptyApi.client),
             companyService: CompanyService.withClient(emptyApi.client),
           ),
         ),
         ChangeNotifierProvider.value(value: userProvider),
-        ChangeNotifierProvider(create: (_) => BTalentPoolProvider()),
+        ChangeNotifierProvider(create: (_) => BTalentPoolRepository()),
       ],
-      child: BJobDetailPage(
-        jobId: 'job-1',
-        jobService: JobService.withClient(detailApi.client),
-        employerJobService: EmployerJobService.withClient(emptyApi.client),
-        assignmentService: AssignmentService.withClient(emptyListApi.client),
-        galleryProvider: JobGalleryProvider(
-          service: JobGalleryService.withClient(emptyListApi.client),
+      child: ViewModelHost(
+        create: (context) => BJobDetailViewModel(
+          jobId: 'job-1',
+          jobs: context.read<BJobsRepository>(),
+          companies: context.read<BCompanyRepository>(),
+          users: context.read<UserRepository>(),
+          templates:
+              Provider.of<BJobTemplatesRepository?>(context, listen: false) ??
+              BJobTemplatesRepository(),
+          reviews:
+              Provider.of<ReviewRepository?>(context, listen: false) ??
+              ReviewRepository(),
+          jobService: JobService.withClient(detailApi.client),
+          employerJobService: EmployerJobService.withClient(emptyApi.client),
+          assignmentService: AssignmentService.withClient(emptyListApi.client),
+          transportService: TransportService.withClient(noPlanApi.client),
         ),
-        transportService: TransportService.withClient(noPlanApi.client),
+        builder: (context, viewModel) => BJobDetailPage(
+          viewModel: viewModel,
+          galleryProvider: JobGalleryViewModel(
+            service: JobGalleryService.withClient(emptyListApi.client),
+          ),
+        ),
       ),
     ),
     brightness: brightness,

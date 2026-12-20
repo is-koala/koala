@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/services/identity_document_service.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
@@ -35,10 +35,10 @@ void main() {
     Brightness brightness = Brightness.light,
   }) async {
     final api = FakeApi(handler: (_) => review);
-    final provider = IdentityReviewProvider(
+    final provider = IdentityReviewRepository(
       service: IdentityDocumentService.withClient(api.client),
     );
-    await tester.runAsync(() => provider.load(silent: true));
+    await tester.runAsync(() => provider.load());
 
     final router = GoRouter(
       initialLocation: '/profile',
@@ -202,10 +202,10 @@ void main() {
     // bildirimle yeniden çizilmeli, açılıştaki değerde kalmamalı.
     var status = 'PENDING';
     final api = FakeApi(handler: (_) => identityReviewResponse(status: status));
-    final provider = IdentityReviewProvider(
+    final provider = IdentityReviewRepository(
       service: IdentityDocumentService.withClient(api.client),
     );
-    await tester.runAsync(() => provider.load(silent: true));
+    await tester.runAsync(() => provider.load());
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: provider,
@@ -218,7 +218,7 @@ void main() {
     expect(find.text(IdentityStatus.pending.label), findsOneWidget);
 
     status = 'REJECTED';
-    await tester.runAsync(() => provider.load(silent: true));
+    await tester.runAsync(() => provider.load());
     await tester.pump();
 
     expect(find.text(IdentityStatus.rejected.label), findsOneWidget);

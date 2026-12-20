@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/employee/features/jobs/models/review.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
 import 'package:koala/employee/features/jobs/presentation/widgets/review_state_row.dart';
 import 'package:provider/provider.dart';
 
@@ -192,14 +193,14 @@ void main() {
     await tester.scrollUntilVisible(_row, 200);
     expect(_button, findsOneWidget);
 
-    final provider = tester.element(_row).read<ReviewProvider>();
+    final provider = tester.element(_row).read<ReviewRepository>();
     // Sahte HTTP gerçek olay döngüsünde; test zamanında beklense tamamlanmaz.
     final sent = await tester.runAsync(
       () => provider.submitReview(assignmentId: 'assignment-1', rating: 3),
     );
     await tester.pumpAndSettle();
 
-    expect(sent, isFalse);
+    expect(sent, isA<Failure<Object?>>());
     expect(find.text('Değerlendirdiniz.'), findsOneWidget);
     expect(_button, findsNothing);
   });
@@ -223,7 +224,7 @@ void main() {
     );
 
     await tester.scrollUntilVisible(_row, 200);
-    final provider = tester.element(_row).read<ReviewProvider>();
+    final provider = tester.element(_row).read<ReviewRepository>();
     final sent = await tester.runAsync(
       () => provider.submitReview(
         assignmentId: 'assignment-1',
@@ -233,7 +234,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(sent, isTrue);
+    expect(sent, isA<Ok<Object?>>());
     expect(find.text('Değerlendirdiniz: ★5 · "Harika"'), findsOneWidget);
     expect(_button, findsNothing);
   });

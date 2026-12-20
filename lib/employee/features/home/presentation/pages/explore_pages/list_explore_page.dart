@@ -1,12 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:geolocator/geolocator.dart';
-import 'package:koala/employee/features/home/models/job_filter_selection.dart';
-import 'package:koala/employee/features/home/models/job_search_query.dart';
-import 'package:koala/employee/features/home/models/job_start_on.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_search_provider.dart';
+import 'package:koala/employee/features/home/presentation/viewmodels/list_explore_viewmodel.dart';
 import 'package:koala/employee/features/home/presentation/widgets/explore_brand_title.dart';
 import 'package:koala/employee/features/home/presentation/widgets/job_card.dart';
 import 'package:koala/employee/features/home/presentation/widgets/job_filter_sheet.dart';
@@ -20,18 +15,88 @@ import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/filter_pill.dart';
-import 'package:provider/provider.dart';
-
-part 'list_explore_pagemodel.dart';
 
 class ListExplorePage extends StatefulWidget {
-  const ListExplorePage({super.key});
+  const ListExplorePage({super.key, required this.viewModel});
+
+  final ListExploreViewModel viewModel;
 
   @override
   State<ListExplorePage> createState() => _ListExplorePageState();
 }
 
-class _ListExplorePageState extends ListExplorePagemodel {
+class _ListExplorePageState extends State<ListExplorePage>
+    with AutomaticKeepAliveClientMixin<ListExplorePage> {
+  /// Dibe değmeden yükleme başlasın.
+  static const double _loadMoreThreshold = 240;
+
+  bool isOpen = true;
+
+  final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+
+  ListExploreViewModel get _viewModel => widget.viewModel;
+
+  /// Sekme değişince liste ve kaydırma konumu korunur.
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _viewModel.load();
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final remaining =
+        _scrollController.position.maxScrollExtent -
+        _scrollController.position.pixels;
+    if (remaining <= _loadMoreThreshold) _viewModel.loadMore();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _viewModel.clearSearch();
+  }
+
+  /// Yalnız "Uygula"da değer döner; vazgeçilirse sorgu değişmez.
+  Future<void> _openFilterSheet() async {
+    final picked = await JobFilterSheet.show(
+      context,
+      selection: _viewModel.selection,
+      categories: _viewModel.categories,
+      hasLocation: _viewModel.hasLocation,
+      onRequestLocation: _viewModel.requestLocation,
+    );
+    if (picked == null || !mounted) return;
+    _viewModel.applySelection(picked);
+  }
+
+  Future<void> _openSortSheet() async {
+    final picked = await JobSortSheet.show(
+      context,
+      selected: _viewModel.selection.sort,
+      hasLocation: _viewModel.hasLocation,
+    );
+    if (picked == null || !mounted) return;
+    _viewModel.setSort(picked);
+  }
+
   /// Açılıp kapanmadığı için genişletilmiş ve toplanmış değer aynı.
   static const double _appBarHeight = 124;
 
@@ -42,7 +107,13 @@ class _ListExplorePageState extends ListExplorePagemodel {
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final search = context.watch<JobSearchProvider>();
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _page(_viewModel),
+    );
+  }
+
+  Widget _page(ListExploreViewModel search) {
     final jobs = search.jobs;
 
     return GestureDetector(
@@ -54,7 +125,7 @@ class _ListExplorePageState extends ListExplorePagemodel {
         extendBody: true,
         extendBodyBehindAppBar: false,
         body: RefreshIndicator(
-          onRefresh: () => _search.load(silent: true),
+          onRefresh: _viewModel.refresh,
           child: CustomScrollView(
             controller: _scrollController,
             // Liste kısayken de aşağı çekilebilsin.
@@ -142,7 +213,7 @@ class _ListExplorePageState extends ListExplorePagemodel {
             ),
           ),
           TextButton(
-            onPressed: () => _search.loadMore(),
+            onPressed: _viewModel.loadMore,
             child: Text(
               'Tekrar Dene',
               style: context.textTheme.labelLarge?.copyWith(
@@ -155,7 +226,7 @@ class _ListExplorePageState extends ListExplorePagemodel {
     );
   }
 
-  Widget _searchSummary(JobSearchProvider search) {
+  Widget _searchSummary(ListExploreViewModel search) {
     return Container(
       padding: const EdgeInsets.fromLTRB(
         AppPadding.primary,
@@ -189,7 +260,7 @@ class _ListExplorePageState extends ListExplorePagemodel {
 
   /// Boş listenin üç sebebi var, çıkışları farklı; ayrımı uygulanan sorgu
   /// anlatıyor.
-  String _emptyMessage(JobSearchProvider search) {
+  String _emptyMessage(ListExploreViewModel search) {
     final query = search.query;
     if (search.errorMessage != null) return search.errorMessage!;
     if (query.hasQuery) return '"${query.query}" ile eşleşen iş bulunamadı';
@@ -197,7 +268,7 @@ class _ListExplorePageState extends ListExplorePagemodel {
     return 'Yakınında henüz ilan yok';
   }
 
-  Widget _emptyState(JobSearchProvider search) {
+  Widget _emptyState(ListExploreViewModel search) {
     final query = search.query;
     final hasSearch = query.hasQuery;
 
@@ -219,7 +290,7 @@ class _ListExplorePageState extends ListExplorePagemodel {
         if (search.errorMessage != null) ...[
           const SizedBox(height: AppSizes.space),
           TextButton(
-            onPressed: () => _search.load(),
+            onPressed: _viewModel.retry,
             child: Text(
               'Tekrar Dene',
               style: context.textTheme.labelLarge?.copyWith(
@@ -241,7 +312,7 @@ class _ListExplorePageState extends ListExplorePagemodel {
         ] else if (query.hasFilters) ...[
           const SizedBox(height: AppSizes.space),
           TextButton(
-            onPressed: _clearFilters,
+            onPressed: _viewModel.clearFilters,
             child: Text(
               'Filtreleri Temizle',
               style: context.textTheme.labelLarge?.copyWith(
@@ -259,7 +330,7 @@ class _ListExplorePageState extends ListExplorePagemodel {
   /// Tek "Süzgeçler" düğmesi + rozet ve "Sırala"; on bir süzgeç alanı yatay
   /// çubuğa sığmıyor.
   SliverToBoxAdapter filters() {
-    final activeCount = _selection.activeCount;
+    final activeCount = _viewModel.selection.activeCount;
 
     return SliverToBoxAdapter(
       child: Container(
@@ -285,15 +356,15 @@ class _ListExplorePageState extends ListExplorePagemodel {
                 _buildFilterButton(
                   icon: AppIcons.sort,
                   label: 'Sırala',
-                  isActive: !_selection.sort.isDefault,
+                  isActive: !_viewModel.selection.sort.isDefault,
                   onTap: _openSortSheet,
                 ),
               ],
             ),
             const SizedBox(height: AppSizes.spaceSmall),
             JobStartOnChips(
-              selected: _selection.startOn,
-              onChanged: _setStartOn,
+              selected: _viewModel.selection.startOn,
+              onChanged: _viewModel.setStartOn,
               scrollable: true,
             ),
             if (activeCount > 0) _activeFilterChips(),
@@ -312,14 +383,14 @@ class _ListExplorePageState extends ListExplorePagemodel {
         runSpacing: AppSizes.spaceSmall,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          for (final filter in _selection.activeFilters)
+          for (final filter in _viewModel.selection.activeFilters)
             FilterPill(
               label: filter.label,
               isSelected: true,
-              onRemove: () => _removeFilter(filter.field),
+              onRemove: () => _viewModel.removeFilter(filter.field),
             ),
           TextButton(
-            onPressed: _clearFilters,
+            onPressed: _viewModel.clearFilters,
             child: Text(
               'Tümünü Temizle',
               style: context.textTheme.labelLarge?.copyWith(
@@ -458,7 +529,7 @@ class _ListExplorePageState extends ListExplorePagemodel {
       child: TextField(
         controller: _searchController,
         focusNode: _searchFocusNode,
-        onChanged: (_) => _onSearchChanged(),
+        onChanged: _viewModel.setSearchText,
         style: context.textTheme.bodyLarge,
         decoration: InputDecoration(
           hintText: "İş, şirket veya konum ara...",

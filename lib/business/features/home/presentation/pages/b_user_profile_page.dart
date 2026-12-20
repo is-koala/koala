@@ -1,18 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:koala/business/core/load_result.dart';
-import 'package:koala/business/features/home/models/b_candidate_profile.dart';
-import 'package:koala/business/features/home/models/job_applicant.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_candidate_reputation_section.dart';
 import 'package:koala/business/features/home/presentation/widgets/b_talent_pool_button.dart';
-import 'package:koala/business/features/home/services/b_candidate_profile_service.dart';
-import 'package:koala/employee/features/auth/models/public_profile.dart';
-import 'package:koala/employee/features/auth/models/user_badge.dart';
-import 'package:koala/employee/features/home/models/job_detail.dart';
-import 'package:koala/employee/features/jobs/models/rating_summary.dart';
-import 'package:koala/employee/features/jobs/models/review.dart';
-import 'package:koala/employee/features/jobs/services/review_service.dart';
-import 'package:koala/product/models/availability.dart';
-import 'package:koala/product/services/availability_service.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icon_data.dart';
 import 'package:koala/product/constants/app_icons.dart';
@@ -22,7 +10,6 @@ import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/extensions/date_extensions.dart';
 import 'package:koala/product/models/report.dart';
-import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/block_user_action.dart';
 import 'package:koala/product/widgets/app_toast.dart';
@@ -30,61 +17,97 @@ import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/profile_cover.dart';
 import 'package:koala/product/widgets/report_sheet.dart';
 import 'package:koala/product/widgets/availability_view.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_user_profile_viewmodel.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-part 'b_user_profile_pagemodel.dart';
-
-/// Adayın profili. [applicant] başvurudan gelir ve hemen çizilir; meslek, konum
-/// ve özgeçmiş `GET /users/{userId}`'den, müsaitlik ayrı uçtan arkadan dolar.
-/// Havuzdan açılışta [applicant] boş, başvuruya bağlı bölümler çizilmez. Puan,
-/// yorum ve rozetin kendi uçları var.
+/// Adayın profili; durum ve yükleme [BUserProfileViewModel]'de.
 class BUserProfilePage extends StatefulWidget {
-  const BUserProfilePage({
-    super.key,
-    this.applicant,
-    this.userId,
-    this.profileService,
-    this.availabilityService,
-    this.reviewService,
-  }) : assert(
-         applicant != null || userId != null,
-         'applicant veya userId gerekli',
-       );
+  const BUserProfilePage({super.key, required this.viewModel});
 
-  factory BUserProfilePage.fromExtra(Object? extra) {
-    if (extra is JobApplicant) {
-      return BUserProfilePage(applicant: extra);
-    }
-    if (extra is String) {
-      return BUserProfilePage(userId: extra);
-    }
-    throw ArgumentError.value(
-      extra,
-      'extra',
-      'JobApplicant veya kullanıcı kimliği bekleniyor',
-    );
-  }
-
-  final JobApplicant? applicant;
-  final String? userId;
-
-  final BCandidateProfileService? profileService;
-  final AvailabilityService? availabilityService;
-  final ReviewService? reviewService;
+  final BUserProfileViewModel viewModel;
 
   @override
   State<BUserProfilePage> createState() => _BUserProfilePageState();
 }
 
-class _BUserProfilePageState extends BUserProfilePageModel {
+class _BUserProfilePageState extends State<BUserProfilePage> {
+  static const double _infoLabelWidth = 100;
+
+  static const String _missing = '—';
+
+  BUserProfileViewModel get _viewModel => widget.viewModel;
+
+  bool _isOpeningCv = false;
+
+  /// Sunucu sahipliği doğrulayıp kısa ömürlü adrese yönlendiriyor; harici
+  /// tarayıcı yeterli.
+  Future<void> _openCv() async {
+    final url = _viewModel.cvUrl;
+    if (url == null || _isOpeningCv) return;
+
+    setState(() => _isOpeningCv = true);
+
+    final opened = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+
+    if (!mounted) return;
+    setState(() => _isOpeningCv = false);
+
+    if (!opened) {
+      AppToast.error(context, 'Özgeçmiş açılamadı');
+    }
+  }
+
+  /// Kimliksiz başvuruda çizilmez: hedefsiz şikayet `400` alırdı.
+  Widget? _reportAction() {
+    final userId = _viewModel.profileUserId;
+    if (userId.isEmpty) return null;
+
+    return IconButton(
+      tooltip: 'Şikayet Et',
+      icon: AppIcon(AppIcons.flag, color: context.textPrimary),
+      onPressed: () => ReportSheet.show(
+        context,
+        ReportTarget.user(userId: userId, name: _viewModel.displayName),
+      ),
+    );
+  }
+
+  /// Engelleme; kimliksiz başvuruda çizilmez. Ekran kapanmaz: işveren başvuruyu
+  /// görmeye devam etmeli.
+  Widget? _blockAction() {
+    final userId = _viewModel.profileUserId;
+    if (userId.isEmpty) return null;
+
+    return IconButton(
+      tooltip: 'Engelle',
+      icon: const AppIcon(AppIcons.userBlock, color: AppColors.danger),
+      onPressed: () => BlockUserAction.confirmAndBlock(
+        context,
+        userId: userId,
+        name: _viewModel.displayName,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     return Scaffold(
       backgroundColor: context.backgroundColor,
       appBar: MyAppbar(
         title: "Profil",
         actions: [
-          if (_poolWorker != null) BTalentPoolButton(worker: _poolWorker!),
+          if (_viewModel.poolWorker != null)
+            BTalentPoolButton(worker: _viewModel.poolWorker!),
           ?_reportAction(),
           ?_blockAction(),
         ],
@@ -99,11 +122,11 @@ class _BUserProfilePageState extends BUserProfilePageModel {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: AppSizes.spaceSmall),
-                  if (_errorMessage != null) ...[
+                  if (_viewModel.errorMessage != null) ...[
                     _errorNotice(),
                     const SizedBox(height: AppSizes.spaceLarge),
                   ],
-                  if (_isFromApplication) ...[
+                  if (_viewModel.isFromApplication) ...[
                     _coverLetterSection(context),
                     const SizedBox(height: AppSizes.spaceLarge),
                   ],
@@ -112,24 +135,24 @@ class _BUserProfilePageState extends BUserProfilePageModel {
                   _infoSection(context),
                   const SizedBox(height: AppSizes.spaceLarge),
                   AvailabilityView(
-                    availability: _availability,
-                    isLoading: _isAvailabilityLoading,
-                    errorMessage: _availabilityErrorMessage,
-                    onRetry: _loadAvailability,
+                    availability: _viewModel.availability,
+                    isLoading: _viewModel.isAvailabilityLoading,
+                    errorMessage: _viewModel.availabilityErrorMessage,
+                    onRetry: _viewModel.loadAvailability,
                   ),
                   const SizedBox(height: AppSizes.spaceLarge),
                   BCandidateReputationSection(
-                    summary: _effectiveRatingSummary,
-                    summaryFailed: _ratingSummaryFailed,
-                    reviews: _reviews,
-                    badges: _effectiveBadges,
-                    badgesFailed: _badgesFailed,
-                    completedJobCount: _candidate?.completedJobCount,
-                    isLoading: _isReputationLoading,
-                    errorMessage: _reputationErrorMessage,
-                    onRetry: _loadReputation,
+                    summary: _viewModel.effectiveRatingSummary,
+                    summaryFailed: _viewModel.ratingSummaryFailed,
+                    reviews: _viewModel.reviews,
+                    badges: _viewModel.effectiveBadges,
+                    badgesFailed: _viewModel.badgesFailed,
+                    completedJobCount: _viewModel.completedJobCount,
+                    isLoading: _viewModel.isReputationLoading,
+                    errorMessage: _viewModel.reputationErrorMessage,
+                    onRetry: _viewModel.loadReputation,
                   ),
-                  if (_showsCvSection) ...[
+                  if (_viewModel.showsCvSection) ...[
                     const SizedBox(height: AppSizes.spaceLarge),
                     _cvSection(context),
                   ],
@@ -166,14 +189,14 @@ class _BUserProfilePageState extends BUserProfilePageModel {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _errorMessage!,
+                  _viewModel.errorMessage!,
                   style: context.textTheme.bodySmall?.copyWith(
                     color: context.textSecondary,
                   ),
                 ),
                 const SizedBox(height: AppSizes.spaceTiny),
                 GestureDetector(
-                  onTap: _loadProfile,
+                  onTap: _viewModel.loadProfile,
                   child: Text(
                     'Tekrar dene',
                     style: context.textTheme.bodySmall?.copyWith(
@@ -194,10 +217,10 @@ class _BUserProfilePageState extends BUserProfilePageModel {
 
   Widget _profileHeader(BuildContext context) {
     return ProfileCover(
-      name: _displayName,
-      imageUrl: _photoUrl,
-      subtitle: _jobTitle,
-      location: _profile?.locationLabel,
+      name: _viewModel.displayName,
+      imageUrl: _viewModel.photoUrl,
+      subtitle: _viewModel.jobTitle,
+      location: _viewModel.profile?.locationLabel,
     );
   }
 
@@ -205,7 +228,7 @@ class _BUserProfilePageState extends BUserProfilePageModel {
 
   /// Uydurulmuyor: boşsa öyle yazıyor.
   Widget _coverLetterSection(BuildContext context) {
-    final notes = widget.applicant?.notes;
+    final notes = _viewModel.applicant?.notes;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -229,7 +252,7 @@ class _BUserProfilePageState extends BUserProfilePageModel {
   }
 
   Widget _aboutSection(BuildContext context) {
-    final about = _profile?.about;
+    final about = _viewModel.profile?.about;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -240,7 +263,7 @@ class _BUserProfilePageState extends BUserProfilePageModel {
           width: double.infinity,
           padding: AppPadding.primaryAll,
           decoration: _panelDecoration(context),
-          child: _isLoading
+          child: _viewModel.isLoading
               ? _loadingLine()
               : Text(
                   about?.isNotEmpty == true
@@ -268,26 +291,31 @@ class _BUserProfilePageState extends BUserProfilePageModel {
           decoration: _panelDecoration(context),
           child: Column(
             children: [
-              _infoRow(context, AppIcons.user, 'Ad Soyad', _displayName),
+              _infoRow(
+                context,
+                AppIcons.user,
+                'Ad Soyad',
+                _viewModel.displayName,
+              ),
               _infoRow(
                 context,
                 AppIcons.work,
                 'Meslek',
-                _jobTitle ?? BUserProfilePageModel._missing,
+                _viewModel.jobTitle ?? _missing,
               ),
-              if (_isFromApplication)
+              if (_viewModel.isFromApplication)
                 _infoRow(
                   context,
                   AppIcons.calendar,
                   'Başvuru Tarihi',
-                  widget.applicant!.applicationDateTime?.asShortDate ??
-                      BUserProfilePageModel._missing,
+                  _viewModel.applicant!.applicationDateTime?.asShortDate ??
+                      _missing,
                 ),
               _infoRow(
                 context,
                 AppIcons.location,
                 'Konum',
-                _profile?.locationLabel ?? BUserProfilePageModel._missing,
+                _viewModel.profile?.locationLabel ?? _missing,
               ),
             ],
           ),
@@ -300,7 +328,7 @@ class _BUserProfilePageState extends BUserProfilePageModel {
 
   /// Bağlantı yoksa aday yüklememiş demektir.
   Widget _cvSection(BuildContext context) {
-    final hasCv = _cvUrl != null;
+    final hasCv = _viewModel.cvUrl != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,7 +454,7 @@ class _BUserProfilePageState extends BUserProfilePageModel {
           AppIcon(icon, size: AppSizes.iconSmall, color: context.accentColor),
           const SizedBox(width: AppSizes.space),
           SizedBox(
-            width: BUserProfilePageModel._infoLabelWidth,
+            width: _infoLabelWidth,
             child: Text(
               label,
               style: context.textTheme.bodySmall?.copyWith(

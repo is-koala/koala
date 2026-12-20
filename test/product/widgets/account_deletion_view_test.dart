@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/product/models/account_deletion.dart';
 import 'package:koala/product/network/api_exception.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/account_deletion_viewmodel.dart';
 import 'package:koala/product/widgets/account_deletion_view.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 
 import '../../support/pump.dart';
 import '../../support/keyboard.dart';
@@ -18,8 +20,8 @@ void main() {
 
     await pumpInApp(
       tester,
-      AccountDeletionView(
-        requestDeletion: ({reason}) {
+      _deletionView(
+        request: ({reason}) {
           sentReason = reason;
           return requestCompleter.future;
         },
@@ -54,8 +56,8 @@ void main() {
   testWidgets('açık iş engelini talep sonucunda görünür kılar', (tester) async {
     await pumpInApp(
       tester,
-      AccountDeletionView(
-        requestDeletion: ({reason}) async => const AccountDeletion(
+      _deletionView(
+        request: ({reason}) async => const AccountDeletion(
           status: AccountDeletionStatus.requested,
           blockedReason: 'Devam eden işinizin tamamlanması bekleniyor.',
         ),
@@ -82,8 +84,8 @@ void main() {
 
     await pumpInApp(
       tester,
-      AccountDeletionView(
-        requestDeletion: ({reason}) async {
+      _deletionView(
+        request: ({reason}) async {
           callCount++;
           throw const ApiException(
             message: 'Devam eden işiniz bulunduğu için talep alınamadı.',
@@ -110,8 +112,8 @@ void main() {
     for (final brightness in Brightness.values) {
       await pumpInApp(
         tester,
-        AccountDeletionView(
-          requestDeletion: ({reason}) async =>
+        _deletionView(
+          request: ({reason}) async =>
               const AccountDeletion(status: AccountDeletionStatus.requested),
         ),
         brightness: brightness,
@@ -129,8 +131,8 @@ void main() {
       (tester) async {
         await pumpInApp(
           tester,
-          AccountDeletionView(
-            requestDeletion: ({reason}) async =>
+          _deletionView(
+            request: ({reason}) async =>
                 const AccountDeletion(status: AccountDeletionStatus.requested),
           ),
           brightness: brightness,
@@ -142,4 +144,11 @@ void main() {
       },
     );
   }
+}
+
+Widget _deletionView({required AccountDeletionRequest request}) {
+  return ViewModelHost(
+    create: (_) => AccountDeletionViewModel(request: request),
+    builder: (context, viewModel) => AccountDeletionView(viewModel: viewModel),
+  );
 }

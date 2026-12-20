@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/models/talent_pool_entry.dart';
-import 'package:koala/business/features/home/presentation/providers/b_talent_pool_provider.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_talent_pool_viewmodel.dart';
 import 'package:koala/business/features/home/services/talent_pool_service.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:koala/product/constants/app_icons.dart';
@@ -16,59 +16,120 @@ import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/empty_state.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/reason_dialog.dart';
-import 'package:provider/provider.dart';
-
-part 'b_talent_pool_pagemodel.dart';
 
 class BTalentPoolPage extends StatefulWidget {
-  const BTalentPoolPage({super.key});
+  const BTalentPoolPage({super.key, required this.viewModel});
+
+  final BTalentPoolViewModel viewModel;
 
   @override
   State<BTalentPoolPage> createState() => _BTalentPoolPageState();
 }
 
-class _BTalentPoolPageState extends BTalentPoolPagemodel {
+class _BTalentPoolPageState extends State<BTalentPoolPage> {
+  static const double _avatarSize = 48;
+
+  final ScrollController _scrollController = ScrollController();
+
+  static const double _loadMoreThreshold = 240;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.viewModel.load();
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final remaining =
+        _scrollController.position.maxScrollExtent -
+        _scrollController.position.pixels;
+    if (remaining <= _loadMoreThreshold) widget.viewModel.loadMore();
+  }
+
+  Future<void> _editNote(
+    BuildContext context,
+    BTalentPoolViewModel viewModel,
+    TalentPoolEntry entry,
+  ) async {
+    final note = await ReasonDialog.show(
+      context,
+      title: 'Notu güncelle',
+      description: '${entry.worker.fullName} için havuz notu.',
+      fieldLabel: 'Not',
+      confirmLabel: 'Kaydet',
+      isDestructive: false,
+      initialText: entry.note,
+      maxLength: TalentPoolService.maxNoteLength,
+    );
+    if (note == null || !context.mounted) return;
+
+    final error = await viewModel.updateNote(entry, note);
+    if (error != null && context.mounted) AppToast.error(context, error);
+  }
+
+  Future<void> _remove(
+    BuildContext context,
+    BTalentPoolViewModel viewModel,
+    TalentPoolEntry entry,
+  ) async {
+    final error = await viewModel.remove(entry);
+    if (error != null && context.mounted) AppToast.error(context, error);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.backgroundColor,
       appBar: const MyAppbar(title: 'Yetenek Havuzum'),
-      body: Consumer<BTalentPoolProvider>(
-        builder: (context, provider, child) => _body(context, provider),
+      body: ListenableBuilder(
+        listenable: widget.viewModel,
+        builder: (context, _) => _body(context, widget.viewModel),
       ),
     );
   }
 
   /// Yükleniyor, hata ve gerçekten boş ayrı.
-  Widget _body(BuildContext context, BTalentPoolProvider provider) {
-    if (provider.isLoading && provider.entries.isEmpty) {
+  Widget _body(BuildContext context, BTalentPoolViewModel viewModel) {
+    if (viewModel.isLoading && viewModel.entries.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final message = provider.errorMessage;
-    if (message != null && provider.entries.isEmpty) {
-      return _errorState(context, provider, message);
+    final message = viewModel.errorMessage;
+    if (message != null && viewModel.entries.isEmpty) {
+      return _errorState(context, viewModel, message);
     }
 
-    if (provider.entries.isEmpty) return _emptyState();
+    if (viewModel.entries.isEmpty) return _emptyState();
 
     return RefreshIndicator(
-      onRefresh: () => provider.load(force: true),
+      onRefresh: () => viewModel.load(force: true),
       child: ListView.separated(
         controller: _scrollController,
         padding: AppPadding.primaryAll,
         physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: provider.entries.length + (provider.isLoadingMore ? 1 : 0),
+        itemCount: viewModel.entries.length + (viewModel.isLoadingMore ? 1 : 0),
         separatorBuilder: (context, index) =>
             const SizedBox(height: AppSizes.spaceSmall),
         itemBuilder: (context, index) {
-          if (index >= provider.entries.length) {
+          if (index >= viewModel.entries.length) {
             return const Padding(
               padding: AppPadding.primaryVertical,
               child: Center(child: CircularProgressIndicator()),
             );
           }
-          return _entryCard(context, provider, provider.entries[index]);
+          return _entryCard(context, viewModel, viewModel.entries[index]);
         },
       ),
     );
@@ -86,7 +147,7 @@ class _BTalentPoolPageState extends BTalentPoolPagemodel {
 
   Widget _errorState(
     BuildContext context,
-    BTalentPoolProvider provider,
+    BTalentPoolViewModel viewModel,
     String message,
   ) {
     return Center(
@@ -108,7 +169,7 @@ class _BTalentPoolPageState extends BTalentPoolPagemodel {
             ),
             const SizedBox(height: AppSizes.spaceMedium),
             OutlinedButton(
-              onPressed: () => provider.load(force: true),
+              onPressed: () => viewModel.load(force: true),
               child: const Text('Tekrar Dene'),
             ),
           ],
@@ -119,7 +180,7 @@ class _BTalentPoolPageState extends BTalentPoolPagemodel {
 
   Widget _entryCard(
     BuildContext context,
-    BTalentPoolProvider provider,
+    BTalentPoolViewModel viewModel,
     TalentPoolEntry entry,
   ) {
     final createdAt = entry.createdAt;
@@ -139,7 +200,7 @@ class _BTalentPoolPageState extends BTalentPoolPagemodel {
             children: [
               ProfileAvatar(
                 imageUrl: entry.worker.profilePictureUrl,
-                size: BTalentPoolPagemodel._avatarSize,
+                size: _avatarSize,
               ),
               const SizedBox(width: AppSizes.space),
               Expanded(
@@ -173,7 +234,7 @@ class _BTalentPoolPageState extends BTalentPoolPagemodel {
               ),
               IconButton(
                 tooltip: 'Notu düzenle',
-                onPressed: () => _editNote(context, provider, entry),
+                onPressed: () => _editNote(context, viewModel, entry),
                 icon: AppIcon(
                   AppIcons.edit,
                   size: AppSizes.iconSmall,
@@ -182,7 +243,7 @@ class _BTalentPoolPageState extends BTalentPoolPagemodel {
               ),
               IconButton(
                 tooltip: 'Havuzdan çıkar',
-                onPressed: () => _remove(context, provider, entry),
+                onPressed: () => _remove(context, viewModel, entry),
                 icon: AppIcon(
                   AppIcons.delete,
                   size: AppSizes.iconSmall,

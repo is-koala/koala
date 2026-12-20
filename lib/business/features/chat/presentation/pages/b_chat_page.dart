@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:koala/employee/features/chat/models/conversation.dart';
-import 'package:koala/employee/features/chat/presentation/pages/chat_thread_pagemodel.dart';
 import 'package:koala/employee/features/chat/presentation/providers/chat_thread_controller.dart';
+import 'package:koala/employee/features/chat/presentation/viewmodels/chat_viewmodel.dart';
 import 'package:koala/employee/features/chat/presentation/widgets/blocked_notice.dart';
 import 'package:koala/employee/features/chat/presentation/widgets/chat_app_bar.dart';
+import 'package:koala/employee/features/chat/presentation/widgets/chat_thread_view.dart';
 import 'package:koala/employee/features/chat/presentation/widgets/message_bubble.dart';
 import 'package:koala/employee/features/chat/presentation/widgets/message_textfield.dart';
 import 'package:koala/product/constants/app_icons.dart';
@@ -12,28 +12,49 @@ import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/widgets/dismiss_keyboard_on_tap.dart';
 
-part 'b_chat_pagemodel.dart';
-
 class BChatPage extends StatefulWidget {
-  final Conversation chat;
+  final ChatViewModel viewModel;
 
-  final ChatThreadController? threadController;
-
-  const BChatPage({super.key, required this.chat, this.threadController});
+  const BChatPage({super.key, required this.viewModel});
 
   @override
   State<BChatPage> createState() => _BChatPageState();
 }
 
-class _BChatPageState extends BChatPagemodel {
+class _BChatPageState extends State<BChatPage> with ChatThreadView {
+  @override
+  ChatViewModel get chatViewModel => widget.viewModel;
+
+  ChatViewModel get _viewModel => widget.viewModel;
+
+  ChatThreadController get thread => _viewModel.thread;
+
+  @override
+  void initState() {
+    super.initState();
+    startChat();
+  }
+
+  @override
+  void didUpdateWidget(covariant BChatPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    syncChat();
+  }
+
+  @override
+  void dispose() {
+    stopChat();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: thread,
+      listenable: _viewModel,
       builder: (context, _) => Scaffold(
         backgroundColor: context.backgroundColor,
         appBar: ChatAppBar(
-          chat: widget.chat,
+          chat: _viewModel.chat,
           isTyping: thread.isCounterpartTyping,
           onTitleTap: onTitleTap,
         ),
@@ -50,9 +71,9 @@ class _BChatPageState extends BChatPagemodel {
 
   /// Mesaj kutusu; sohbet kapalı ya da engelliyse yerine [BlockedNotice].
   Widget _composer() {
-    final notice = composerNotice;
+    final notice = _viewModel.composerNotice;
     if (notice != null) {
-      return isComposerGated
+      return _viewModel.isComposerGated
           ? BlockedNotice(
               message: notice,
               icon: AppIcons.info,
@@ -77,7 +98,7 @@ class _BChatPageState extends BChatPagemodel {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final error = sessionError ?? thread.errorMessage;
+    final error = _viewModel.errorMessage;
     if (error != null && messages.isEmpty) return _errorState(error);
 
     if (messages.isEmpty) {
@@ -105,9 +126,9 @@ class _BChatPageState extends BChatPagemodel {
 
         return MessageBubble(
           message: message,
-          isNextSameSender: isNextSameSender(messages, index),
-          sender: senderFor(message),
-          seenBy: readersFor(message),
+          isNextSameSender: ChatViewModel.isNextSameSender(messages, index),
+          sender: _viewModel.senderFor(message),
+          seenBy: _viewModel.readersFor(message),
         );
       },
     );

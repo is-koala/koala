@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/employee/features/auth/services/user_service.dart';
 import 'package:koala/employee/features/profile/presentation/pages/availability_page.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/availability_viewmodel.dart';
 import 'package:koala/product/services/availability_service.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:provider/provider.dart';
 
@@ -26,8 +29,8 @@ const _userResponse = FakeApiResponse(
 
 Future<void> pumpPage(
   WidgetTester tester, {
-  required UserProvider userProvider,
-  required AvailabilityProvider availabilityProvider,
+  required UserRepository userProvider,
+  required AvailabilityRepository availabilityProvider,
 }) async {
   await tester.pumpWidget(
     MultiProvider(
@@ -35,7 +38,17 @@ Future<void> pumpPage(
         ChangeNotifierProvider.value(value: userProvider),
         ChangeNotifierProvider.value(value: availabilityProvider),
       ],
-      child: MaterialApp(theme: lightTheme, home: const AvailabilityPage()),
+      child: MaterialApp(
+        theme: lightTheme,
+        home: ViewModelHost(
+          create: (context) => AvailabilityViewModel(
+            users: context.read<UserRepository>(),
+            availability: context.read<AvailabilityRepository>(),
+          ),
+          builder: (context, viewModel) =>
+              AvailabilityPage(viewModel: viewModel),
+        ),
+      ),
     ),
   );
   await tester.pump();
@@ -60,10 +73,10 @@ void main() {
     final availabilityApi = FakeApi(
       handler: (_) => const FakeApiResponse(statusCode: 500),
     );
-    final userProvider = UserProvider(
+    final userProvider = UserRepository(
       userService: UserService.withClient(userApi.client),
     );
-    final availabilityProvider = AvailabilityProvider(
+    final availabilityProvider = AvailabilityRepository(
       service: AvailabilityService.withClient(availabilityApi.client),
     );
 
@@ -99,11 +112,11 @@ void main() {
           return const FakeApiResponse(statusCode: 500);
         },
       );
-      final userProvider = UserProvider(
+      final userProvider = UserRepository(
         userService: UserService.withClient(userApi.client),
       );
       await tester.runAsync(userProvider.load);
-      final availabilityProvider = AvailabilityProvider(
+      final availabilityProvider = AvailabilityRepository(
         service: AvailabilityService.withClient(availabilityApi.client),
       );
 
@@ -114,7 +127,10 @@ void main() {
       );
 
       expectMutationsHidden();
-      expect(await availabilityProvider.saveWeekly('user-1'), isFalse);
+      expect(
+        await availabilityProvider.saveWeekly('user-1'),
+        isA<Failure<void>>(),
+      );
       expect(
         availabilityApi.requests.where((request) => request.method == 'PUT'),
         isEmpty,

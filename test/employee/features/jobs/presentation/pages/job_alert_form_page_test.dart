@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koala/employee/features/home/models/job.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
+import 'package:koala/employee/features/home/repositories/job_category_repository.dart';
 import 'package:koala/employee/features/home/services/job_category_service.dart';
 import 'package:koala/employee/features/jobs/models/job_alert.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/job_alert_form_page.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alert_form_viewmodel.dart';
 import 'package:koala/employee/features/jobs/services/job_alert_service.dart';
 import 'package:koala/product/services/reference_location_service.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../support/fake_api.dart';
@@ -85,27 +87,33 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => JobCategoryProvider(
+            create: (_) => JobCategoryRepository(
               service: JobCategoryService.withClient(api.client),
             ),
           ),
           ChangeNotifierProvider(
-            create: (_) => JobAlertsProvider(
+            create: (_) => JobAlertsRepository(
               service: JobAlertService.withClient(api.client),
             ),
           ),
         ],
-        child: JobAlertFormPage(
-          alert: const JobAlert(
-            id: 'alert-1',
-            name: 'Hafta içi alarmı',
-            category: category,
-            cityName: 'Ankara',
-            districtName: 'Çankaya',
-            minimumSalary: 1250.5,
-            isActive: true,
+        child: ViewModelHost(
+          create: (context) => JobAlertFormViewModel(
+            alerts: context.read<JobAlertsRepository>(),
+            categories: context.read<JobCategoryRepository>(),
+            alert: const JobAlert(
+              id: 'alert-1',
+              name: 'Hafta içi alarmı',
+              category: category,
+              cityName: 'Ankara',
+              districtName: 'Çankaya',
+              minimumSalary: 1250.5,
+              isActive: true,
+            ),
+            locationService: ReferenceLocationService.withClient(api.client),
           ),
-          locationService: ReferenceLocationService.withClient(api.client),
+          builder: (context, viewModel) =>
+              JobAlertFormPage(viewModel: viewModel),
         ),
       ),
     );
@@ -148,18 +156,25 @@ void main() {
         MultiProvider(
           providers: [
             ChangeNotifierProvider(
-              create: (_) => JobCategoryProvider(
+              create: (_) => JobCategoryRepository(
                 service: JobCategoryService.withClient(api.client),
               ),
             ),
             ChangeNotifierProvider(
-              create: (_) => JobAlertsProvider(
+              create: (_) => JobAlertsRepository(
                 service: JobAlertService.withClient(api.client),
               ),
             ),
           ],
-          child: JobAlertFormPage(
-            locationService: ReferenceLocationService.withClient(api.client),
+          child: ViewModelHost(
+            create: (context) => JobAlertFormViewModel(
+              alert: null,
+              alerts: context.read<JobAlertsRepository>(),
+              categories: context.read<JobCategoryRepository>(),
+              locationService: ReferenceLocationService.withClient(api.client),
+            ),
+            builder: (context, viewModel) =>
+                JobAlertFormPage(viewModel: viewModel),
           ),
         ),
         brightness: brightness,

@@ -1,10 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/business/features/home/models/job_applicant.dart';
 import 'package:koala/business/features/home/models/b_job_post.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/employee/features/home/models/job.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:koala/product/constants/app_assets.dart';
 import 'package:koala/product/constants/app_colors.dart';
@@ -17,10 +16,12 @@ import 'package:koala/product/widgets/notification_bell.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/router/business_routes.dart';
 import 'package:koala/product/widgets/app_icon.dart';
-import 'package:provider/provider.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_home_viewmodel.dart';
 
 class BHomePage extends StatefulWidget {
-  const BHomePage({super.key});
+  const BHomePage({super.key, required this.viewModel});
+
+  final BHomeViewModel viewModel;
 
   @override
   State<BHomePage> createState() => _BHomePageState();
@@ -44,7 +45,7 @@ class _BHomePageState extends State<BHomePage> {
   static const double _onCoverSurface = 0.2;
 
   /// Devamı ilgili sekmede.
-  static const int _previewCount = 3;
+  static const int _previewCount = BHomeViewModel.previewCount;
 
   static const double _bottomClearance = 120;
 
@@ -52,20 +53,24 @@ class _BHomePageState extends State<BHomePage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      context.read<BJobsProvider>().load();
-      final userProvider = context.read<UserProvider>();
-      if (userProvider.user == null) userProvider.load(silent: true);
+      if (mounted) unawaited(_viewModel.load());
     });
   }
 
+  BHomeViewModel get _viewModel => widget.viewModel;
+
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<UserProvider>().user;
-    final bJobsProvider = context.watch<BJobsProvider>();
-    final activePosts = bJobsProvider.activePosts;
-    final pastPosts = bJobsProvider.pastPosts;
-    final totalApplicants = bJobsProvider.totalApplicantCount;
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
+    final activePosts = _viewModel.activePosts;
+    final pastPosts = _viewModel.pastPosts;
+    final totalApplicants = _viewModel.totalApplicantCount;
 
     return Scaffold(
       backgroundColor: context.backgroundColor,
@@ -79,10 +84,7 @@ class _BHomePageState extends State<BHomePage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: AppSizes.spaceSmall),
-                  _welcomeBanner(
-                    context,
-                    user?.activeCompany?.companyName ?? user?.fullName ?? '',
-                  ),
+                  _welcomeBanner(context, _viewModel.welcomeName),
                   const SizedBox(height: AppSizes.spaceLarge),
                   _statsRow(
                     context,
@@ -91,7 +93,7 @@ class _BHomePageState extends State<BHomePage> {
                     applicantCount: totalApplicants,
                   ),
                   const SizedBox(height: AppSizes.spaceXLarge),
-                  _recentApplicantsSection(context, bJobsProvider),
+                  _recentApplicantsSection(context),
                   const SizedBox(height: AppSizes.spaceXLarge),
                   _activePostsSection(context, activePosts),
                   const SizedBox(height: _bottomClearance),
@@ -480,36 +482,14 @@ class _BHomePageState extends State<BHomePage> {
 
   // ------------------------------------------------------- Son başvurular
 
-  /// "Son Başvurular" bir **pencere**: yalnız ilk [_previewCount] aktif ilanın
-  /// bekleyenleri. Tamamı için *Tümünü Gör* gelen kutusunu açar (#213).
-  Widget _recentApplicantsSection(
-    BuildContext context,
-    BJobsProvider provider,
-  ) {
-    final previewPosts = provider.activePosts.take(_previewCount).toList();
-
+  Widget _recentApplicantsSection(BuildContext context) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      for (final post in previewPosts) {
-        if (!post.applicantsLoaded &&
-            !post.applicantsLoading &&
-            post.applicantsError == null) {
-          provider.ensureApplicants(post.job.id);
-        }
-      }
+      if (mounted) _viewModel.ensurePreviewApplicants();
     });
 
-    final failedPosts = previewPosts
-        .where((post) => post.applicantsError != null)
-        .toList();
-    final waitingForApplicants = previewPosts.any(
-      (post) => !post.applicantsLoaded && post.applicantsError == null,
-    );
-    final recentApplicants = [
-      for (final post in previewPosts)
-        for (final applicant in post.applicants)
-          _RecentApplicant(applicant: applicant, post: post),
-    ];
+    final failedPosts = _viewModel.failedPreviewPosts;
+    final waitingForApplicants = _viewModel.isWaitingForApplicants;
+    final recentApplicants = _viewModel.recentApplicants;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -531,14 +511,12 @@ class _BHomePageState extends State<BHomePage> {
         ),
         const SizedBox(height: AppSizes.space),
         if (failedPosts.isNotEmpty) ...[
-          _recentApplicantsErrorPanel(context, provider, failedPosts),
+          _recentApplicantsErrorPanel(context, failedPosts),
           if (recentApplicants.isNotEmpty)
             const SizedBox(height: AppSizes.spaceSmall),
         ],
         if (recentApplicants.isNotEmpty)
-          ...recentApplicants
-              .take(_previewCount)
-              .map((ra) => _recentApplicantCard(context, ra))
+          ...recentApplicants.map((ra) => _recentApplicantCard(context, ra))
         else if (failedPosts.isEmpty && waitingForApplicants)
           const Center(child: CircularProgressIndicator())
         else if (failedPosts.isEmpty)
@@ -554,7 +532,6 @@ class _BHomePageState extends State<BHomePage> {
 
   Widget _recentApplicantsErrorPanel(
     BuildContext context,
-    BJobsProvider provider,
     List<BJobPost> failedPosts,
   ) {
     return Container(
@@ -571,10 +548,7 @@ class _BHomePageState extends State<BHomePage> {
           const SizedBox(height: AppSizes.spaceSmall),
           OutlinedButton(
             key: const ValueKey('recent-applicants-retry'),
-            onPressed: () => Future.wait([
-              for (final post in failedPosts)
-                provider.ensureApplicants(post.job.id, force: true),
-            ]),
+            onPressed: _viewModel.retryFailedApplicants,
             child: const Text('Tekrar Dene'),
           ),
         ],
@@ -582,7 +556,7 @@ class _BHomePageState extends State<BHomePage> {
     );
   }
 
-  Widget _recentApplicantCard(BuildContext context, _RecentApplicant ra) {
+  Widget _recentApplicantCard(BuildContext context, RecentApplicant ra) {
     return GestureDetector(
       onTap: () => context.push('/business/job-detail', extra: ra.post.job.id),
       child: Container(
@@ -924,11 +898,4 @@ class _BHomePageState extends State<BHomePage> {
       ),
     );
   }
-}
-
-class _RecentApplicant {
-  final JobApplicant applicant;
-  final BJobPost post;
-
-  const _RecentApplicant({required this.applicant, required this.post});
 }

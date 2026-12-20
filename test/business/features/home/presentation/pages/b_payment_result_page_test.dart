@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_payment_result_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/business/features/home/presentation/pages/b_payment_result_page.dart';
 import 'package:koala/employee/features/jobs/services/assignment_service.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -677,11 +679,14 @@ Future<void> _pumpPaymentResult(
   Future<void> Function(Duration)? delay,
   List<RouteBase> extraRoutes = const [],
 }) {
-  final page = BPaymentResultPage(
-    assignmentId: 'asg_1',
-    service: AssignmentService.withClient(api.client),
-    now: now,
-    delay: delay,
+  final page = ViewModelHost(
+    create: (context) => BPaymentResultViewModel(
+      assignmentId: 'asg_1',
+      service: AssignmentService.withClient(api.client),
+      now: now,
+      delay: delay,
+    ),
+    builder: (context, viewModel) => BPaymentResultPage(viewModel: viewModel),
   );
   if (extraRoutes.isEmpty) {
     return pumpInApp(tester, page, brightness: brightness);

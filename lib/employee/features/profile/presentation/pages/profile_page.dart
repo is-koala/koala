@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
@@ -7,37 +5,33 @@ import 'package:koala/employee/features/auth/models/current_user.dart';
 import 'package:koala/employee/features/auth/models/experience.dart';
 import 'package:koala/employee/features/auth/models/user_badge.dart';
 import 'package:koala/employee/features/auth/models/education.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/profile_viewmodel.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/education_sheet.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/cv_actions_sheet.dart';
-import 'package:koala/employee/features/profile/services/education_service.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/timeline_card.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/experience_sheet.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/profile_reviews.dart';
 import 'package:koala/employee/features/jobs/services/review_service.dart';
-import 'package:koala/employee/features/profile/services/experience_service.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_radius.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/features/account/account_routes.dart';
-import 'package:koala/product/network/api_exception.dart';
+import 'package:koala/product/utils/command.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/confirm_dialog.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/availability_view.dart';
 import 'package:koala/product/widgets/identity_status_badge.dart';
-import 'package:provider/provider.dart';
-
-part 'profile_pagemodel.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key, this.reviewService});
+  const ProfilePage({super.key, required this.viewModel, this.reviewService});
+
+  final ProfileViewModel viewModel;
 
   /// Testlerde sahte sunucu; üretimde `null`.
   final ReviewService? reviewService;
@@ -46,7 +40,8 @@ class ProfilePage extends StatefulWidget {
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
-class _ProfilePageState extends ProfilePageModel {
+class _ProfilePageState extends State<ProfilePage>
+    with AutomaticKeepAliveClientMixin<ProfilePage> {
   static const double _avatarSize = 100;
 
   static const double _badgeStripHeight = 150;
@@ -55,11 +50,150 @@ class _ProfilePageState extends ProfilePageModel {
 
   static const double _errorIconSize = 64;
 
+  ProfileViewModel get _viewModel => widget.viewModel;
+
+  /// Sekme değişince sayfa yeniden kurulmasın; kaydırma konumu da korunur.
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel.uploadCv.addListener(_onUploadCvResult);
+    _viewModel.deleteCv.addListener(_onDeleteCvResult);
+    for (final command in _viewModel.recordCommands) {
+      command.addListener(() => _onRecordResult(command));
+    }
+    // Sayfa `PageView`'da bir kez kurulup canlı kalıyor; yükleme tek sefer.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.afterRouteTransition(_viewModel.load);
+    });
+  }
+
+  @override
+  void dispose() {
+    _viewModel.uploadCv.removeListener(_onUploadCvResult);
+    _viewModel.deleteCv.removeListener(_onDeleteCvResult);
+    super.dispose();
+  }
+
+  void _onUploadCvResult() =>
+      _toastResult(_viewModel.uploadCv, success: 'Özgeçmişin yüklendi.');
+
+  void _onDeleteCvResult() =>
+      _toastResult(_viewModel.deleteCv, success: 'Özgeçmişin kaldırıldı.');
+
+  void _onRecordResult(Command<String> command) {
+    final message = command.result?.valueOrNull;
+    _toastResult(command, success: message ?? '');
+  }
+
+  void _toastResult<T>(Command<T> command, {required String success}) {
+    final result = command.result;
+    if (result == null || !mounted) return;
+    command.clearResult();
+    switch (result) {
+      case Ok():
+        AppToast.success(context, success);
+      case Failure(:final error):
+        AppToast.error(context, error.message);
+    }
+  }
+
+  Future<void> _navigateToAccountInfo() async {
+    await context.push(AccountRoutes.accountInfo);
+    if (mounted) await _viewModel.refreshUser();
+  }
+
+  Future<void> _openSettings() async {
+    await context.push('/settings');
+    if (mounted) await _viewModel.refreshUser();
+  }
+
+  Future<void> _pickCv() async {
+    final selection = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf', 'doc', 'docx'],
+    );
+    final path = selection?.path;
+    if (path == null || !mounted) return;
+    await _viewModel.uploadCv.execute(path);
+  }
+
+  Future<void> _showCvActions(CurrentUser user) {
+    final hasCv = user.cvUrl?.isNotEmpty ?? false;
+    return CvActionsSheet.show(
+      context,
+      hasCv: hasCv,
+      onUpload: _pickCv,
+      onDelete: _viewModel.deleteCv.execute,
+    );
+  }
+
+  /// Not ortalaması girilmemişse yazılmaz; "0.0" kötü not gibi okunur.
+  String _educationDuration(Education education) {
+    final parts = <String>[
+      education.durationLabel,
+      education.type.displayName,
+      if (education.gpa != null) 'GNO ${education.gpa!.toStringAsFixed(2)}',
+    ];
+
+    return parts.where((part) => part.isNotEmpty).join(' · ');
+  }
+
+  Future<void> _addEducation() async {
+    final form = await EducationSheet.show(context);
+    if (form == null || !mounted) return;
+    await _viewModel.addEducation.execute(form);
+  }
+
+  Future<void> _editEducation(Education education) async {
+    final form = await EducationSheet.show(context, initial: education);
+    if (form == null || !mounted) return;
+    await _viewModel.updateEducation.execute((education, form));
+  }
+
+  /// Geri alınamadığı için önce onay.
+  Future<void> _deleteEducation(Education education) async {
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: 'Eğitimi sil',
+      message:
+          '"${education.universityName ?? 'Bu kayıt'}" silinecek ve geri '
+          'alınamayacak.',
+      actionLabel: 'Sil',
+    );
+    if (confirmed != true || !mounted) return;
+    await _viewModel.deleteEducation.execute(education);
+  }
+
+  Future<void> _addExperience() async {
+    final form = await ExperienceSheet.show(context);
+    if (form == null || !mounted) return;
+    await _viewModel.addExperience.execute(form);
+  }
+
+  Future<void> _editExperience(Experience experience) async {
+    final form = await ExperienceSheet.show(context, initial: experience);
+    if (form == null || !mounted) return;
+    await _viewModel.updateExperience.execute((experience, form));
+  }
+
+  /// Geri alınamadığı için önce onay.
+  Future<void> _deleteExperience(Experience experience) async {
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: 'Deneyimi sil',
+      message: '"${experience.title}" kaydı silinecek ve geri alınamayacak.',
+      actionLabel: 'Sil',
+    );
+    if (confirmed != true || !mounted) return;
+    await _viewModel.deleteExperience.execute(experience);
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final provider = context.watch<UserProvider>();
-    final user = provider.user;
 
     return Scaffold(
       appBar: MyAppbar(
@@ -73,22 +207,24 @@ class _ProfilePageState extends ProfilePageModel {
             tooltip: 'Takip ettiklerim',
           ),
           IconButton(
-            onPressed: () async {
-              await context.push('/settings');
-              if (context.mounted) {
-                await context.read<UserProvider>().load(silent: true);
-              }
-            },
+            onPressed: _openSettings,
             icon: AppIcon(AppIcons.settings, color: context.textPrimary),
           ),
         ],
       ),
-      body: switch ((user, provider.isLoading, provider.errorMessage)) {
-        (null, true, _) => const Center(child: CircularProgressIndicator()),
-        (null, _, final String message) => _errorState(message),
-        (null, _, _) => const SizedBox.shrink(),
-        (final CurrentUser value, _, _) => _content(value),
-      },
+      body: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) => switch ((
+          _viewModel.user,
+          _viewModel.userLoading,
+          _viewModel.userError,
+        )) {
+          (null, true, _) => const Center(child: CircularProgressIndicator()),
+          (null, _, final String message) => _errorState(message),
+          (null, _, _) => const SizedBox.shrink(),
+          (final CurrentUser value, _, _) => _content(value),
+        },
+      ),
     );
   }
 
@@ -114,7 +250,7 @@ class _ProfilePageState extends ProfilePageModel {
             ),
             const SizedBox(height: AppSizes.spaceMedium),
             OutlinedButton(
-              onPressed: () => context.read<UserProvider>().load(),
+              onPressed: _viewModel.retryUser,
               child: const Text("Tekrar Dene"),
             ),
           ],
@@ -124,10 +260,8 @@ class _ProfilePageState extends ProfilePageModel {
   }
 
   Widget _content(CurrentUser user) {
-    final availabilityProvider = context.watch<AvailabilityProvider>();
-
     return RefreshIndicator(
-      onRefresh: _refreshProfile,
+      onRefresh: _viewModel.refresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         child: Padding(
@@ -145,10 +279,10 @@ class _ProfilePageState extends ProfilePageModel {
               const SizedBox(height: AppSizes.spaceLarge),
               rosettes(user),
               AvailabilityView(
-                availability: availabilityProvider.availability,
-                isLoading: availabilityProvider.isLoading,
-                errorMessage: availabilityProvider.errorMessage,
-                onRetry: () => availabilityProvider.load(user.id),
+                availability: _viewModel.availability,
+                isLoading: _viewModel.availabilityLoading,
+                errorMessage: _viewModel.availabilityError,
+                onRetry: _viewModel.retryAvailability,
                 onEdit: () => context.push('/availability'),
               ),
               const SizedBox(height: AppSizes.spaceLarge),

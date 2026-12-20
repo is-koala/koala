@@ -10,7 +10,8 @@ import 'package:koala/product/extensions/date_extensions.dart';
 import 'package:koala/product/features/account/presentation/widgets/account_list_clearance.dart';
 import 'package:koala/product/models/session_detail.dart';
 import 'package:koala/product/network/api_exception.dart';
-import 'package:koala/product/services/session_service.dart';
+import 'package:koala/product/features/account/presentation/viewmodels/session_detail_viewmodel.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/confirm_dialog.dart';
@@ -20,16 +21,12 @@ import 'package:koala/product/widgets/session_device_icon.dart';
 import 'package:koala/product/widgets/settings_hint.dart';
 import 'package:koala/product/widgets/status_badge.dart';
 
-part 'session_detail_pagemodel.dart';
-
 /// Oturum ayrıntısı ve "Cihazı adlandır" / "Oturumu kapat". Yüklenmiş
 /// [SessionDetail] ile açılır; kapatılınca `true` ile döner.
 class SessionDetailPage extends StatefulWidget {
-  const SessionDetailPage({super.key, required this.initial, this.service});
+  const SessionDetailPage({super.key, required this.viewModel});
 
-  final SessionDetail initial;
-
-  final SessionService? service;
+  final SessionDetailViewModel viewModel;
 
   static const String missing = '—';
 
@@ -41,9 +38,90 @@ class SessionDetailPage extends StatefulWidget {
   State<SessionDetailPage> createState() => _SessionDetailPageState();
 }
 
-class _SessionDetailPageState extends SessionDetailPagemodel {
+class _SessionDetailPageState extends State<SessionDetailPage> {
+  SessionDetailViewModel get _viewModel => widget.viewModel;
+
+  SessionDetail get detail => _viewModel.detail;
+
+  bool get isWorking => _viewModel.isWorking;
+
+  /// Hata sessiz değil ama eldeki kalır; oturum kapandıysa (`404`) sayfa
+  /// kapanır.
+  Future<void> reload() async {
+    final result = await _viewModel.reload();
+    if (!mounted) return;
+    if (result case Failure(:final error)) {
+      if (error.type == ApiErrorType.notFound) {
+        context.pop(true);
+        return;
+      }
+      AppToast.error(context, error.message);
+    }
+  }
+
+  /// "Cihazı adlandır". Kutu kullanıcının **kendi** verdiği adla açılıyor;
+  /// türetilmiş ad konsaydı kendisi yazmış sanırdı.
+  Future<void> rename() async {
+    if (isWorking || detail.session.deviceId == null) return;
+
+    final name = await ReasonDialog.show(
+      context,
+      title: 'Cihazı adlandır',
+      description:
+          'Ad yalnızca sizin oturum listenizde görünür; bu cihazın '
+          'sonraki oturumları da bu adla listelenir.',
+      fieldLabel: 'Cihaz adı',
+      confirmLabel: 'Kaydet',
+      isDestructive: false,
+      initialText: detail.deviceCustomName,
+      maxLength: SessionDetailViewModel.nameMaxLength,
+    );
+    if (name == null || !mounted) return;
+
+    final result = await _viewModel.rename(name);
+    if (result == null || !mounted) return;
+    switch (result) {
+      case Ok():
+        AppToast.success(context, 'Cihaz adı kaydedildi');
+      case Failure(:final error):
+        AppToast.error(context, error.message);
+    }
+  }
+
+  /// Onay ister, kapatır ve `true` ile döner.
+  Future<void> revoke() async {
+    if (isWorking) return;
+
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: 'Oturumu kapat',
+      message:
+          '"${detail.session.displayName}" cihazındaki oturum kapatılacak. '
+          'O cihaz yeniden giriş yapmak zorunda kalacak.',
+      actionLabel: 'Kapat',
+    );
+    if (confirmed != true || !mounted) return;
+
+    final result = await _viewModel.revoke();
+    if (result == null || !mounted) return;
+    switch (result) {
+      case Ok():
+        AppToast.success(context, 'Oturum kapatıldı');
+        context.pop(true);
+      case Failure(:final error):
+        AppToast.error(context, error.message);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _scaffold(),
+    );
+  }
+
+  Widget _scaffold() {
     return Scaffold(
       backgroundColor: context.backgroundColor,
       appBar: const MyAppbar(title: 'Oturum'),

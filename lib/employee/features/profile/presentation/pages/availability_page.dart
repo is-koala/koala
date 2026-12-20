@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/presentation/viewmodels/availability_viewmodel.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/availability_day_editor.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/availability_exception_sheet.dart';
 import 'package:koala/product/constants/app_colors.dart';
@@ -12,46 +11,142 @@ import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/extensions/date_extensions.dart';
 import 'package:koala/product/models/availability_day.dart';
 import 'package:koala/product/models/availability_exception.dart';
-import 'package:koala/product/models/availability_slot.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/confirm_dialog.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_button.dart';
-import 'package:provider/provider.dart';
-
-part 'availability_pagemodel.dart';
 
 class AvailabilityPage extends StatefulWidget {
-  const AvailabilityPage({super.key});
+  const AvailabilityPage({super.key, required this.viewModel});
+
+  final AvailabilityViewModel viewModel;
 
   @override
   State<AvailabilityPage> createState() => _AvailabilityPageState();
 }
 
-class _AvailabilityPageState extends AvailabilityPagemodel {
-  @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<AvailabilityProvider>();
-    final userProvider = context.watch<UserProvider>();
-    final userId = userProvider.user?.id;
-    final isInitialized = userId != null && provider.isLoadedFor(userId);
+class _AvailabilityPageState extends State<AvailabilityPage> {
+  static const TimeOfDay _defaultStartTime = TimeOfDay(hour: 9, minute: 0);
+  static const TimeOfDay _defaultEndTime = TimeOfDay(hour: 17, minute: 0);
 
-    return Scaffold(
-      appBar: MyAppbar(title: 'Müsaitliğim', isLarge: true),
-      body: isInitialized
-          ? _content(provider)
-          : _initializationState(userProvider, provider),
+  AvailabilityViewModel get _viewModel => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _ensureLoaded());
+  }
+
+  Future<void> _ensureLoaded() async {
+    final error = await _viewModel.ensureLoaded();
+    if (error != null && mounted) AppToast.error(context, error);
+  }
+
+  Future<void> _reload() => _viewModel.reload();
+
+  Future<void> _addSlot(AvailabilityDay day) async {
+    final userId = _viewModel.editableUserId;
+    if (userId == null) return;
+
+    final start = await showTimePicker(
+      context: context,
+      initialTime: _defaultStartTime,
+      helpText: 'Başlangıç saatini seç',
+      cancelText: 'Vazgeç',
+      confirmText: 'Seç',
+    );
+    if (start == null || !mounted) return;
+
+    final end = await showTimePicker(
+      context: context,
+      initialTime: _defaultEndTime,
+      helpText: 'Bitiş saatini seç',
+      cancelText: 'Vazgeç',
+      confirmText: 'Seç',
+    );
+    if (end == null || !mounted) return;
+
+    final error = _viewModel.addSlot(userId, day, start: start, end: end);
+    if (error != null) AppToast.error(context, error);
+  }
+
+  void _removeSlot(AvailabilityDay day, int index) =>
+      _viewModel.removeSlot(day, index);
+
+  Future<void> _saveWeekly() async {
+    final saved = await _viewModel.saveWeekly();
+    if (saved == null || !mounted) return;
+    _report(
+      saved,
+      success: 'Haftalık müsaitliğin kaydedildi.',
+      failure: 'Müsaitlik kaydedilemedi.',
     );
   }
 
-  Widget _initializationState(
-    UserProvider userProvider,
-    AvailabilityProvider availabilityProvider,
-  ) {
-    final message = userProvider.user == null
-        ? userProvider.errorMessage
-        : availabilityProvider.errorMessage;
+  Future<void> _editException([AvailabilityException? initial]) async {
+    final userId = _viewModel.editableUserId;
+    if (userId == null) return;
+
+    final input = await AvailabilityExceptionSheet.show(
+      context,
+      initial: initial,
+    );
+    if (input == null || !mounted) return;
+
+    final saved = await _viewModel.saveException(userId, input);
+    if (saved == null || !mounted) return;
+    _report(
+      saved,
+      success: 'Tarih istisnası kaydedildi.',
+      failure: 'Tarih istisnası kaydedilemedi.',
+    );
+  }
+
+  Future<void> _deleteException(AvailabilityException exception) async {
+    final userId = _viewModel.editableUserId;
+    if (userId == null || exception.id == null) return;
+
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: 'Tarih istisnasını sil',
+      message: '${exception.date.asShortDate} tarihli kayıt silinecek.',
+      actionLabel: 'Sil',
+    );
+    if (confirmed != true || !mounted) return;
+
+    final deleted = await _viewModel.deleteException(userId, exception);
+    if (deleted == null || !mounted) return;
+    _report(
+      deleted,
+      success: 'Tarih istisnası silindi.',
+      failure: 'Tarih istisnası silinemedi.',
+    );
+  }
+
+  void _report(bool ok, {required String success, required String failure}) {
+    if (ok) {
+      AppToast.success(context, success);
+    } else {
+      AppToast.error(context, _viewModel.errorMessage ?? failure);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: MyAppbar(title: 'Müsaitliğim', isLarge: true),
+      body: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) => _viewModel.isInitialized
+            ? _content(_viewModel)
+            : _initializationState(),
+      ),
+    );
+  }
+
+  Widget _initializationState() {
+    final message = _viewModel.initializationError;
     if (message != null) return _errorState(message);
 
     return const Center(child: CircularProgressIndicator());
@@ -88,7 +183,7 @@ class _AvailabilityPageState extends AvailabilityPagemodel {
     );
   }
 
-  Widget _content(AvailabilityProvider provider) {
+  Widget _content(AvailabilityViewModel provider) {
     return RefreshIndicator(
       onRefresh: _reload,
       child: ListView(
@@ -129,7 +224,7 @@ class _AvailabilityPageState extends AvailabilityPagemodel {
           const SizedBox(height: AppSizes.sectionSpace),
           _exceptionHeader(),
           const SizedBox(height: AppSizes.spaceSmall),
-          if (provider.availability?.exceptions.isEmpty ?? true)
+          if (provider.exceptions.isEmpty)
             Text(
               'Henüz tarih istisnası eklemedin.',
               style: context.textTheme.bodyMedium?.copyWith(
@@ -137,7 +232,7 @@ class _AvailabilityPageState extends AvailabilityPagemodel {
               ),
             )
           else
-            ...provider.availability!.exceptions.map(_exceptionCard),
+            ...provider.exceptions.map(_exceptionCard),
           const SizedBox(height: AppSizes.sectionSpace),
         ],
       ),

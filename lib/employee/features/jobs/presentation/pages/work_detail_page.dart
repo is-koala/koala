@@ -9,25 +9,17 @@ import 'package:koala/employee/core/widgets/employer_type_badge.dart';
 import 'package:koala/employee/core/widgets/job_detail_bottom_sheet.dart';
 import 'package:koala/employee/core/widgets/job_location_card.dart';
 import 'package:koala/employee/features/chat/models/chat_participant.dart';
-import 'package:koala/employee/features/chat/services/chat_service.dart';
 import 'package:koala/employee/features/home/models/job.dart';
 import 'package:koala/employee/features/home/models/job_start_on.dart';
-import 'package:koala/employee/features/home/models/job_detail.dart';
-import 'package:koala/employee/features/home/services/job_service.dart';
 import 'package:koala/employee/features/jobs/models/assignment.dart';
-import 'package:koala/employee/features/jobs/models/cancellation.dart';
-import 'package:koala/employee/features/jobs/models/dispute.dart';
 import 'package:koala/employee/features/jobs/models/my_job.dart';
 import 'package:koala/employee/features/jobs/models/review.dart';
 import 'package:koala/employee/features/jobs/models/timesheet_event.dart';
-import 'package:koala/employee/features/jobs/models/work_session.dart';
 import 'package:koala/employee/features/jobs/models/work_timeline.dart';
-import 'package:koala/employee/features/jobs/presentation/pages/work_actions_pagemodel.dart';
-import 'package:koala/employee/features/jobs/models/pending_boarding.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/timesheet_queue_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/work_actions.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/work_detail_viewmodel.dart';
+import 'package:koala/employee/features/jobs/presentation/widgets/work_actions_view.dart';
+import 'package:koala/product/utils/result.dart';
 import 'package:koala/employee/features/jobs/presentation/widgets/cancellation_card.dart';
 import 'package:koala/employee/features/jobs/presentation/widgets/employer_card.dart';
 import 'package:koala/employee/features/jobs/presentation/widgets/review_state_row.dart';
@@ -35,9 +27,7 @@ import 'package:koala/employee/features/jobs/presentation/widgets/seat_picker_sh
 import 'package:koala/employee/features/jobs/presentation/widgets/timesheet_queue_status.dart';
 import 'package:koala/employee/features/jobs/presentation/widgets/work_transport_card.dart';
 import 'package:koala/employee/features/jobs/presentation/widgets/work_timeline_view.dart';
-import 'package:koala/employee/features/jobs/services/assignment_service.dart';
 import 'package:koala/employee/features/profile/models/public_profile_args.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
@@ -47,21 +37,15 @@ import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/extensions/date_extensions.dart';
 import 'package:koala/product/features/dispute/dispute_routes.dart';
 import 'package:koala/product/features/dispute/presentation/widgets/dispute_summary_card.dart';
-import 'package:koala/product/features/transport/models/transport_error_codes.dart';
 import 'package:koala/product/features/transport/models/transport_plan.dart';
-import 'package:koala/product/features/transport/services/transport_service.dart';
 import 'package:koala/product/formatters/turkish_money_formatter.dart';
-import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/router/employee_routes.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/messaging_gate_note.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/option_sheet.dart';
-import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-part 'work_detail_pagemodel.dart';
 
 enum _WorkMenuAction { cancel, dispute, withdraw }
 
@@ -82,27 +66,16 @@ class WorkDetailArgs {
 }
 
 /// Başvurunun ya da atamanın detay sayfası (#177): açık adres, işveren, kazanç,
-/// ödeme, çizelge, iptal ve satırdaki eylemlerin aynısı
-/// ([WorkActionsPagemodel]).
+/// ödeme, çizelge, iptal ve satırdaki eylemlerin aynısı ([WorkActions]).
 class WorkDetailPage extends StatefulWidget {
   const WorkDetailPage({
     super.key,
-    required this.job,
-    this.assignmentService,
-    this.chatService,
-    this.jobService,
-    this.transportService,
+    required this.viewModel,
     this.openExternalUrl,
     this.seatDropped = false,
   });
 
-  /// Kaynak kayıt dolu olmalı; çizelge ve işveren oradan okunuyor.
-  final MyJob job;
-
-  final AssignmentService? assignmentService;
-  final ChatService? chatService;
-  final JobService? jobService;
-  final TransportService? transportService;
+  final WorkDetailViewModel viewModel;
 
   final bool seatDropped;
 
@@ -113,31 +86,208 @@ class WorkDetailPage extends StatefulWidget {
   State<WorkDetailPage> createState() => _WorkDetailPageState();
 }
 
-class _WorkDetailPageState extends WorkDetailPagemodel {
+class _WorkDetailPageState extends State<WorkDetailPage>
+    with WorkActionsView<WorkDetailPage> {
   static const double _spinnerStroke = 2;
 
   /// Çalışana snapshot gelmiyor ve ücret birim taşımıyor; uygulama yalnız TRY.
   static const String _defaultCurrency = 'TRY';
 
+  WorkDetailViewModel get _viewModel => widget.viewModel;
+
+  MyJob get job => _viewModel.job;
+
+  @override
+  WorkActions get workActions => _viewModel.actions;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel.addListener(_onViewModelChanged);
+    _viewModel.load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(startWorkActions());
+      unawaited(_viewModel.startBoardingQueue());
+    });
+  }
+
+  @override
+  void dispose() {
+    _viewModel.removeListener(_onViewModelChanged);
+    stopWorkActions();
+    super.dispose();
+  }
+
+  void _onViewModelChanged() {
+    final failure = _viewModel.takeRefreshFailure();
+    if (failure != null && mounted) AppToast.error(context, failure.message);
+  }
+
+  /// Dönünce özet tazelenir; karar verilmiş olabilir.
+  Future<void> openDisputeScreen() async {
+    final assignmentId = job.assignmentId;
+    if (assignmentId == null) return;
+
+    await context.push(DisputeRoutes.location(assignmentId));
+    if (!mounted) return;
+    unawaited(_viewModel.reloadRecords());
+  }
+
+  Future<void> openBoardingScan(ShuttleDirection direction) async {
+    final assignmentId = job.assignmentId;
+    if (assignmentId == null) return;
+    await context.push<bool>(
+      EmployeeRoutes.boardingScanLocation(
+        assignmentId: assignmentId,
+        direction: direction.code,
+        shuttleId: _viewModel.transport?.seatFor(direction)?.shuttleId,
+      ),
+    );
+    if (mounted) await _viewModel.reloadTransport();
+  }
+
+  Future<void> openMyBoardingQr(ShuttleDirection direction) async {
+    final assignmentId = job.assignmentId;
+    if (assignmentId == null) return;
+    await context.push<void>(
+      EmployeeRoutes.boardingQrLocation(assignmentId, direction.code),
+    );
+    if (mounted) await _viewModel.reloadTransport();
+  }
+
+  /// Yön için koltuk seçtirir; hata sunucunun mesajıyla gösterilir.
+  Future<void> selectSeat(ShuttleDirection direction) async {
+    final current = _viewModel.transport;
+    if (current == null || _viewModel.seatBusyDirection != null) return;
+
+    final choice = await SeatPickerSheet.show(
+      context,
+      direction: direction,
+      shuttles: current.shuttlesFor(direction),
+      selected: current.seatFor(direction),
+    );
+    if (choice == null || !mounted) return;
+
+    final result = await _viewModel.selectSeat(
+      direction,
+      shuttleId: choice.shuttleId,
+      stopId: choice.stopId,
+    );
+    if (result == null || !mounted) return;
+    switch (result) {
+      case Ok():
+        AppToast.success(context, 'Koltuk seçiminiz kaydedildi.');
+      case Failure(:final error):
+        AppToast.error(context, error.message);
+    }
+  }
+
+  Future<void> callDriver(String phone) async {
+    final digits = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+    final opened = await _openExternal(Uri(scheme: 'tel', path: digits));
+    if (!mounted || opened) return;
+    AppToast.error(context, 'Arama başlatılamadı');
+  }
+
+  /// iOS'ta Apple / Google Haritalar seçtirilir, Google yoksa evrensel
+  /// bağlantı; Android'de doğrudan evrensel bağlantı. Kullanıcının konumu
+  /// bağlantıda yok.
+  Future<void> openDirections(DirectionsTarget target) async {
+    final Uri primary;
+    Uri? fallback;
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      final app = await OptionSheet.show<DirectionsApp>(
+        context,
+        title: 'Yol tarifini nerede açalım?',
+        options: DirectionsApp.values,
+        labelOf: (app) => app.label,
+        iconOf: (_) => AppIcons.route,
+      );
+      if (app == null || !mounted) return;
+      switch (app) {
+        case DirectionsApp.apple:
+          primary = DirectionsLinks.appleMaps(target);
+        case DirectionsApp.google:
+          primary = DirectionsLinks.googleMapsApp(target);
+          fallback = DirectionsLinks.googleMapsWeb(target);
+      }
+    } else {
+      primary = DirectionsLinks.googleMapsWeb(target);
+    }
+
+    var opened = await _openExternal(primary);
+    if (!opened && fallback != null) opened = await _openExternal(fallback);
+    if (!mounted || opened) return;
+    AppToast.error(context, 'Harita uygulaması açılamadı');
+  }
+
+  /// Android'de işleyicisi olmayan şema `PlatformException` fırlatabilir; o da
+  /// "açılamadı" sayılır.
+  Future<bool> _openExternal(Uri url) async {
+    final open =
+        widget.openExternalUrl ??
+        (uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
+    try {
+      return await open(url);
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  VoidCallback? get openCompany {
+    final companyId = _viewModel.companyId;
+    if (companyId == null) return null;
+    return () => context.push('/company-detail', extra: companyId);
+  }
+
+  /// Yalnız bireysel ilanda (#182).
+  VoidCallback? get openEmployerProfile {
+    final person = _viewModel.individualEmployer;
+    if (person == null || person.id.isEmpty) return null;
+    return () => context.push(
+      EmployeeRoutes.publicProfile(person.id),
+      extra: PublicProfileArgs(
+        userId: person.id,
+        name: person.fullName.isEmpty ? null : person.fullName,
+        imageUrl: person.profilePictureUrl,
+        role: ChatParticipantRole.employer,
+      ),
+    );
+  }
+
+  Future<void> withdraw() async {
+    final withdrawn = await withdrawApplication(job);
+    if (withdrawn && mounted) _viewModel.onWithdrawn();
+  }
+
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _page(),
+    );
+  }
+
+  Widget _page() {
     final entries = WorkTimeline.build(
       job,
-      sessions: sessions,
-      cancellation: cancellation,
+      sessions: _viewModel.sessions,
+      cancellation: _viewModel.cancellation,
     );
-    final cancellationRecord = cancellation ?? job.assignment?.cancellation;
+    final cancellationRecord =
+        _viewModel.cancellation ?? job.assignment?.cancellation;
 
     return Scaffold(
       backgroundColor: context.backgroundColor,
       appBar: MyAppbar(title: 'İş Detayı', actions: [?_menu()]),
       body: RefreshIndicator(
-        onRefresh: refreshWork,
+        onRefresh: _viewModel.refreshWork,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: AppPadding.primaryAll,
           children: [
-            if (detailError != null) ...[
+            if (_viewModel.detailError != null) ...[
               _detailErrorStrip(),
               const SizedBox(height: AppSizes.space),
             ],
@@ -146,9 +296,9 @@ class _WorkDetailPageState extends WorkDetailPagemodel {
             _employerCard(),
             const SizedBox(height: AppSizes.space),
             _addressCard(),
-            if (transport != null) ...[
+            if (_viewModel.transport != null) ...[
               const SizedBox(height: AppSizes.space),
-              _transportCard(transport!),
+              _transportCard(_viewModel.transport!),
             ],
             if (job.paymentStatus != null) ...[
               const SizedBox(height: AppSizes.space),
@@ -165,10 +315,10 @@ class _WorkDetailPageState extends WorkDetailPagemodel {
               const SizedBox(height: AppSizes.space),
               CancellationCard(cancellation: cancellationRecord),
             ],
-            if (disputes.isNotEmpty) ...[
+            if (_viewModel.disputes.isNotEmpty) ...[
               const SizedBox(height: AppSizes.space),
               DisputeSummaryCard(
-                dispute: disputes.first,
+                dispute: _viewModel.disputes.first,
                 onOpen: openDisputeScreen,
               ),
             ],
@@ -199,9 +349,9 @@ class _WorkDetailPageState extends WorkDetailPagemodel {
     if (!canCancel && !canDispute && !canWithdraw) return null;
 
     final busy =
-        assignmentActionId != null ||
-        refreshing ||
-        context.watch<ApplyProvider>().withdrawingId != null;
+        workActions.assignmentActionId != null ||
+        _viewModel.refreshing ||
+        workActions.withdrawing;
 
     return PopupMenuButton<_WorkMenuAction>(
       key: const ValueKey('work-detail-menu'),
@@ -263,22 +413,25 @@ class _WorkDetailPageState extends WorkDetailPagemodel {
         children: [
           Expanded(
             child: Text(
-              'İlan bilgileri alınamadı: $detailError',
+              'İlan bilgileri alınamadı: ${_viewModel.detailError}',
               style: context.textTheme.bodySmall?.copyWith(
                 color: context.textSecondary,
               ),
             ),
           ),
           const SizedBox(width: AppSizes.spaceSmall),
-          TextButton(onPressed: _loadDetail, child: const Text('Tekrar dene')),
+          TextButton(
+            onPressed: _viewModel.retryDetail,
+            child: const Text('Tekrar dene'),
+          ),
         ],
       ),
     );
   }
 
   Widget _headerCard() {
-    final summary = summaryJob;
-    final description = detail?.description ?? job.description;
+    final summary = _viewModel.summaryJob;
+    final description = _viewModel.detail?.description ?? job.description;
 
     return Container(
       padding: AppPadding.primaryAll,
@@ -466,13 +619,16 @@ class _WorkDetailPageState extends WorkDetailPagemodel {
     final String? name;
     final String? imageUrl;
     if (isCompany) {
-      name = assignment?.company?.name ?? detail?.company?.name ?? job.company;
+      name =
+          assignment?.company?.name ??
+          _viewModel.detail?.company?.name ??
+          job.company;
       imageUrl =
           assignment?.company?.logoUrl ??
-          detail?.company?.logoUrl ??
-          summaryJob?.companyLogoUrl;
+          _viewModel.detail?.company?.logoUrl ??
+          _viewModel.summaryJob?.companyLogoUrl;
     } else {
-      final person = individualEmployer;
+      final person = _viewModel.individualEmployer;
       final fullName = person?.fullName;
       name = fullName == null || fullName.isEmpty ? null : fullName;
       imageUrl = person?.profilePictureUrl;
@@ -491,15 +647,15 @@ class _WorkDetailPageState extends WorkDetailPagemodel {
   /// karar verir; bilinmiyorsa yaklaşık. Yaklaşıkta gövdede gelse bile sokak
   /// yazılmaz (ADR-0003). "Yol tarifi al" da aynı kapının arkasında (#188).
   Widget _addressCard() {
-    final address = detail?.address;
-    final precision = addressPrecision;
+    final address = _viewModel.detail?.address;
+    final precision = _viewModel.addressPrecision;
     final isApproximate = precision.isApproximate;
     final label =
-        (isApproximate ? null : detail?.addressLabel) ??
+        (isApproximate ? null : _viewModel.detail?.addressLabel) ??
         address?.shortLabel ??
-        summaryJob?.locationLabel ??
+        _viewModel.summaryJob?.locationLabel ??
         'Konum belirtilmemiş';
-    final target = directionsTarget;
+    final target = _viewModel.directionsTarget;
 
     return JobLocationCard(
       precision: precision,
@@ -514,35 +670,22 @@ class _WorkDetailPageState extends WorkDetailPagemodel {
 
   /// Ulaşım kartı (#197); plan yoksa çizilmez.
   Widget _transportCard(AssignmentTransport transport) {
-    // Testlerin çoğu kuyruğu kurmuyor; yoksa bekleyen okutma da yok.
-    final queue = context.watch<BoardingQueueProvider?>();
-    final assignmentId = job.assignmentId;
-    final pending = <ShuttleDirection, List<PendingBoarding>>{
-      if (queue != null && assignmentId != null)
-        for (final direction in ShuttleDirection.values)
-          direction: queue.entriesFor(
-            assignmentId,
-            direction,
-            // Kamerayla açılan kayıt atamayı bilmiyor; koltuğun servisiyle
-            // eşleşir.
-            shuttleId: transport.seatFor(direction)?.shuttleId,
-          ),
-    };
-
     return WorkTransportCard(
       transport: transport,
-      canSelectSeat: canSelectSeat,
+      canSelectSeat: _viewModel.canSelectSeat,
       seatDropped: widget.seatDropped,
-      droppedDirections: droppedSeatDirections,
-      busyDirection: seatBusyDirection,
+      droppedDirections: _viewModel.droppedSeatDirections,
+      busyDirection: _viewModel.seatBusyDirection,
       onSelectSeat: selectSeat,
       onCall: callDriver,
       onDirections: openDirections,
-      canBoard: canBoard,
+      canBoard: _viewModel.canBoard,
       onScanShuttleQr: openBoardingScan,
       onShowMyQr: openMyBoardingQr,
-      pendingBoardings: pending,
-      onDismissBoarding: queue == null ? null : dismissBoarding,
+      pendingBoardings: _viewModel.pendingBoardings(transport),
+      onDismissBoarding: _viewModel.hasBoardingQueue
+          ? _viewModel.dismissBoarding
+          : null,
     );
   }
 
@@ -609,13 +752,12 @@ class _WorkDetailPageState extends WorkDetailPagemodel {
 
   Widget _reviewCard() {
     final assignment = job.assignment;
-    final reviews = context.watch<ReviewProvider>();
 
     return _card(
       title: 'Değerlendirme',
       child: ReviewStateRow(
-        ownReview: reviews.ownReviewFor(assignment),
-        hasReviewed: reviews.hasReviewed(assignment),
+        ownReview: _viewModel.ownReview,
+        hasReviewed: _viewModel.hasReviewed,
         counterpartyReviewed: assignment?.counterpartyReviewed ?? false,
         pendingText: 'İşvereni henüz değerlendirmediniz.',
         buttonLabel: 'Değerlendir',
@@ -637,10 +779,10 @@ class _WorkDetailPageState extends WorkDetailPagemodel {
               height: AppSizes.actionButtonHeight,
               child: OutlinedButton.icon(
                 key: const ValueKey('work-detail-chat'),
-                onPressed: openingChatJobId != null
+                onPressed: workActions.openingChatJobId != null
                     ? null
                     : () => openChat(job),
-                icon: openingChatJobId == job.jobId
+                icon: workActions.openingChatJobId == job.jobId
                     ? const SizedBox.square(
                         dimension: AppSizes.iconSmall,
                         child: CircularProgressIndicator(
@@ -666,9 +808,7 @@ class _WorkDetailPageState extends WorkDetailPagemodel {
   List<Widget> _queueStatus() {
     final assignmentId = job.assignmentId;
     if (assignmentId == null) return const [];
-    final events = context.watch<TimesheetQueueProvider>().eventsForAssignment(
-      assignmentId,
-    );
+    final events = workActions.queuedEventsFor(assignmentId);
     if (events.isEmpty) return const [];
 
     return [
@@ -707,8 +847,9 @@ class _WorkDetailPageState extends WorkDetailPagemodel {
 
   Widget _respondButtons() {
     if (job.assignmentId == null) return const SizedBox.shrink();
-    final isResponding = respondingAssignmentId == job.assignmentId;
-    final isLocked = respondingAssignmentId != null || refreshing;
+    final isResponding = workActions.respondingAssignmentId == job.assignmentId;
+    final isLocked =
+        workActions.respondingAssignmentId != null || _viewModel.refreshing;
 
     return Row(
       children: [
@@ -768,9 +909,7 @@ class _WorkDetailPageState extends WorkDetailPagemodel {
     final assignmentId = job.assignmentId;
     if (assignmentId == null) return null;
 
-    final queued = context.watch<TimesheetQueueProvider>().eventsForAssignment(
-      assignmentId,
-    );
+    final queued = workActions.queuedEventsFor(assignmentId);
     final lastQueued = queued.lastOrNull?.action;
     if (queued.any((event) => event.requiresSupport)) return null;
     if (lastQueued == TimesheetEventAction.checkOut) return null;
@@ -778,9 +917,11 @@ class _WorkDetailPageState extends WorkDetailPagemodel {
     final isCheckOut =
         lastQueued == TimesheetEventAction.checkIn ||
         (lastQueued == null &&
-            (openSession != null || job.status == MyJobStatus.inProgress));
-    final busy = timesheetBusyAssignmentId != null || refreshing;
-    final session = openSession;
+            (_viewModel.openSession != null ||
+                job.status == MyJobStatus.inProgress));
+    final busy =
+        workActions.timesheetBusyAssignmentId != null || _viewModel.refreshing;
+    final session = _viewModel.openSession;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -806,7 +947,7 @@ class _WorkDetailPageState extends WorkDetailPagemodel {
             onPressed: busy
                 ? null
                 : () => isCheckOut ? checkOut(job) : checkIn(job),
-            icon: timesheetBusyAssignmentId == assignmentId
+            icon: workActions.timesheetBusyAssignmentId == assignmentId
                 ? SizedBox.square(
                     dimension: AppSizes.iconSmall,
                     child: CircularProgressIndicator(

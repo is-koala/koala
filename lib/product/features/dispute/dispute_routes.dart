@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:koala/product/features/dispute/presentation/viewmodels/dispute_viewmodel.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
 import 'package:koala/product/features/dispute/presentation/pages/dispute_page.dart';
 
 /// Uyuşmazlık ekranının rotası (#215). İki taraf da açıyor, o yüzden
@@ -22,7 +24,12 @@ class DisputeRoutes {
         path: pattern,
         pageBuilder: (context, state) => page(
           state,
-          DisputePage(assignmentId: state.pathParameters['assignmentId']!),
+          ViewModelHost(
+            create: (context) => DisputeViewModel(
+              assignmentId: state.pathParameters['assignmentId']!,
+            ),
+            builder: (context, viewModel) => DisputePage(viewModel: viewModel),
+          ),
         ),
       ),
     ];

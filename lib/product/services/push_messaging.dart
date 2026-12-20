@@ -5,10 +5,10 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/widgets.dart';
 import 'package:koala/employee/features/chat/models/conversation.dart';
 import 'package:koala/employee/features/jobs/presentation/pages/work_detail_page.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/network/session_manager.dart';
-import 'package:koala/product/providers/notification_provider.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:koala/product/router/business_routes.dart';
 import 'package:koala/product/router/employee_routes.dart';
 import 'package:koala/product/router/router_manager.dart';
@@ -44,8 +44,8 @@ class PushMessaging {
 
   /// [users] sohbet ekranının oturum sahibini bilmesi için.
   static Future<void> bindListeners({
-    NotificationProvider? notifications,
-    UserProvider? users,
+    NotificationRepository? notifications,
+    UserRepository? users,
     SessionManager? session,
     NotificationService? service,
     PushInbox? inbox,
@@ -112,7 +112,7 @@ class PushMessaging {
           },
           onForeground: () async {
             debugPrint('Ön plan push alındı, bildirim listesi tazeleniyor');
-            await feed?.load(silent: true);
+            await feed?.load();
           },
           onOpened: (notificationId) async {
             try {
@@ -121,7 +121,7 @@ class PushMessaging {
               debugPrint('Push bildirimi okundu işaretlenemedi: $error');
               debugPrintStack(stackTrace: stackTrace);
             }
-            await feed?.load(silent: true);
+            await feed?.load();
           },
         );
 

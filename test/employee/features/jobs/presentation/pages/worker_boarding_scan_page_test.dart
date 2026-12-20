@@ -6,6 +6,7 @@ import 'package:koala/employee/features/jobs/presentation/pages/worker_boarding_
 import 'package:koala/employee/features/jobs/presentation/providers/boarding_queue_provider.dart';
 import 'package:koala/employee/features/jobs/services/boarding_queue_store.dart';
 import 'package:koala/employee/features/jobs/services/timesheet_retry_trigger.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/worker_boarding_scan_viewmodel.dart';
 import 'package:koala/employee/features/jobs/services/worker_boarding_submitter.dart';
 import 'package:koala/product/features/transport/models/boarding.dart';
 import 'package:koala/product/features/transport/models/boarding_failure.dart';
@@ -84,17 +85,22 @@ void main() {
     );
     addTearDown(queue.dispose);
 
+    final viewModel = WorkerBoardingScanViewModel(
+      submitter: WorkerBoardingSubmitter(
+        queue: queue,
+        users: users,
+        location: location,
+      ),
+      assignmentId: 'asg-1',
+      direction: ShuttleDirection.outbound,
+      expectedShuttleId: expectedShuttleId,
+    );
+    addTearDown(viewModel.dispose);
+
     await pumpInApp(
       tester,
       WorkerBoardingScanPage(
-        assignmentId: 'asg-1',
-        direction: ShuttleDirection.outbound,
-        expectedShuttleId: expectedShuttleId,
-        submitter: WorkerBoardingSubmitter(
-          queue: queue,
-          users: users,
-          location: location,
-        ),
+        viewModel: viewModel,
         cameraBuilder: camera.build,
         permissionProbe: FakeCameraPermissionProbe(),
         appScheme: 'koala-staging',

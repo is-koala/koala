@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/employee/features/auth/presentation/viewmodels/forgot_password_viewmodel.dart';
 import 'package:koala/employee/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:koala/employee/features/auth/services/auth_service.dart';
 import 'package:koala/product/theme/theme.dart';
@@ -20,9 +22,14 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: lightTheme,
-        home: ForgotPasswordPage(
-          authService: AuthService.withClient(api.client),
-          onSent: () => sent = true,
+        home: ViewModelHost(
+          create: (context) => ForgotPasswordViewModel(
+            authService: AuthService.withClient(api.client),
+          ),
+          builder: (context, viewModel) => ForgotPasswordPage(
+            viewModel: viewModel,
+            onSent: () => sent = true,
+          ),
         ),
       ),
     );
@@ -48,8 +55,12 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: brightness == Brightness.dark ? darkTheme : lightTheme,
-            home: ForgotPasswordPage(
-              authService: AuthService.withClient(api.client),
+            home: ViewModelHost(
+              create: (context) => ForgotPasswordViewModel(
+                authService: AuthService.withClient(api.client),
+              ),
+              builder: (context, viewModel) =>
+                  ForgotPasswordPage(viewModel: viewModel),
             ),
           ),
         );

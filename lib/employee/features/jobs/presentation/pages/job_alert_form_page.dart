@@ -1,152 +1,176 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:koala/employee/features/home/models/job.dart';
-import 'package:koala/employee/features/home/presentation/providers/job_category_provider.dart';
 import 'package:koala/employee/features/jobs/models/job_alert.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
+import 'package:koala/employee/features/jobs/presentation/viewmodels/job_alert_form_viewmodel.dart';
 import 'package:koala/product/constants/app_icons.dart';
 import 'package:koala/product/constants/app_padding.dart';
 import 'package:koala/product/constants/app_sizes.dart';
 import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/models/reference_location.dart';
-import 'package:koala/product/services/reference_location_service.dart';
 import 'package:koala/product/widgets/form_page_body.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_button.dart';
 import 'package:koala/product/widgets/my_textfield.dart';
-import 'package:provider/provider.dart';
-
-part 'job_alert_form_pagemodel.dart';
 
 class JobAlertFormPage extends StatefulWidget {
-  const JobAlertFormPage({super.key, this.alert, this.locationService});
+  const JobAlertFormPage({super.key, required this.viewModel});
 
-  final JobAlert? alert;
-  final ReferenceLocationService? locationService;
+  final JobAlertFormViewModel viewModel;
 
   @override
   State<JobAlertFormPage> createState() => _JobAlertFormPageState();
 }
 
-class _JobAlertFormPageState extends JobAlertFormPagemodel {
+class _JobAlertFormPageState extends State<JobAlertFormPage> {
+  JobAlertFormViewModel get _viewModel => widget.viewModel;
+
+  late final TextEditingController nameController = TextEditingController(
+    text: _viewModel.alert?.name,
+  );
+  late final TextEditingController salaryController = TextEditingController(
+    text: JobAlertFormViewModel.formatSalary(_viewModel.alert?.minimumSalary),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _viewModel.load();
+    });
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    salaryController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final saved = await _viewModel.submit(
+      name: nameController.text,
+      salaryText: salaryController.text,
+    );
+    if (saved && mounted) Navigator.pop(context, true);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final categories = context.watch<JobCategoryProvider>().categories;
-
     return Scaffold(
       appBar: MyAppbar(
-        title: widget.alert == null ? 'Yeni İş Alarmı' : 'Alarmı Düzenle',
+        title: _viewModel.alert == null ? 'Yeni İş Alarmı' : 'Alarmı Düzenle',
       ),
-      body: SafeArea(
-        child: FormPageBody(
-          padding: AppPadding.primaryAll,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              MyTextfield(
-                labelText: 'Alarm adı',
-                controller: nameController,
-                inputFormatters: [
-                  LengthLimitingTextInputFormatter(JobAlertDraft.maxNameLength),
-                ],
-              ),
-              const SizedBox(height: AppSizes.spaceMedium),
-              _dropdown<JobCategory>(
-                label: 'Kategori',
-                value: categories.contains(selectedCategory)
-                    ? selectedCategory
-                    : null,
-                items: categories,
-                labelOf: (category) => category.name,
-                onChanged: (value) => setState(() => selectedCategory = value),
-                onClear: () => setState(() => selectedCategory = null),
-              ),
-              const SizedBox(height: AppSizes.spaceMedium),
-              _dropdown<ReferenceLocation>(
-                label: 'İl',
-                value: selectedCity,
-                items: cities,
-                labelOf: (city) => city.name,
-                onChanged: isLoadingLocations ? null : selectCity,
-                onClear: () => selectCity(null),
-              ),
-              const SizedBox(height: AppSizes.spaceMedium),
-              _dropdown<ReferenceLocation>(
-                label: 'İlçe',
-                value: selectedDistrict,
-                items: districts,
-                labelOf: (district) => district.name,
-                onChanged: selectedCity == null || isLoadingDistricts
-                    ? null
-                    : (value) => setState(() => selectedDistrict = value),
-                onClear: () => setState(() => selectedDistrict = null),
-              ),
-              const SizedBox(height: AppSizes.spaceMedium),
-              MyTextfield(
-                labelText: 'Asgari ücret',
-                controller: salaryController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
-                ],
-              ),
-              const SizedBox(height: AppSizes.spaceMedium),
-              _dropdown<JobType>(
-                label: 'İlan türü',
-                value: selectedType,
-                items: JobType.values,
-                labelOf: (type) => type.displayName,
-                onChanged: (value) => setState(() => selectedType = value),
-                onClear: () => setState(() => selectedType = null),
-              ),
-              const SizedBox(height: AppSizes.spaceMedium),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Alarm etkin',
-                          style: context.textTheme.titleSmall,
-                        ),
-                        Text(
-                          'Pasif alarm listede kalır ancak yeni ilanları '
-                          'izlemez.',
-                          style: context.textTheme.bodySmall?.copyWith(
-                            color: context.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Switch(
-                    value: isActive,
-                    onChanged: (value) => setState(() => isActive = value),
-                  ),
-                ],
-              ),
-              if (errorMessage != null) ...[
-                const SizedBox(height: AppSizes.spaceMedium),
-                Text(
-                  errorMessage!,
-                  textAlign: TextAlign.center,
-                  style: context.textTheme.bodyMedium?.copyWith(
-                    color: context.colorScheme.error,
-                  ),
-                ),
+      body: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) => _form(),
+      ),
+    );
+  }
+
+  Widget _form() {
+    final vm = _viewModel;
+    return SafeArea(
+      child: FormPageBody(
+        padding: AppPadding.primaryAll,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MyTextfield(
+              labelText: 'Alarm adı',
+              controller: nameController,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(JobAlertDraft.maxNameLength),
               ],
-              const SizedBox(height: AppSizes.spaceLarge),
-              MyButton(
-                onPressed: submit,
-                title: widget.alert == null ? 'Alarmı Oluştur' : 'Kaydet',
-                isLoading: isSaving,
+            ),
+            const SizedBox(height: AppSizes.spaceMedium),
+            _dropdown<JobCategory>(
+              label: 'Kategori',
+              value: vm.selectedCategory,
+              items: vm.categories,
+              labelOf: (category) => category.name,
+              onChanged: vm.selectCategory,
+              onClear: () => vm.selectCategory(null),
+            ),
+            const SizedBox(height: AppSizes.spaceMedium),
+            _dropdown<ReferenceLocation>(
+              label: 'İl',
+              value: vm.selectedCity,
+              items: vm.cities,
+              labelOf: (city) => city.name,
+              onChanged: vm.isLoadingLocations ? null : vm.selectCity,
+              onClear: () => vm.selectCity(null),
+            ),
+            const SizedBox(height: AppSizes.spaceMedium),
+            _dropdown<ReferenceLocation>(
+              label: 'İlçe',
+              value: vm.selectedDistrict,
+              items: vm.districts,
+              labelOf: (district) => district.name,
+              onChanged: vm.selectedCity == null || vm.isLoadingDistricts
+                  ? null
+                  : vm.selectDistrict,
+              onClear: () => vm.selectDistrict(null),
+            ),
+            const SizedBox(height: AppSizes.spaceMedium),
+            MyTextfield(
+              labelText: 'Asgari ücret',
+              controller: salaryController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
+              ],
+            ),
+            const SizedBox(height: AppSizes.spaceMedium),
+            _dropdown<JobType>(
+              label: 'İlan türü',
+              value: vm.selectedType,
+              items: JobType.values,
+              labelOf: (type) => type.displayName,
+              onChanged: vm.selectType,
+              onClear: () => vm.selectType(null),
+            ),
+            const SizedBox(height: AppSizes.spaceMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Alarm etkin', style: context.textTheme.titleSmall),
+                      Text(
+                        'Pasif alarm listede kalır ancak yeni ilanları '
+                        'izlemez.',
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: context.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(value: vm.isActive, onChanged: vm.setActive),
+              ],
+            ),
+            if (vm.errorMessage case final error?) ...[
+              const SizedBox(height: AppSizes.spaceMedium),
+              Text(
+                error,
+                textAlign: TextAlign.center,
+                style: context.textTheme.bodyMedium?.copyWith(
+                  color: context.colorScheme.error,
+                ),
               ),
             ],
-          ),
+            const SizedBox(height: AppSizes.spaceLarge),
+            MyButton(
+              onPressed: _submit,
+              title: vm.alert == null ? 'Alarmı Oluştur' : 'Kaydet',
+              isLoading: vm.isSaving,
+            ),
+          ],
         ),
       ),
     );

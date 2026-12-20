@@ -1,9 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koala/business/features/home/models/b_job_post.dart';
-import 'package:koala/business/features/home/presentation/providers/b_jobs_provider.dart';
 import 'package:koala/employee/features/home/models/job.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
 import 'package:koala/employee/features/profile/presentation/widgets/profile_avatar.dart';
 import 'package:koala/product/constants/app_colors.dart';
 import 'package:koala/product/constants/app_icons.dart';
@@ -15,10 +15,12 @@ import 'package:koala/product/extensions/date_extensions.dart';
 import 'package:koala/product/widgets/app_icon.dart';
 import 'package:koala/product/widgets/app_toast.dart';
 import 'package:koala/product/widgets/my_appbar.dart';
-import 'package:provider/provider.dart';
+import 'package:koala/business/features/home/presentation/viewmodels/b_posts_viewmodel.dart';
 
 class BPostsPage extends StatefulWidget {
-  const BPostsPage({super.key});
+  const BPostsPage({super.key, required this.viewModel});
+
+  final BPostsViewModel viewModel;
 
   @override
   State<BPostsPage> createState() => _BPostsPageState();
@@ -27,6 +29,8 @@ class BPostsPage extends StatefulWidget {
 class _BPostsPageState extends State<BPostsPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+
+  BPostsViewModel get _viewModel => widget.viewModel;
 
   static const double _tintAlpha = 0.12;
 
@@ -41,7 +45,7 @@ class _BPostsPageState extends State<BPostsPage>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<BJobsProvider>().load();
+      if (mounted) unawaited(_viewModel.load());
     });
   }
 
@@ -51,16 +55,17 @@ class _BPostsPageState extends State<BPostsPage>
     super.dispose();
   }
 
-  /// Birden çok şirket adına ilan açan kullanıcıda ilanın kimin adına olduğu
-  /// görünmeli; diğerlerinde bilgi taşımaz.
-  bool get _showsCompanyName =>
-      (context.watch<UserProvider>().user?.companies.length ?? 0) > 1;
-
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<BJobsProvider>();
-    final activePosts = provider.activePosts;
-    final pastPosts = provider.pastPosts;
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) => _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
+    final activePosts = _viewModel.activePosts;
+    final pastPosts = _viewModel.pastPosts;
 
     return Scaffold(
       backgroundColor: context.backgroundColor,
@@ -73,7 +78,7 @@ class _BPostsPageState extends State<BPostsPage>
         children: [
           _tabBar(activePosts.length, pastPosts.length),
           const SizedBox(height: AppSizes.spaceMedium),
-          Expanded(child: _content(provider, activePosts, pastPosts)),
+          Expanded(child: _content(activePosts, pastPosts)),
         ],
       ),
     );
@@ -81,17 +86,13 @@ class _BPostsPageState extends State<BPostsPage>
 
   /// Yükleniyor, hata ve gerçekten boş ayrı: ulaşılamayan sunucuda "hiç ilanın
   /// yok" denmesin.
-  Widget _content(
-    BJobsProvider provider,
-    List<BJobPost> activePosts,
-    List<BJobPost> pastPosts,
-  ) {
-    if (provider.isLoading && !provider.hasLoaded) {
+  Widget _content(List<BJobPost> activePosts, List<BJobPost> pastPosts) {
+    if (_viewModel.isLoading && !_viewModel.hasLoaded) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final message = provider.errorMessage;
-    if (message != null && provider.allPosts.isEmpty) {
+    final message = _viewModel.errorMessage;
+    if (message != null && !_viewModel.hasPosts) {
       return _errorState(message);
     }
 
@@ -126,7 +127,7 @@ class _BPostsPageState extends State<BPostsPage>
             ),
             const SizedBox(height: AppSizes.spaceMedium),
             OutlinedButton(
-              onPressed: () => context.read<BJobsProvider>().load(force: true),
+              onPressed: () => _viewModel.load(force: true),
               child: const Text('Tekrar Dene'),
             ),
           ],
@@ -166,7 +167,7 @@ class _BPostsPageState extends State<BPostsPage>
 
   Widget _buildJobList(List<BJobPost> posts, {required bool isActive}) {
     return RefreshIndicator(
-      onRefresh: () => context.read<BJobsProvider>().load(force: true),
+      onRefresh: () => _viewModel.load(force: true),
       color: context.accentColor,
       child: posts.isEmpty
           ? _emptyState(isActive: isActive)
@@ -181,14 +182,7 @@ class _BPostsPageState extends State<BPostsPage>
                 // yalnız ekrana giren satırlar için çekiliyor.
                 if (!isActive) {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted &&
-                        !post.applicantsLoaded &&
-                        !post.applicantsLoading &&
-                        post.applicantsError == null) {
-                      context.read<BJobsProvider>().ensureApplicants(
-                        post.job.id,
-                      );
-                    }
+                    if (mounted) _viewModel.ensureApplicantsFor(post);
                   });
                 }
                 return _buildJobCard(post, isActive: isActive);
@@ -299,7 +293,7 @@ class _BPostsPageState extends State<BPostsPage>
         _categoryBadge(job),
         const SizedBox(width: AppSizes.spaceSmall),
         _statusBadge(job.status),
-        if (_showsCompanyName) ...[
+        if (_viewModel.showsCompanyName) ...[
           const SizedBox(width: AppSizes.spaceSmall),
           Expanded(
             child: Text(
@@ -478,15 +472,15 @@ class _BPostsPageState extends State<BPostsPage>
     );
   }
 
-  Future<void> _closePost(String jobId) async {
-    final provider = context.read<BJobsProvider>();
-    final closed = await provider.closePost(jobId);
+  Future<void> _closePost(String jobId) async =>
+      _showOutcome(await _viewModel.closePost(jobId));
 
+  void _showOutcome(PostActionOutcome outcome) {
     if (!mounted) return;
-    if (closed) {
-      AppToast.success(context, 'İlan kapatıldı');
+    if (outcome.succeeded) {
+      AppToast.success(context, outcome.message);
     } else {
-      AppToast.error(context, provider.errorMessage ?? 'İlan kapatılamadı');
+      AppToast.error(context, outcome.message);
     }
   }
 
@@ -495,15 +489,7 @@ class _BPostsPageState extends State<BPostsPage>
     final confirmed = await _confirmCancel(job);
     if (confirmed != true || !mounted) return;
 
-    final provider = context.read<BJobsProvider>();
-    final cancelled = await provider.cancelPost(job.id);
-
-    if (!mounted) return;
-    if (cancelled) {
-      AppToast.success(context, 'İlan iptal edildi');
-    } else {
-      AppToast.error(context, provider.errorMessage ?? 'İlan iptal edilemedi');
-    }
+    _showOutcome(await _viewModel.cancelPost(job.id));
   }
 
   Future<bool?> _confirmCancel(Job job) {
@@ -638,10 +624,7 @@ class _BPostsPageState extends State<BPostsPage>
           ),
           TextButton(
             key: ValueKey('post-applicants-retry-${post.job.id}'),
-            onPressed: () => context.read<BJobsProvider>().ensureApplicants(
-              post.job.id,
-              force: true,
-            ),
+            onPressed: () => _viewModel.retryApplicants(post.job.id),
             child: const Text('Tekrar Dene'),
           ),
         ],

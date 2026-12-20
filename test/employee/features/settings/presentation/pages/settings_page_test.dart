@@ -1,17 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/apply_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/job_alerts_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/review_provider.dart';
-import 'package:koala/employee/features/jobs/presentation/providers/saved_jobs_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/availability_provider.dart';
-import 'package:koala/employee/features/profile/presentation/providers/user_provider.dart';
-import 'package:koala/employee/features/settings/presentation/providers/identity_review_provider.dart';
+import 'package:koala/employee/features/jobs/repositories/apply_repository.dart';
+import 'package:koala/employee/features/jobs/repositories/job_alerts_repository.dart';
+import 'package:koala/employee/features/jobs/repositories/review_repository.dart';
+import 'package:koala/employee/features/jobs/repositories/saved_jobs_repository.dart';
+import 'package:koala/employee/features/profile/repositories/availability_repository.dart';
+import 'package:koala/employee/features/profile/repositories/user_repository.dart';
+import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
 import 'package:koala/employee/features/settings/presentation/pages/settings_page.dart';
 import 'package:koala/product/theme/theme.dart';
 import 'package:koala/product/theme/theme_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
+import 'package:koala/product/widgets/view_model_host.dart';
+import 'package:koala/employee/features/settings/presentation/viewmodels/employee_settings_viewmodel.dart';
+import 'package:koala/product/repositories/notification_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../../support/notification_test_support.dart';
@@ -26,7 +30,12 @@ void main() {
       routes: [
         GoRoute(
           path: '/settings',
-          builder: (context, state) => const SettingsPage(),
+          builder: (context, state) => ViewModelHost(
+            // Çıkışa basılmıyor; gerçek çıkış SQLite kuyruğunu açardı.
+            create: (context) =>
+                employeeSettingsViewModel(context, signOut: () async {}),
+            builder: (context, viewModel) => SettingsPage(viewModel: viewModel),
+          ),
         ),
         GoRoute(
           path: '/earnings',
@@ -36,8 +45,8 @@ void main() {
     );
 
     await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => ThemeProvider(),
+      MultiProvider(
+        providers: _sessionProviders(NotificationRepository()),
         child: MaterialApp.router(theme: lightTheme, routerConfig: router),
       ),
     );
@@ -63,15 +72,20 @@ void main() {
         routes: [
           GoRoute(
             path: '/settings',
-            builder: (context, state) => SettingsPage(
-              onLogout: () async {
-                wasClearBeforeLogout = notifications.notifications.isEmpty;
-                try {
-                  throw logoutError;
-                } on StateError {
-                  // AuthService uzak API hatasını yutup yerel çıkışı sürdürür.
-                }
-              },
+            builder: (context, state) => ViewModelHost(
+              create: (context) => employeeSettingsViewModel(
+                context,
+                signOut: () async {
+                  wasClearBeforeLogout = notifications.notifications.isEmpty;
+                  try {
+                    throw logoutError;
+                  } on StateError {
+                    // AuthService uzak API hatasını yutup yerel çıkışı sürdürür.
+                  }
+                },
+              ),
+              builder: (context, viewModel) =>
+                  SettingsPage(viewModel: viewModel),
             ),
           ),
           GoRoute(
@@ -83,17 +97,7 @@ void main() {
 
       await tester.pumpWidget(
         MultiProvider(
-          providers: [
-            ChangeNotifierProvider(create: (_) => ThemeProvider()),
-            ChangeNotifierProvider.value(value: notifications),
-            ChangeNotifierProvider(create: (_) => UserProvider()),
-            ChangeNotifierProvider(create: (_) => IdentityReviewProvider()),
-            ChangeNotifierProvider(create: (_) => AvailabilityProvider()),
-            ChangeNotifierProvider(create: (_) => ApplyProvider()),
-            ChangeNotifierProvider(create: (_) => SavedJobsProvider()),
-            ChangeNotifierProvider(create: (_) => JobAlertsProvider()),
-            ChangeNotifierProvider(create: (_) => ReviewProvider()),
-          ],
+          providers: _sessionProviders(notifications),
           child: MaterialApp.router(theme: lightTheme, routerConfig: router),
         ),
       );
@@ -109,4 +113,21 @@ void main() {
       expect(find.text('Giriş hedefi'), findsOneWidget);
     },
   );
+}
+
+/// Ayarlar modelinin okuduğu sağlayıcılar.
+List<SingleChildWidget> _sessionProviders(
+  NotificationRepository notifications,
+) {
+  return [
+    ChangeNotifierProvider(create: (_) => ThemeProvider()),
+    ChangeNotifierProvider.value(value: notifications),
+    ChangeNotifierProvider(create: (_) => UserRepository()),
+    ChangeNotifierProvider(create: (_) => IdentityReviewRepository()),
+    ChangeNotifierProvider(create: (_) => AvailabilityRepository()),
+    ChangeNotifierProvider(create: (_) => ApplyRepository()),
+    ChangeNotifierProvider(create: (_) => SavedJobsRepository()),
+    ChangeNotifierProvider(create: (_) => JobAlertsRepository()),
+    ChangeNotifierProvider(create: (_) => ReviewRepository()),
+  ];
 }
