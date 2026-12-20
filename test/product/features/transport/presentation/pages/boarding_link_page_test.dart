@@ -43,20 +43,58 @@ void main() {
   }
 
   for (final brightness in Brightness.values) {
-    testWidgets('doğru taraftaki bağlantı bir kez gönderilir '
+    testWidgets('doğru taraftaki bağlantı onaydan sonra bir kez gönderilir '
         '(${brightness.name})', (tester) async {
       await pump(tester, token: shuttleTokenValue, brightness: brightness);
 
+      expect(submitted, isEmpty, reason: 'Açılış biniş yazmamalı');
+      expect(
+        find.text('Bu servise bindiğinizi kaydetmek üzeresiniz.'),
+        findsOne,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('boarding-link-confirm')));
+      await tester.pumpAndSettle();
+
       expect(submitted.single.subjectId, shuttleUuid);
       expect(find.text('Binişiniz kaydedildi.'), findsOne);
+      expect(find.byKey(const ValueKey('boarding-link-confirm')), findsNothing);
     });
   }
+
+  testWidgets('vazgeçilen bağlantı gönderilmez', (tester) async {
+    await pump(tester, token: shuttleTokenValue);
+
+    final viewModel = tester
+        .widget<BoardingLinkPage>(find.byType(BoardingLinkPage))
+        .viewModel;
+    expect(viewModel.awaitingConfirmation, isTrue);
+    expect(find.byKey(const ValueKey('boarding-link-cancel')), findsOne);
+    expect(submitted, isEmpty);
+  });
+
+  testWidgets('işveren oturumunda onay çalışanın binişini söyler', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      token: workerTokenValue,
+      accepted: BoardingTokenKind.worker,
+    );
+
+    expect(
+      find.text('Bu çalışanın servise bindiğini kaydetmek üzeresiniz.'),
+      findsOne,
+    );
+    expect(submitted, isEmpty);
+  });
 
   testWidgets('bozuk t gönderilmez, geçersiz denir', (tester) async {
     await pump(tester, token: 's1.bozuk');
 
     expect(submitted, isEmpty);
     expect(find.text(BoardingLinkViewModel.invalidMessage), findsOne);
+    expect(find.byKey(const ValueKey('boarding-link-confirm')), findsNothing);
   });
 
   testWidgets('çalışan QR\'ı işçi oturumunda gönderilmez', (tester) async {
