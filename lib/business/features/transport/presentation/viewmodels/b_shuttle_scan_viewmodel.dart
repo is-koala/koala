@@ -114,7 +114,7 @@ class BShuttleScanViewModel extends ChangeNotifier {
         message: name == null ? 'Biniş kaydedildi.' : '$name bindi.',
         detail: event.replayed
             ? 'Bu kalkış için biniş zaten kayıtlıydı.'
-            : _flagLine(event.flags),
+            : _noteLine(event.evidenceNotes),
       );
     } on ApiException catch (error) {
       return BoardingResultPanel(
@@ -125,8 +125,8 @@ class BShuttleScanViewModel extends ChangeNotifier {
     }
   }
 
-  static String? _flagLine(Set<BoardingFlag> flags) =>
-      flags.isEmpty ? null : flags.map((flag) => flag.displayName).join(' · ');
+  static String? _noteLine(List<String> notes) =>
+      notes.isEmpty ? null : notes.join(' · ');
 
   static Future<LatLng?> _currentPosition(DeviceLocationSource location) async {
     try {

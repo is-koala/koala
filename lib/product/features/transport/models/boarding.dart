@@ -79,6 +79,7 @@ class BoardingEvent {
     this.capturedAt,
     this.flags = const {},
     this.replayed = false,
+    this.hasLocation = false,
   });
 
   final String id;
@@ -96,7 +97,23 @@ class BoardingEvent {
   /// `true` ise olay zaten kayıtlıydı; istemci başarı sayar.
   final bool replayed;
 
+  /// Konum izni yoksa ya da konum eskiyse okutma konumsuz gider; sunucu buna
+  /// bayrak koymuyor.
+  final bool hasLocation;
+
   bool get scannedByWorker => source == 'WORKER_SCANNED_SHUTTLE_QR';
+
+  /// İşçinin okuttuğu ama konumu olmayan biniş. İşverenin listesinden elle
+  /// işaretleme ve işverenin okutması zaten konumsuz; onlar sayılmaz.
+  bool get scannedWithoutLocation => scannedByWorker && !hasLocation;
+
+  /// İşverene gösterilen kanıt notları: sunucunun bayrakları ve konumsuz okutma.
+  List<String> get evidenceNotes => [
+    for (final flag in flags) flag.displayName,
+    if (scannedWithoutLocation) noLocationNote,
+  ];
+
+  static const String noLocationNote = 'Konumsuz';
 
   factory BoardingEvent.fromJson(Map<String, dynamic> json) {
     return BoardingEvent(
@@ -112,6 +129,7 @@ class BoardingEvent {
       capturedAt: _parseDate(json['capturedAt']),
       flags: BoardingFlag.parseAll(json['flags']),
       replayed: json['replayed'] == true,
+      hasLocation: json['latitude'] is num && json['longitude'] is num,
     );
   }
 }

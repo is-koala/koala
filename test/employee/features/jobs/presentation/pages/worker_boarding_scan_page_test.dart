@@ -193,9 +193,16 @@ void main() {
     );
     expect(replayed.tone, BoardingResultTone.success);
     expect(replayed.detail, contains('zaten kayıtlıydı'));
+    final queued = WorkerBoardingScanPage.resultFor(
+      const BoardingQueued(hasLocation: true),
+    );
+    expect(queued.tone, BoardingResultTone.queued);
+    expect(queued.detail, isNot(contains('Konum eklenmedi')));
     expect(
-      WorkerBoardingScanPage.resultFor(const BoardingQueued()).tone,
-      BoardingResultTone.queued,
+      WorkerBoardingScanPage.resultFor(
+        BoardingRecorded(BoardingEvent.fromJson(boardingEventJson())),
+      ).detail,
+      isNull,
     );
     expect(
       WorkerBoardingScanPage.resultFor(
@@ -203,5 +210,20 @@ void main() {
       ).tone,
       BoardingResultTone.failure,
     );
+  });
+
+  test('konumsuz okutma işçiye söylenir: kayıtta ve kuyrukta (#231)', () {
+    final recorded = WorkerBoardingScanPage.resultFor(
+      BoardingRecorded(
+        BoardingEvent.fromJson(boardingEventJson(withLocation: false)),
+      ),
+    );
+    expect(recorded.tone, BoardingResultTone.success);
+    expect(recorded.detail, WorkerBoardingScanPage.noLocationDetail);
+
+    final queued = WorkerBoardingScanPage.resultFor(
+      const BoardingQueued(hasLocation: false),
+    );
+    expect(queued.detail, contains(WorkerBoardingScanPage.noLocationDetail));
   });
 }
