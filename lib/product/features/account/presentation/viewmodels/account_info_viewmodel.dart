@@ -4,6 +4,8 @@ import 'package:koala/employee/features/auth/models/pending_verification.dart';
 import 'package:koala/employee/features/profile/repositories/user_repository.dart';
 import 'package:koala/employee/features/settings/models/identity_review.dart';
 import 'package:koala/employee/features/settings/repositories/identity_review_repository.dart';
+import 'package:koala/product/constants/upload_limits.dart';
+import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/utils/result.dart';
 
 /// Hesap formundaki metinler; ekranın kontrolcülerinden okunur.
@@ -46,8 +48,26 @@ class AccountInfoViewModel extends ChangeNotifier {
 
   bool get showsWorkerFields => !user.isEmployer;
 
-  Future<Result<void>> uploadProfilePicture(String path) =>
-      _whileSaving(() => _users.uploadProfilePicture(path));
+  /// Sunucu WebP'yi okuyamıyor; galeriden gelen başka biçim istek atılmadan
+  /// reddedilir. Sunucu yine de `STORAGE_UNSUPPORTED_TYPE` derse aynı mesaj
+  /// gösterilir.
+  Future<Result<void>> uploadProfilePicture(String path) async {
+    if (!UploadLimits.hasAllowedImageExtension(path)) {
+      return const Result.failure(_unsupportedImage);
+    }
+    final result = await _whileSaving(() => _users.uploadProfilePicture(path));
+    if (result case Failure(:final error)
+        when error.errorCode == 'STORAGE_UNSUPPORTED_TYPE') {
+      return const Result.failure(_unsupportedImage);
+    }
+    return result;
+  }
+
+  static const _unsupportedImage = ApiException(
+    message: 'Yalnızca PNG veya JPG yükleyebilirsiniz',
+    type: ApiErrorType.validation,
+    errorCode: 'STORAGE_UNSUPPORTED_TYPE',
+  );
 
   /// Değişen alanları kaydeder. Başarıda doğrulama bekleyen e-posta/telefon
   /// listesi döner; boşsa her şey yazıldı.
