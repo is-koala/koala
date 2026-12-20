@@ -184,4 +184,26 @@ void main() {
     );
     expect(first, isNot(second));
   });
+
+  test('konumsuz işçi okutması kanıt notuna düşer; elle işaretleme düşmez', () {
+    final located = BoardingEvent.fromJson(
+      boardingEventJson(flags: ['LATE_SYNC']),
+    );
+    expect(located.hasLocation, isTrue);
+    expect(located.evidenceNotes, ['Geç gönderildi']);
+
+    final unlocated = BoardingEvent.fromJson(
+      boardingEventJson(flags: ['LATE_SYNC'], withLocation: false),
+    );
+    expect(unlocated.scannedWithoutLocation, isTrue);
+    expect(unlocated.evidenceNotes, [
+      'Geç gönderildi',
+      BoardingEvent.noLocationNote,
+    ]);
+
+    final marked = BoardingEvent.fromJson(
+      boardingEventJson(source: 'EMPLOYER_MARKED', withLocation: false),
+    );
+    expect(marked.evidenceNotes, isEmpty);
+  });
 }

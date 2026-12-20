@@ -29,7 +29,10 @@ class BoardingRecorded extends BoardingSubmission {
 
 /// Cihazda saklandı, bağlantı gelince gönderilecek.
 class BoardingQueued extends BoardingSubmission {
-  const BoardingQueued();
+  const BoardingQueued({required this.hasLocation});
+
+  /// Saklanan okutmaya konum eklendi mi; işçiye söylenir.
+  final bool hasLocation;
 }
 
 /// Kuyrukta tutulmaz; işçi yeniden okutabilir.
@@ -255,7 +258,9 @@ class BoardingQueueProvider extends ChangeNotifier with WidgetsBindingObserver {
       return BoardingRecorded(event);
     } on ApiException catch (error) {
       final failure = BoardingFailure.classify(error);
-      if (_keepsForRetry(error, failure)) return const BoardingQueued();
+      if (_keepsForRetry(error, failure)) {
+        return BoardingQueued(hasLocation: hasPosition);
+      }
       await _remove(entry.clientEventId, generation);
       return BoardingRejected(failure, serverMessage: error.message);
     } finally {

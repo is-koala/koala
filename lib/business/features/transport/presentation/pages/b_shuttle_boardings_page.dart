@@ -209,7 +209,7 @@ class _BShuttleBoardingsPageState extends State<BShuttleBoardingsPage> {
     final busySeatId = _viewModel.busySeatId;
     final busy = busySeatId == row.seatAssignmentId;
     final event = row.event;
-    final flags = event?.flags ?? const <BoardingFlag>{};
+    final notes = event?.evidenceNotes ?? const <String>[];
     final (Color color, String label) = row.boarded
         ? (
             AppColors.success,
@@ -249,10 +249,10 @@ class _BShuttleBoardingsPageState extends State<BShuttleBoardingsPage> {
               ),
             ],
           ),
-          if (flags.isNotEmpty) ...[
+          if (notes.isNotEmpty) ...[
             const SizedBox(height: AppSizes.spaceTiny),
             Text(
-              flags.map((flag) => flag.displayName).join(' · '),
+              notes.join(' · '),
               style: context.textTheme.labelSmall?.copyWith(
                 color: AppColors.warning,
               ),

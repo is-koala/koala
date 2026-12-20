@@ -9,8 +9,8 @@ import 'package:koala/product/features/transport/presentation/viewmodels/boardin
 import 'package:koala/product/widgets/my_appbar.dart';
 import 'package:koala/product/widgets/my_button.dart';
 
-/// Biniş bağlantısının sonucu; gönderim [BoardingLinkViewModel]'da.
-class BoardingLinkPage extends StatefulWidget {
+/// Biniş bağlantısının onayı ve sonucu; gönderim [BoardingLinkViewModel]'da.
+class BoardingLinkPage extends StatelessWidget {
   const BoardingLinkPage({
     super.key,
     required this.viewModel,
@@ -21,28 +21,15 @@ class BoardingLinkPage extends StatefulWidget {
   final String homeRoute;
 
   @override
-  State<BoardingLinkPage> createState() => _BoardingLinkPageState();
-}
-
-class _BoardingLinkPageState extends State<BoardingLinkPage> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(widget.viewModel.send());
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: widget.viewModel,
-      builder: (context, _) => _scaffold(),
+      listenable: viewModel,
+      builder: (context, _) => _scaffold(context),
     );
   }
 
-  Widget _scaffold() {
-    final result = widget.viewModel.result;
+  Widget _scaffold(BuildContext context) {
+    final result = viewModel.result;
 
     return Scaffold(
       appBar: const MyAppbar(title: 'Servis binişi', showBackButton: false),
@@ -52,7 +39,13 @@ class _BoardingLinkPageState extends State<BoardingLinkPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (result == null)
+              if (viewModel.awaitingConfirmation)
+                Text(
+                  viewModel.confirmationMessage,
+                  key: const ValueKey('boarding-link-confirm-message'),
+                  style: context.textTheme.bodyMedium,
+                )
+              else if (result == null)
                 Column(
                   key: const ValueKey('boarding-link-sending'),
                   children: [
@@ -68,13 +61,26 @@ class _BoardingLinkPageState extends State<BoardingLinkPage> {
               else
                 result,
               const Spacer(),
-              MyButton(
-                key: const ValueKey('boarding-link-done'),
-                title: 'Tamam',
-                onPressed: result == null
-                    ? null
-                    : () => context.go(widget.homeRoute),
-              ),
+              if (viewModel.awaitingConfirmation) ...[
+                MyButton(
+                  key: const ValueKey('boarding-link-confirm'),
+                  title: 'Binişi Kaydet',
+                  onPressed: () => unawaited(viewModel.send()),
+                ),
+                const SizedBox(height: AppSizes.spaceSmall),
+                TextButton(
+                  key: const ValueKey('boarding-link-cancel'),
+                  onPressed: () => context.go(homeRoute),
+                  child: const Text('Vazgeç'),
+                ),
+              ] else
+                MyButton(
+                  key: const ValueKey('boarding-link-done'),
+                  title: 'Tamam',
+                  onPressed: result == null
+                      ? null
+                      : () => context.go(homeRoute),
+                ),
             ],
           ),
         ),

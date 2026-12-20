@@ -11,6 +11,8 @@ import 'package:koala/product/extensions/context_extensions.dart';
 import 'package:koala/product/features/transport/models/boarding_failure.dart';
 import 'package:koala/product/features/transport/presentation/viewmodels/boarding_qr_viewmodel.dart';
 import 'package:koala/product/features/transport/presentation/widgets/boarding_qr_view.dart';
+import 'package:koala/product/features/transport/services/boarding_qr_image.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:koala/product/utils/result.dart';
 import 'package:koala/product/network/api_exception.dart';
 import 'package:koala/product/widgets/app_icon.dart';
@@ -23,9 +25,14 @@ import 'package:koala/product/widgets/my_appbar.dart';
 /// süresizdir ve binişe `STATIC_QR` bayrağı koyar. "QR'ı yenile" anahtarı
 /// değiştirir ve basılı dahil bütün QR'ları geçersiz kılar; onay ister.
 class BShuttleQrPage extends StatefulWidget {
-  const BShuttleQrPage({super.key, required this.viewModel});
+  const BShuttleQrPage({super.key, required this.viewModel, this.share});
 
   final BShuttleQrViewModel viewModel;
+
+  /// Testler sistem paylaşım menüsü yerine verir.
+  final Future<void> Function(ShareParams params)? share;
+
+  static const String shareFileName = 'servis-qr.png';
 
   static const String rotatingNote =
       'Çalışanlar servise binerken bu QR\'ı kendi uygulamalarıyla okutur. QR '
@@ -103,6 +110,32 @@ class _BShuttleQrPageState extends State<BShuttleQrPage>
         AppToast.success(context, 'QR yenilendi; eski QR\'lar geçersiz.');
       case Failure(:final error):
         AppToast.error(context, errorMessage(error));
+    }
+  }
+
+  /// Basılı QR kâğıda basılmak için PNG olarak paylaşılır; dönen QR
+  /// dakikalar içinde geçersizleştiği için paylaşılmaz.
+  Future<void> shareStaticQr(BuildContext buttonContext) async {
+    final qr = controller.qr;
+    if (qr == null || !isStatic) return;
+    // iPad'de paylaşım menüsü bir noktaya bağlanmalı.
+    final box = buttonContext.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+    try {
+      final bytes = await BoardingQrImage.png(qr.uri);
+      final share = widget.share ?? SharePlus.instance.share;
+      await share(
+        ShareParams(
+          files: [XFile.fromData(bytes, mimeType: 'image/png')],
+          fileNameOverrides: const [BShuttleQrPage.shareFileName],
+          subject: title,
+          sharePositionOrigin: origin,
+        ),
+      );
+    } catch (_) {
+      if (mounted) AppToast.error(context, 'QR paylaşılamadı.');
     }
   }
 
@@ -214,6 +247,26 @@ class _BShuttleQrPageState extends State<BShuttleQrPage>
     return Column(
       children: [
         BoardingQrView(qr: qr, expired: controller.isExpired),
+        if (isStatic) ...[
+          const SizedBox(height: AppSizes.space),
+          Builder(
+            builder: (buttonContext) => SizedBox(
+              width: double.infinity,
+              height: AppSizes.actionButtonHeight,
+              child: OutlinedButton.icon(
+                key: const ValueKey('b-shuttle-qr-share'),
+                onPressed: () => unawaited(shareStaticQr(buttonContext)),
+                icon: AppIcon(
+                  AppIcons.share,
+                  size: AppSizes.iconSmall,
+                  color: context.accentColor,
+                ),
+                label: const Text('Yazdırmak için paylaş'),
+                style: context.accentOutlinedButtonStyle,
+              ),
+            ),
+          ),
+        ],
         if (error != null) ...[
           const SizedBox(height: AppSizes.space),
           Text(

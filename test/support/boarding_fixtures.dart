@@ -40,6 +40,7 @@ Map<String, Object?> boardingEventJson({
   String occurredAt = '2026-09-20T03:41:00Z',
   List<String> flags = const [],
   bool replayed = false,
+  bool withLocation = true,
 }) => {
   'id': id,
   'seatAssignmentId': seatAssignmentId,
@@ -50,8 +51,8 @@ Map<String, Object?> boardingEventJson({
   'source': source,
   'occurredAt': occurredAt,
   'capturedAt': occurredAt,
-  'latitude': null,
-  'longitude': null,
+  'latitude': withLocation ? 41.0431 : null,
+  'longitude': withLocation ? 29.0099 : null,
   'flags': flags,
   'recordedById': 'worker-1',
   'replayed': replayed,

@@ -38,6 +38,11 @@ class WorkerBoardingScanPage extends StatefulWidget {
       'Bunun yerine iş detayındaki "QR\'ımı göster" ile kendi QR\'ınızı '
       'işverene okutabilirsiniz.';
 
+  /// Konumsuz biniş geçerli ama işveren bunu görüyor; işçi de bilsin.
+  static const String noLocationDetail =
+      'Konum eklenmedi: konum izni kapalı ya da konumunuz güncel değil. '
+      'İşveren binişinizi konumsuz görecek.';
+
   static BoardingResultPanel resultFor(BoardingSubmission submission) {
     return switch (submission) {
       BoardingRecorded(:final event) => BoardingResultPanel(
@@ -45,12 +50,16 @@ class WorkerBoardingScanPage extends StatefulWidget {
         message: 'Binişiniz kaydedildi.',
         detail: event.replayed
             ? 'Bu kalkış için binişiniz zaten kayıtlıydı.'
-            : null,
+            : event.hasLocation
+            ? null
+            : noLocationDetail,
       ),
-      BoardingQueued() => const BoardingResultPanel(
+      BoardingQueued(:final hasLocation) => BoardingResultPanel(
         tone: BoardingResultTone.queued,
         message: 'İnternet bağlantısı yok; okutmanız cihazda saklandı.',
-        detail: 'Bağlantı gelince otomatik gönderilecek.',
+        detail: hasLocation
+            ? 'Bağlantı gelince otomatik gönderilecek.'
+            : 'Bağlantı gelince otomatik gönderilecek. $noLocationDetail',
       ),
       BoardingRejected(:final failure, :final serverMessage) =>
         BoardingResultPanel(
